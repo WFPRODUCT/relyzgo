@@ -1,0 +1,68 @@
+// Procedural aurora (simplex noise curtain) adapted from the nestjs.com hero on 21st.dev Sites.
+// Pauses when off screen; draws a single still frame when the user prefers reduced motion.
+const FRAG = `precision highp float;
+uniform vec2 resolution;uniform vec2 mouse;uniform float time;uniform float narrow;uniform float blue;
+vec3 permute(vec3 x){return mod(((x*34.)+1.)*x,289.);}
+float noise(vec2 v){
+ const vec4 C=vec4(.211324865405187,.366025403784439,-.577350269189626,.024390243902439);
+ vec2 i=floor(v+dot(v,C.yy)),x0=v-i+dot(i,C.xx);vec2 i1=x0.x>x0.y?vec2(1,0):vec2(0,1);
+ vec4 x12=x0.xyxy+C.xxzz;x12.xy-=i1;i=mod(i,289.);
+ vec3 p=permute(permute(i.y+vec3(0,i1.y,1))+i.x+vec3(0,i1.x,1));
+ vec3 m=max(.5-vec3(dot(x0,x0),dot(x12.xy,x12.xy),dot(x12.zw,x12.zw)),0.);m=m*m;m=m*m;
+ vec3 x=2.*fract(p*C.www)-1.,h=abs(x)-.5,ox=floor(x+.5),a=x-ox;m*=1.79284291400159-.85373472095314*(a*a+h*h);
+ return 130.*dot(m,vec3(a.x*x0.x+h.x*x0.y,a.y*x12.x+h.y*x12.y,a.z*x12.z+h.z*x12.w));
+}
+void main(){vec2 uv=gl_FragCoord.xy/resolution;
+ vec3 a=mix(vec3(120.,15.,32.),vec3(24.,96.,255.),blue)/255.,b=mix(mix(vec3(5.,3.,3.),vec3(81.,7.,18.),narrow),mix(vec3(2.,3.,8.),vec3(14.,62.,210.),narrow),blue)/255.,c=mix(vec3(90.,11.,24.),vec3(18.,80.,235.),blue)/255.;
+ vec3 ramp=uv.x<.5?mix(a,b,uv.x*2.):mix(b,c,(uv.x-.5)*2.);
+ float height=exp(noise(vec2(uv.x*2.+time*.1,time*.25))*.5);
+ float intensity=.6*(uv.y*3.5-height+.2);
+ float alpha=smoothstep(-.05,.45,intensity);
+ float glow=1.-smoothstep(0.,.6,distance(uv,mouse));
+ gl_FragColor=vec4(mix(intensity*ramp,mix(vec3(224.,35.,78.),vec3(42.,171.,238.),blue)/255.,glow*.3)*max(alpha,glow*.5),max(alpha,glow*.5));
+}`;
+
+export function aurora(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+  if (!gl) return;
+  const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const prog = gl.createProgram()!;
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const u = (n: string) => gl.getUniformLocation(prog, n);
+  const uRes = u('resolution'), uMouse = u('mouse'), uTime = u('time'), uNarrow = u('narrow'), uBlue = u('blue');
+  const isBlue = canvas.dataset.tone === 'blue' ? 1 : 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const target = [-2, -2], cur = [-2, -2];
+  let raf = 0, visible = false;
+  // soft gradient: half resolution is enough; phones get a third and 30 fps, which looks the same and costs ~3x less
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const scale = coarse ? 0.35 : Math.min(devicePixelRatio, 1.5) * 0.5;
+  let lastDraw = 0;
+  const resize = () => {
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(r.width * scale)); canvas.height = Math.max(1, Math.round(r.height * scale));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (still || !visible) draw(4000);
+  };
+  const draw = (t: number) => {
+    cur[0] += (target[0] - cur[0]) * 0.08; cur[1] += (target[1] - cur[1]) * 0.08;
+    gl.uniform2f(uRes, canvas.width, canvas.height); gl.uniform2f(uMouse, cur[0], cur[1]);
+    gl.uniform1f(uTime, t * 0.001); gl.uniform1f(uNarrow, innerWidth <= 1024 ? 1 : 0); gl.uniform1f(uBlue, isBlue);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const loop = (t: number) => { if (!coarse || t - lastDraw > 32) { draw(t); lastDraw = t; } raf = requestAnimationFrame(loop); };
+  new ResizeObserver(resize).observe(canvas);
+  if (!still) {
+    if (!coarse) addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); target[0] = (e.clientX - r.left) / r.width; target[1] = 1 - (e.clientY - r.top) / r.height; }, { passive: true });
+    new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting; cancelAnimationFrame(raf);
+      if (visible) raf = requestAnimationFrame(loop);
+    }).observe(canvas);
+  }
+  resize();
+}

@@ -1,0 +1,104 @@
+---
+// Showcase for any portfolio: a phone with a Pinterest-style feed of works that scrolls up in an endless loop.
+// Two columns with tiles of different heights; each column holds its works twice, so the loop has no seam.
+// Images are lazy in the HTML, so they never compete with the first screen; main.ts switches every
+// picture in #works (this phone included) to eager ~1.5 screens ahead, so clipped tiles still load.
+import Logo from '../Logo.astro';
+import { brand, works } from '../../site';
+const pool = works.items.filter((w) => !('hideInHero' in w && w.hideInHero)).slice(0, 20);
+// 'wide' (16:9) works go in one column like a video app home feed: thumbnail with length,
+// channel avatar (the work's centre square), title, channel and views from works.items[].video
+const wide = works.shape === 'wide';
+const chips = ['Все', 'Шоу', 'Влоги', 'Игры', 'Авто', 'Обучение', 'Подкасты'];
+const tabs = [
+  ['Главная', 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z'],
+  ['Shorts', 'M8 4h8a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm2 5v6l5-3z'],
+  ['', 'M12 6v12M6 12h12'],
+  ['Подписки', 'M4 6h16v12H4zM7 3h10M10 9.5v5l4-2.5z'],
+  ['Вы', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0'],
+];
+const cols = wide ? [pool] : [pool.filter((_, i) => i % 2 === 0), pool.filter((_, i) => i % 2 === 1)];
+const ratios = [['1', '4 / 5', '5 / 4', '4 / 5', '1'], ['4 / 5', '1', '4 / 5', '5 / 4', '1']];
+---
+<div class="phone">
+  <div class="phone-in grid-screen">
+    <div class="status">
+      <span>9:41</span>
+      <i class="island"></i>
+      <span class="status-icons">
+        <svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+        <svg viewBox="0 0 27 12" width="27" height="12"><rect x=".5" y=".5" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="8" rx="2"/><path d="M25 4v4c.8-.3 1.3-1.1 1.3-2S25.8 4.3 25 4Z" opacity=".4"/></svg>
+      </span>
+    </div>
+    <div class="feed-bar"><span class="feed-logo"><Logo /></span><b>{brand.name}</b>
+      {wide && <span class="feed-tools"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>}
+    </div>
+    {wide && <div class="feed-chips">{chips.map((c, i) => <span class={i ? undefined : 'on'}>{c}</span>)}</div>}
+    <div class={wide ? 'feed is-wide' : 'feed'} data-feed>
+      {cols.map((col, c) => (
+        <div class="feed-col" style={`--dur:${c ? 58 : 50}s`}>
+          {[0, 1].map((copy) => (
+            <div class="feed-set" aria-hidden={copy ? 'true' : undefined}>
+              {col.map((w, i) => wide ? (
+                <div class="feed-video">
+                  <div class="feed-thumb"><img src={`/works/${w.file}-md.webp`} width="480" height="270" alt="" loading="lazy" fetchpriority="low" decoding="async" />{'video' in w && <em>{w.video.time}</em>}</div>
+                  <div class="feed-meta">
+                    <img class="feed-ava" src={`/works/${w.file}-sm.webp`} width="96" height="96" alt="" loading="lazy" fetchpriority="low" decoding="async" />
+                    <div><b>{'video' in w ? w.video.title : w.name}</b>{'video' in w && <small>{w.video.channel} · {w.video.views} просмотров</small>}</div>
+                    <svg viewBox="0 0 4 16" width="4" height="16"><circle cx="2" cy="2" r="1.6"/><circle cx="2" cy="8" r="1.6"/><circle cx="2" cy="14" r="1.6"/></svg>
+                  </div>
+                </div>
+              ) : <img src={`/works/${w.file}-md.webp`} srcset={`/works/${w.file}-md.webp 240w, /works/${w.file}.webp 400w`} sizes="160px" width="240" height="240" alt="" style={`aspect-ratio:${ratios[c][i % 5]}`} loading="lazy" fetchpriority="low" decoding="async" />)}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+    {wide && <nav class="feed-tabs" aria-hidden="true">{tabs.map(([t, d], i) => <span class={i ? (t ? undefined : 'plus') : 'on'}><svg viewBox="0 0 24 24"><path d={d} /></svg>{t}</span>)}</nav>}
+  </div>
+</div>
+
+<script>
+  // Run the feed only while the phone is on screen
+  const feed = document.querySelector<HTMLElement>('[data-feed]');
+  if (feed) new IntersectionObserver(([e]) => feed.classList.toggle('run', e.isIntersecting)).observe(feed);
+</script>
+
+<style>
+  .grid-screen { background: #0e0e0e; }
+  .feed-bar { display: flex; align-items: center; gap: 8px; padding: 2px 16px 12px; color: #fff; }
+  .feed-logo { display: grid; width: 22px; height: 22px; }
+  .feed-logo :global(svg) { width: 100%; height: 100%; }
+  .feed-bar b { font: 700 17px/1 var(--sans); letter-spacing: -.01em; }
+  .feed { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 330px; padding: 0 10px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 4%, #000 85%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 85%, transparent); }
+  .feed-col { display: flex; flex-direction: column; animation: feed-up var(--dur) linear infinite; animation-play-state: paused; }
+  .feed.run .feed-col { animation-play-state: running; }
+  .feed-set { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+  .feed img { display: block; width: 100%; height: auto; object-fit: cover; border-radius: 14px; background: #1a1a1a; }
+  .feed.is-wide { grid-template-columns: 1fr; }
+  .feed.is-wide .feed-col { --dur: 70s !important; }
+  .feed.is-wide .feed-set { gap: 12px; padding-bottom: 12px; }
+  .feed.is-wide { height: 286px; padding: 0; gap: 0; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+  .feed.is-wide .feed-set { gap: 16px; padding-bottom: 16px; }
+  .feed-thumb { position: relative; }
+  .feed-thumb img { aspect-ratio: 16 / 9; border-radius: 0; }
+  .feed-thumb em { position: absolute; right: 8px; bottom: 8px; padding: 2px 4px; border-radius: 4px; background: rgba(0, 0, 0, .8); color: #fff; font: 600 10px/1.2 var(--sans); font-style: normal; }
+  .feed-meta { display: grid; text-align: left; grid-template-columns: 30px 1fr 4px; gap: 10px; align-items: center; padding: 10px 12px 0; }
+  .feed .feed-ava { width: 30px; height: 30px; border-radius: 50%; }
+  .feed-meta div { min-width: 0; }
+  .feed-meta b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 12.5px/1.3 var(--sans); color: #f1f1f1; }
+  .feed-meta small { display: block; margin-top: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 10.5px/1.3 var(--sans); color: #aaa; }
+  .feed-meta svg { fill: #f1f1f1; }
+  .feed-tools { display: flex; gap: 16px; margin-left: auto; }
+  .feed-tools svg, .feed-tabs svg { width: 20px; height: 20px; fill: none; stroke: #f1f1f1; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .feed-chips { display: flex; gap: 8px; padding: 0 12px 12px; overflow: hidden; white-space: nowrap; }
+  .feed-chips span { flex: none; padding: 6px 11px; border-radius: 8px; background: rgba(255, 255, 255, .1); color: #f1f1f1; font: 600 11.5px/1 var(--sans); }
+  .feed-chips .on { background: #f1f1f1; color: #0e0e0e; }
+  .feed-tabs { display: flex; justify-content: space-around; align-items: center; padding: 7px 6px 10px; border-top: 1px solid rgba(255, 255, 255, .08); background: #0e0e0e; }
+  .feed-tabs span { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 44px; color: #f1f1f1; font: 500 9.5px/1 var(--sans); white-space: nowrap; }
+  .feed-tabs .on svg { fill: #f1f1f1; }
+  .feed-tabs .plus svg { width: 34px; height: 34px; padding: 6px; border-radius: 50%; background: rgba(255, 255, 255, .12); }
+  @keyframes feed-up { to { transform: translateY(-50%); } }
+  @media (max-width: 1023px) { .feed { height: 294px; } .feed.is-wide { height: 262px; } }
+  @media (prefers-reduced-motion: reduce) { .feed-col { animation: none; } }
+</style>

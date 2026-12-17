@@ -1,0 +1,43 @@
+---
+// Short hero for inner pages: same gradient frame and top bar as the home page, with breadcrumbs and the page H1
+import Header from './Header.astro';
+import Calendar from '@lucide/astro/icons/calendar';
+import Clock from '@lucide/astro/icons/clock';
+import User from '@lucide/astro/icons/user';
+// platforms: optional strip of pills (logo + name) running left to right under the lead
+interface Props { crumbs: [string, string?][]; h1: string; lead?: string; meta?: { date: string; iso: string; minutes: number; author: string }; left?: boolean; compact?: boolean; platforms?: { name: string; logo: string }[] }
+const { crumbs, h1, lead, meta, left = false, compact = false, platforms } = Astro.props;
+---
+<header class="hero-wrap">
+  <Header />
+  <div class={`hero page-hero${left ? ' is-left' : ''}${compact ? ' is-compact' : ''}`} data-page-hero>
+    <canvas class="aurora" data-aurora="hero" aria-hidden="true"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="nav-space" aria-hidden="true"></div>
+    <div class="page-hero-content container">
+      <nav class="crumbs" aria-label="Хлебные крошки">
+        <ol>{crumbs.map(([label, href]) => <li>{href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</li>)}</ol>
+      </nav>
+      <h1>{h1}</h1>
+      {lead && <p class="page-lead">{lead}</p>}
+      {platforms?.length && (
+        <div class="hero-platforms">
+          <ul class="platforms-track" aria-label="Площадки, куда выходит релиз">
+            {[0, 1, 2, 3].map((n) => platforms.map((pl) => (
+              <li class="platform-pill" aria-hidden={n > 0 ? 'true' : undefined}>
+                <img src={`/logos/${pl.logo}.svg`} width="24" height="24" alt="" loading="lazy" decoding="async" />{pl.name}
+              </li>
+            )))}
+          </ul>
+        </div>
+      )}
+      {meta && (
+        <ul class="page-meta">
+          <li><Calendar size={15} aria-hidden="true" /><time datetime={meta.iso}>{meta.date}</time></li>
+          <li><Clock size={15} aria-hidden="true" /><span>{meta.minutes} мин</span></li>
+          <li><User size={15} aria-hidden="true" /><span>{meta.author}</span></li>
+        </ul>
+      )}
+    </div>
+  </div>
+</header>

@@ -1,0 +1,60 @@
+---
+import '../styles/global.css';
+import { brand, site, faq, works, copy } from '../site';
+interface Props { title: string; description: string; path?: string; noindex?: boolean; jsonld?: boolean; ld?: object[]; ogType?: string; image?: string }
+const { title, description, path = '/', noindex = false, jsonld = false, ld: extra = [], ogType = 'website', image = '/og.png' } = Astro.props;
+const url = new URL(path, site.url).href;
+const orgId = `${site.url}/#organization`;
+const org = { '@type': 'Organization', '@id': orgId, name: brand.name, url: `${site.url}/`, logo: `${site.url}/logo.png`, sameAs: [brand.telegram, brand.vk], ...(brand.email ? { email: brand.email } : {}),
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', url: `${site.url}/order/`, availableLanguage: 'ru' } };
+// Organization goes on every public page; the home page adds WebSite, Service and FAQ; other pages pass their own items
+const priceFrom = Number(copy.post.barPrice.replace(/\D/g, ''));
+const ld = noindex ? null : {
+  '@context': 'https://schema.org',
+  '@graph': [org, ...(jsonld ? [
+    { '@type': 'WebSite', '@id': `${site.url}/#website`, url: `${site.url}/`, name: brand.name, inLanguage: 'ru', publisher: { '@id': orgId } },
+    { '@type': 'Service', name: site.h1, serviceType: copy.serviceType, provider: { '@id': orgId }, areaServed: 'RU', url: `${site.url}/`,
+      description: site.description,
+      // real starting price from copy.post.barPrice («1500 ₽»); no ratings are marked up
+      offers: { '@type': 'Offer', url: `${site.url}/`, priceCurrency: 'RUB', price: priceFrom, priceSpecification: { '@type': 'PriceSpecification', minPrice: priceFrom, priceCurrency: 'RUB' } },
+      image: works.items.slice(0, 6).map((w) => `${site.url}/works/${w.file}-lg.webp`) },
+    { '@type': 'FAQPage', mainEntity: faq.items.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })) },
+  ] : []), ...extra],
+};
+---
+<!doctype html>
+<html lang={site.lang} data-works={works.shape}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  {noindex ? <meta name="robots" content="noindex, follow" /> : <link rel="canonical" href={url} />}
+  {/* lets Google show large image previews next to the result */}
+  {!noindex && <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />}
+  <meta name="theme-color" content="#050303" />
+  {/* .ico (white mark with a soft outline) for old browsers; the SVG switches black/white with the tab theme and wins where supported */}
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <noscript><style>.reveal { opacity: 1; filter: none; transform: none; }</style></noscript>
+  {!noindex && <>
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:site_name" content={brand.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={new URL(image, site.url).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </>}
+  {ld && <script type="application/ld+json" set:html={JSON.stringify(ld)} />}
+</head>
+<body>
+  <slot />
+  <script>import '../scripts/main.ts';</script>
+</body>
+</html>

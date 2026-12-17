@@ -1,0 +1,43 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+// Top bar + mobile sheet, shared by the home page and the blog
+import Logo from './Logo.astro';
+import SocialIcon from './SocialIcon.astro';
+import Menu from '@lucide/astro/icons/menu';
+import X from '@lucide/astro/icons/x';
+import { brand, nav } from '../site';
+const path = Astro.url.pathname;
+const isCurrent = (href: string) => !href.includes('#') && path.startsWith(href);
+---
+  <div class="topbar" data-topbar>
+  <div class="container">
+    <div class="nav-wrap" data-glow>
+      <div class="nav-panel">
+        <a class="brand" href="/" aria-label={`${brand.name} — на главную`}><Logo />{brand.name}</a>
+        <nav class="menu" aria-label="Разделы">
+          {nav.map(([label, href]) => <a href={href} aria-current={isCurrent(href) ? 'page' : undefined}>{label}</a>)}
+        </nav>
+        <div class="nav-end">
+          <a class="nav-cta" href="/order/#form">Выпустить трек<ArrowUpRight size={16} aria-hidden="true" class="btn-arrow" /></a>
+          <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="sheet" data-menu-open><Menu size={24} /></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+<div class="sheet-backdrop" data-menu-close></div>
+<div class="sheet" id="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-label="Меню" inert>
+    <span class="sheet-mark" aria-hidden="true"><Logo /></span>
+  <div class="sheet-head">
+    <a class="brand" href="/"><Logo />{brand.name}</a>
+    <button class="round" type="button" aria-label="Закрыть меню" data-menu-close><X size={20} /></button>
+  </div>
+  <nav class="sheet-links" aria-label="Разделы">
+    {nav.map(([label, href], i) => <a href={href} aria-current={isCurrent(href) ? 'page' : undefined} data-menu-close style={`animation-delay:${0.05 + i * 0.07}s`}><span>{label}</span><small>0{i + 1}</small></a>)}
+  </nav>
+  <div class="sheet-foot">
+    <a class="btn btn-light" href="/order/#form"><span class="t-long-xs">Выпустить трек</span><span class="t-short-xs">Заказать</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
+    <a class="btn btn-ghost" href={brand.telegram} target="_blank" rel="noopener"><SocialIcon name="telegram" class="tg-badge" /><span class="t-long-xs">Написать в Telegram</span><span class="t-short-xs">Telegram</span></a>
+  </div>
+</div>

@@ -1,0 +1,283 @@
+// Content and settings of this site: every text, link and picture list that differs
+// between service sites lives here. A new site copies the template and changes only
+// this file, the pictures in public/ and the articles in src/content/blog (see TEMPLATE.md).
+
+// First-order offer shown once to new visitors (src/components/Gift.astro)
+export const gift = { percent: 10, code: 'RELYZGO10' };
+
+export const brand = {
+  name: 'relyzgo',
+  telegram: 'https://t.me/wf_product',
+  telegramHandle: '@wf_product',
+  // public contact email: shown in the footer «Связь», Organization JSON-LD and llms.txt; empty = not shown anywhere
+  email: '',
+  vk: 'https://vk.ru/design_vladwf',
+};
+
+export const site = {
+  // Real domain: set SITE_URL or change here (also public/CNAME). The domain is not bought yet (2026-12-17).
+  url: process.env.SITE_URL || 'https://relyzgo.ru',
+  // Change when the page content changes: goes to sitemap.xml lastmod.
+  updated: '2026-12-17',
+  lang: 'ru',
+  // home targets «дистрибуция музыки»; «выпустить трек» belongs to /order/ (one query — one page)
+  title: 'Дистрибуция музыки и ИИ-треков на все площадки — relyzgo',
+  description:
+    'Официальная дистрибуция музыки через Zvonko Digital: выпустим трек или ИИ-трек в Яндекс Музыке, VK Музыке, Звуке и Spotify. 1690 ₽, 100% роялти артисту.',
+  h1: 'Дистрибуция музыки на все площадки',
+  // Hero heading parts: text before the capsule, after it, and the gradient tail.
+  h1Parts: ['Дистрибуция', 'музыки на все', 'площадки'],
+  intro:
+    'Выпустим ваш трек на всех музыкальных площадках через официального агрегатора Zvonko. Все роялти остаются у вас.',
+};
+
+// Wording about the service that is repeated across the page, the blog and the markup
+export const copy = {
+  cta: 'Выпустить трек',
+  ctaSame: 'Выпустить трек',
+  ctaSimilar: 'Выпустить свой релиз',
+  // released tracks count (from the user, 2026-12-17); a disc badge replaces the stars
+  proof: { count: 2500, label: 'треков выпущено', aria: 'Больше 2500 треков выпущено — смотреть релизы', icon: 'disc' },
+  // hero ticker (from the user, 2026-12-17): replaces the proof line; icon names map to Lucide icons in Hero.astro
+  ticker: [
+    { icon: 'disc', text: '2500+ треков выпущено' },
+    { icon: 'bot', text: 'Загружаем ИИ-треки' },
+    { icon: 'percent', text: '100% выплат артистам' },
+    { icon: 'shield', text: 'Официальный дистрибьютор с 2022 года' },
+    { icon: 'users', text: 'С нами больше 700 артистов' },
+    { icon: 'mic', text: 'Караоке-версия текста' },
+  ],
+  heroAlt: 'Музыкальные площадки',
+  // portfolio alts rotate through these so the pictures do not repeat one phrase; {name} is the work name
+  workAlts: ['Обложка релиза «{name}»', 'Релиз «{name}» на музыкальных площадках', 'Обложка трека «{name}»', 'Сингл «{name}»', 'Релиз артиста «{name}»'],
+  coverAlt: 'Обложка релиза «{name}»',
+  workKind: 'Релиз',
+  serviceType: 'Дистрибуция музыки',
+  services: ['Дистрибуция музыки', 'Выпуск трека на площадки', 'Дистрибуция AI-музыки'],
+  tagline: 'Дистрибуция музыки',
+  giftFor: 'на первый релиз',
+  notFound: 'Такой страницы нет. Вернитесь на главную, чтобы узнать, как выпустить трек на всех музыкальных площадках.',
+  // promo card under the portfolio: title before / bold word / after
+  promo: { before: 'Ваш трек', strong: 'на всех', after: 'площадках', text: 'Яндекс Музыка, VK Музыка, Звук, Spotify, Apple Music и другие сервисы с одной загрузки.' },
+  // order blocks inside articles
+  post: {
+    endTitle: 'Готовы выпустить трек?',
+    endText: 'Отправим релиз на все площадки за 1690 ₽, выход от 1 дня.',
+    sideTitle: 'Выпуск вашего трека',
+    sideText: '1690 ₽ за трек · выход от 1 дня',
+    barLong: 'Выпуск трека за', barShort: 'Трек за', barPrice: '1690 ₽', barDaysLong: 'выход ', barDays: 'от 1 дня',
+  },
+  // first paragraph of llms.txt (summary for AI assistants)
+  llms: 'relyzgo — официальная дистрибуция музыки и ИИ-треков на все стриминговые площадки: Яндекс Музыка, VK Музыка, Звук, Spotify, Apple Music, Shazam и другие. Работаем через Zvonko Digital с 2022 года. Цена 1690 ₽ за трек, артист получает 100% роялти, выход на площадки от 1 дня.',
+  llmsFacts: [
+    'Выпускаем ИИ-треки из Suno, Udio и других нейросетей (при наличии прав на трек), а также синглы, EP и альбомы',
+    'Больше 2500 выпущенных треков и больше 700 артистов; выплаты роялти раз в квартал, от 100 $',
+    'Проверяем метаданные и обложку перед отправкой, помогаем заполнить релиз и решить вопросы с карточкой артиста',
+  ],
+};
+
+// Blog list page
+export const blogPage = {
+  title: 'Статьи о дистрибуции музыки и релизах на площадках — relyzgo',
+  description: `Как выпустить трек на Яндекс Музыку, VK Музыку и Spotify: дистрибуция, обложка, метаданные и роялти. Практичные статьи для артистов от ${brand.name}.`,
+  h1: 'Блог о дистрибуции музыки',
+  lead: 'Как выпустить трек и получать роялти, простым языком.',
+};
+
+export const nav = [
+  ['Релизы', '/#works'],
+  ['Что входит', '/#features'],
+  ['О нас', '/#about'],
+  ['Отзывы', '/#reviews'],
+  ['Блог', '/blog/'],
+] as const;
+
+export const features = {
+  eyebrow: 'Что входит',
+  title: 'Выпуск трека без лишней головной боли',
+  accent: 'без лишней головной боли', // part of the title shown in the red gradient
+  text: 'Берём на себя загрузку, проверку и отправку релиза, чтобы вы занимались музыкой, а не настройками.',
+  items: [
+    { icon: 'percent', color: '#ff2d55', title: '100% роялти', text: 'Весь доход с прослушиваний ваш.' },
+    { icon: 'globe', color: '#3b82f6', title: 'Все площадки', text: 'Яндекс, VK Музыка, Звук, Spotify, Apple.' },
+    { icon: 'zap', color: '#a3e635', title: 'Выход от 1 дня', text: 'Трек появляется на площадках быстро.' },
+    { icon: 'bot', color: '#a855f7', title: 'AI-треки', text: 'Выпускаем музыку из нейросетей при наличии прав.' },
+    { icon: 'shield', color: '#22d3ee', title: 'Официально', text: 'Загрузка через агрегатора Zvonko.' },
+    { icon: 'headset', color: '#fb7a1c', title: 'Живая поддержка', text: 'Отвечают люди, а не бот.' },
+  ],
+};
+
+// Portfolio: images live in public/works (built by scripts/relyz-works.mjs).
+// Real relyzgo releases (covers from the owner, 2026-12-17).
+export const works = {
+  eyebrow: 'Релизы',
+  title: 'Релизы на музыкальных площадках',
+  accent: 'площадках', // part of the title shown in the blue gradient, on its own line
+  // the device mock on the promo card: 'music' = phone with a music app playlist of the releases (src/components/showcase)
+  showcase: 'music',
+  // the line under «Релизы relyzgo» in that phone
+  playlistCount: '6200+ треков',
+  // first row of the phone on the order page (still version of the playlist)
+  yourTrack: { title: 'Тут будет ваш трек', text: 'Загрузите его через форму' },
+  // portfolio tile shape: square covers
+  shape: 'square',
+  // platform logos in the hero capsule instead of sliding works (public/logos/*.svg)
+  capsuleLogos: ['yandexmusic', 'vkmusic', 'zvuk', 'applemusic', 'spotify', 'shazam'],
+  // on the opened cover: a glass pill «where the release came out»
+  released: { logos: ['yandexmusic', 'zvuk', 'vkmusic', 'spotify'], text: 'Вышел на 160+ площадках' },
+  // how many works are shown before «Показать все»; omit to show all
+  initial: 8,
+  // phones (≤767px) show fewer before «Показать все»
+  initialMobile: 6,
+  text: 'Треки наших артистов на Яндекс Музыке, VK Музыке, Звуке и Spotify. Нажмите на релиз, чтобы рассмотреть обложку.',
+  // the text from each cover: track title and artist; artist '' = not on the cover, the card says «Сингл»
+  items: [
+    { file: 'release-01', name: 'Свет не за горой', artist: 'ТИША' },
+    { file: 'release-02', name: 'Влюбиться заново', artist: 'Даня Нерадин' },
+    { file: 'release-03', name: 'PARARA-RA', artist: 'KITNESS' },
+    { file: 'release-04', name: 'I Need You', artist: 'ELYR' },
+    { file: 'release-05', name: 'Воры', artist: 'Mort & Optimist' },
+    { file: 'release-06', name: 'Отпечаток', artist: '$oroka, Melissa Angels' },
+    { file: 'release-07', name: 'Лети', artist: 'Svetlana Goncharova' },
+    { file: 'release-08', name: 'Факты', artist: 'CAMARO' },
+    { file: 'release-09', name: 'Мне бы хотелось', artist: 'SHIV' },
+    { file: 'release-10', name: 'Run With The Windows Down', artist: 'Jack Roy Thompson' },
+    { file: 'release-11', name: 'Девочка', artist: 'NEZUKO, MIRA' },
+    { file: 'release-12', name: 'Ревновала', artist: 'Джисайв' },
+    { file: 'release-13', name: 'Хатико', artist: 'TAYA' },
+    { file: 'release-14', name: 'Останови меня', artist: 'Никита Ли' },
+    { file: 'release-15', name: 'Почему ты думаешь', artist: "IL'GIZ, EMILUNA" },
+    { file: 'release-16', name: 'Фаер-шоу', artist: 'Nekto NS' },
+    { file: 'release-17', name: 'Я без тебя смогу', artist: 'PRONEON' },
+    { file: 'release-18', name: 'Running On My Own', artist: 'Jack Roy Thompson' },
+    { file: 'release-19', name: 'Ураган', artist: '' },
+    { file: 'release-20', name: 'Tokyo Drift', artist: '' },
+    { file: 'release-21', name: 'Homecoming', artist: '' },
+    { file: 'release-22', name: 'Хочу', artist: '' },
+    { file: 'release-23', name: 'Crystal Noir', artist: '' },
+  ],
+};
+
+// "About" section (user's name as given 2026-12-12).
+export const about = {
+  eyebrow: 'О нас',
+  name: 'Vlad Filipov',
+  fullName: 'Влад Филипов', // author of the articles
+  photoAlt: 'Влад Филипов — relyzgo, дистрибуция музыки',
+  tagline: 'Привет, я Влад. Помогаю артистам выпускать музыку.',
+  story: [
+    'Без сложных кабинетов и сотни настроек: присылаете трек и обложку, остальное берём на себя.',
+    'Проверяем метаданные до отправки, чтобы релиз не застрял на модерации и попал в карточку именно вашего артиста.',
+    'Выход от 1 дня и 100% роялти артисту.',
+  ],
+};
+
+export const steps = {
+  eyebrow: 'Этапы',
+  title: 'Релиз за 4 простых шага',
+  items: [
+    { title: 'Заполняете форму', text: 'Укажите имя артиста и название релиза, добавьте ссылки на трек и обложку.' },
+    { title: 'Проверка', text: 'Проверяем метаданные и обложку по требованиям площадок и подсказываем, что поправить.' },
+    { title: 'Отправка', text: 'Загружаем релиз через агрегатора Zvonko сразу на все площадки.' },
+    { title: 'Выход', text: 'Трек появляется на площадках от 1 дня, а все роялти остаются у вас.' },
+  ],
+};
+
+export const faq = {
+  eyebrow: 'Вопросы',
+  title: 'Частые вопросы',
+  items: [
+    // order matters: money first, then AI tracks (most releases), trust, moderation, speed (from the user, 2026-12-17)
+    { q: 'Сколько я получаю с прослушиваний?', a: '100% роялти начисляется артисту. Мы не берём процент с вашего дохода: вы платите один раз за выпуск, а все деньги с прослушиваний остаются у вас. Выплаты приходят раз в квартал, от 100 $.' },
+    { q: 'Можно выпустить трек, сделанный нейросетью?', a: 'Да, ИИ-треки — большая часть наших релизов. Выпускаем музыку из Suno, Udio и других сервисов на все площадки под вашим именем. Нужно только, чтобы права на трек были у вас: например, он создан на платном тарифе Suno.' },
+    { q: 'Вы официальный дистрибьютор?', a: 'Да. С 2022 года выпускаем музыку как официальный дистрибьютор через Zvonko Digital. За это время вышло больше 2500 треков, с нами работают больше 700 артистов.' },
+    { q: 'Трек пройдёт модерацию площадок?', a: 'Перед отправкой проверяем релиз по требованиям всех музыкальных площадок: звук, обложку, имя артиста, название и метаданные. Если что-то не так, подскажем, как поправить, чтобы релиз не вернули с модерации.' },
+    { q: 'Как быстро трек появится на площадках?', a: 'Отправляем релиз в максимально сжатые сроки, выход на площадки — от 1 дня. Точный срок зависит от модерации каждой площадки, поэтому к важной дате лучше оформить релиз заранее.' },
+    { q: 'На какие площадки выйдет трек?', a: 'На все основные: Яндекс Музыка, VK Музыка, Звук, Spotify, Apple Music, Shazam и другие сервисы, с которыми работает Zvonko Digital. Одна заявка — и трек выходит везде.' },
+    { q: 'Сколько стоит выпуск трека?', a: '1690 ₽ за трек, без подписок и процентов с дохода. Если выпускаете EP или альбом, напишите нам в Telegram, и мы посчитаем стоимость всего релиза.' },
+    { q: 'Можно добавить текст трека для караоке?', a: 'Да. Пришлите текст вместе с треком, и мы добавим к релизу караоке-версию: на площадках, которые поддерживают тексты, слова будут подсвечиваться в такт песне. Слушатели смогут подпевать прямо в приложении.' },
+    { q: 'Что нужно для релиза?', a: 'Имя артиста, название релиза, ФИО правообладателя и ссылки на трек и обложку 3000×3000. Всё это заполняется в одной короткой форме, файлы присылаются ссылками на облако.' },
+    { q: 'Можно выпускать под псевдонимом?', a: 'Да. На площадках будет указано любое имя артиста, которое вы выберете. ФИО правообладателя нужно для оформления релиза.' },
+    { q: 'Трек попал в карточку другого артиста. Поможете?', a: 'Да. Такое бывает, когда у артистов одинаковые имена. Напишите нам в Telegram, и поможем перенести трек в вашу карточку.' },
+  ],
+};
+
+export const footer = {
+  bigText: brand.name,
+  caption: '{ ВЫПУСТИТЬ ТРЕК }',
+  ctaTitle: 'Готовы выпустить трек?',
+  ctaText: 'Заполните короткую форму, остальное сделаем сами.',
+};
+
+// «Караоке-версия» card on the home page (components/Karaoke.astro). The lyrics are made up for the demo, not a real song.
+export const karaoke = {
+  badge: 'Новое',
+  before: 'Караоке-версия',
+  strong: 'вашего трека',
+  after: '',
+  text: 'Пришлите текст с треком — слова подсветятся в такт песне.',
+  cta: 'Добавить текст',
+  track: 'Ночной город',
+  artist: 'NOVA',
+  lines: ['Огни плывут по крышам,', 'город не спит со мной,', 'я пою, и ты услышишь', 'каждое слово в такт.', 'Подпевай мне громче,', 'этот вечер только наш.'],
+};
+
+// Client reviews: two rows that drift in opposite directions. {e:name} in a text is replaced by an Apple emoji picture.
+// Texts from the user's file (2026-12-17); photos and names reused from tgdizy, so three texts are in the female voice.
+export const reviews = {
+  title: 'Что говорят',
+  accent: 'артисты',
+  items: [
+    { photo: 'aleksandr', name: 'Александр М.', role: 'Независимый артист', text: 'До этого выпускался через другого дистрибьютора, но там постоянно какие-то приколы с модерацией были. Тут закинул трек, обложку, заполнил всё и через несколько дней уже увидел себя в Яндекс Музыке. Пока всё устраивает.' },
+    { photo: 'ekaterina', name: 'Екатерина В.', role: 'Начинающая исполнительница', text: 'Это вообще мой первый релиз, поэтому особо не понимала, что и куда загружать. Ребята подсказали по обложке и помогли правильно всё заполнить. Очень необычное ощущение было, когда нашла свой трек на площадках))' },
+    { photo: 'dmitriy', name: 'Дмитрий К.', role: 'AI-артист', text: 'Делаю музыку через Suno, два агрегатора отказались выпускать мои треки. Написал ребятам, объяснил ситуацию, сказали, что могут принять при наличии прав. В итоге релиз вышел без проблем. Буду ещё заливаться через вас)' },
+    { photo: 'alina', name: 'Алина С.', role: 'Независимая артистка', text: 'Если честно, сначала немного сомневалась, потому что раньше про вас не слышала. Решила попробовать на одном сингле. Вышел в запланированную дату, всё на месте, обложка норм, имя артиста тоже без ошибок.' },
+    { photo: 'maksim', name: 'Максим Р.', role: 'Рэп-исполнитель', text: 'Нужно было срочно дропнуть трек, потому что уже начал прогрев в соцсетях. Всё сделали довольно быстро, не пришлось по сто раз переделывать заявку. Респект за оперативность {e:handshake_1f91d}' },
+    { photo: 'yulia', name: 'Юлия Н.', role: 'Автор-исполнитель', text: 'У меня была проблема с тем, что трек на площадке попал в карточку другого артиста с таким же ником. Написала в поддержку, помогли решить вопрос. Вот за такое отдельное спасибо.' },
+    { photo: 'artem', name: 'Артём Б.', role: 'Музыкальный продюсер', text: 'В целом нормальный сервис без лишней головной боли. Загрузил EP, поправили небольшой косяк с метаданными, отправили на площадки. Мне главное, чтобы не приходилось неделями ждать ответа от поддержки.' },
+    { photo: 'viktoria', name: 'Виктория Л.', role: 'Электронный музыкант', text: 'Наконец-то нашла сервис, где не нужно разбираться в миллионе каких-то настроек ради одного релиза. Всё достаточно понятно. Закинула мастер, обложку и спокойно занималась дальше музыкой.' },
+    { photo: 'ilya', name: 'Илья Д.', role: 'Хип-хоп исполнитель', text: 'Всё чётко, пацаны. Трек уже на площадках, скоро закину ещё пару работ. Отдельный плюс, что в поддержке реально отвечают люди, а не бот с готовыми ответами.' },
+    { photo: 'anna', name: 'Анна П.', role: 'Независимый музыкант', text: 'Пользовалась зарубежными дистрибьюторами, но надоели заморочки с оплатой и английским интерфейсом. Решила попробовать relyzgo. В принципе, всё что мне нужно для выпуска музыки, здесь есть.' },
+  ],
+};
+
+// Order page (/order/): the release form. Orders go to `endpoint` as a JSON POST.
+// The endpoint is not connected yet (2026-12-17): until then the form shows a visible "not connected" error.
+export const order = {
+  endpoint: '',
+  updated: '2026-12-17',
+  title: 'Выпустить трек на все площадки за 1690 ₽ — relyzgo',
+  description: 'Выпустите трек на Яндекс Музыку, VK Музыку, Звук, Spotify и Apple Music: заполните форму, а мы проверим релиз и выгрузим его через Zvonko Digital.',
+  h1: 'Выпуск трека на все площадки',
+  crumb: 'Выпуск трека',
+  productTitle: 'Дистрибуция одного трека',
+  // questions under the order form (their own set: the home FAQ is about the service in general)
+  faqTitle: 'Вопросы перед оплатой',
+  faq: [
+    { q: 'Как прислать трек и обложку?', a: 'Загрузите файлы на Яндекс Диск, Google Диск или в другое облако, откройте доступ по ссылке и вставьте ссылки в форму. Ничего загружать на сайт не нужно.' },
+    { q: 'Что будет после оплаты?', a: 'Проверим название, имя артиста и обложку по требованиям площадок. Если что-то нужно поправить, подскажем. Затем отправим релиз на площадки через Zvonko Digital, выход — от 1 дня.' },
+    { q: 'Какой должна быть обложка?', a: 'Квадрат 3000×3000 px в JPG или PNG. Без ссылок, контактов, логотипов площадок и рекламы: такие обложки площадки не пропускают.' },
+    { q: 'В каком формате нужен трек?', a: 'Подойдут WAV или MP3. Лучше WAV: площадки получат трек в исходном качестве.' },
+    { q: 'Зачем отмечать нецензурную лексику?', a: 'Площадки помечают такие треки значком E. Честная отметка помогает пройти модерацию без задержек.' },
+    { q: 'Сколько я буду получать?', a: '100% роялти начисляется артисту. Выплаты приходят раз в квартал, от 100 $.' },
+  ],
+  // running pills in the page hero (logos in public/logos)
+  // order matters: the two green logos (Звук, Spotify) never stand side by side, the strip loops after МТС Музыка
+  platforms: [
+    { name: 'Яндекс Музыка', logo: 'yandexmusic' }, { name: 'VK Музыка', logo: 'vkmusic' }, { name: 'Звук', logo: 'zvuk' },
+    { name: 'Apple Music', logo: 'applemusic' }, { name: 'Spotify', logo: 'spotify' }, { name: 'TikTok', logo: 'tiktok' },
+    { name: 'Shazam', logo: 'shazam' }, { name: 'МТС Музыка', logo: 'kionmusic' },
+  ],
+  lead: 'Заполните форму, а мы выгрузим трек на все площадки.',
+  price: '1690 ₽',
+  priceLabel: 'Выпуск трека',
+  // «Что входит» tiles on the order page; icon names map to Lucide icons in pages/order/index.astro
+  included: [
+    { icon: 'percent', title: '100% роялти', text: 'Все выплаты получает артист' },
+    { icon: 'globe', title: 'Все площадки', text: 'Яндекс, VK, Звук и другие' },
+    { icon: 'zap', title: 'Выход от 1 дня', text: 'Быстрая модерация релиза' },
+    { icon: 'shield', title: 'Zvonko Digital', text: 'Официальный агрегатор' },
+    { icon: 'check', title: 'Проверка релиза', text: 'Метаданные и обложка' },
+    { icon: 'bot', title: 'ИИ-треки', text: 'Тоже выпускаем' },
+  ],
+};

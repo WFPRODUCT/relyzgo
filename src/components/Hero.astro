@@ -1,0 +1,104 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Logo from './Logo.astro';
+import SocialIcon from './SocialIcon.astro';
+import Header from './Header.astro';
+import Disc from '@lucide/astro/icons/disc-3';
+import Bot from '@lucide/astro/icons/bot';
+import Percent from '@lucide/astro/icons/badge-percent';
+import Shield from '@lucide/astro/icons/shield-check';
+import Users from '@lucide/astro/icons/users';
+import Zap from '@lucide/astro/icons/zap';
+import Mic from '@lucide/astro/icons/mic-vocal';
+const tickerIcons = { disc: Disc, bot: Bot, percent: Percent, shield: Shield, users: Users, zap: Zap, mic: Mic } as const;
+import { brand, site, works, copy } from '../site';
+const [before, after, tail] = site.h1Parts;
+// Works with strong language are not shown in the hero capsule.
+// 'covers' mode: one group cover fills the capsule and the covers take turns (works.capsule in site.ts)
+const covers = 'capsule' in works && works.capsule === 'covers' ? (works as any).groups.map((g: { cover: string }) => g.cover) as string[] : [];
+const pool = works.items.filter((w) => !('hideInHero' in w && w.hideInHero)).map((w) => w.file);
+let n = 0;
+const word = (w: string, cls = 'w') => ({ w, cls, d: n++ * 0.1 });
+const head = before.split(' ').map((w) => word(w));
+// works.capsuleLogos: names of files in public/logos/*.svg that slide in the capsule instead of the works (best with 2, 4 or 8 names: the loop is 8 steps)
+const capLogos: string[] = 'capsuleLogos' in works ? (works as any).capsuleLogos : [];
+const capsuleDelay = n++ * 0.1;
+const mid = after.split(' ').map((w) => word(w));
+const end = word(tail, 'w grad');
+// copy.proof: count may be fractional (12.9 → «12,9»), suffix defaults to «+» (e.g. '%')
+const proofSuffix = 'suffix' in copy.proof ? (copy.proof as any).suffix as string : '+';
+const proofNum = String(copy.proof.count).replace('.', ',');
+// copy.proof.logos: names of files in public/logos/*.svg shown as overlapping circles instead of the stars
+const proofLogos: string[] = 'logos' in copy.proof ? (copy.proof as any).logos : [];
+---
+<header class="hero-wrap">
+  <Header />
+  <div class="hero">
+    <canvas class="aurora" data-aurora="hero" aria-hidden="true"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+    <span class="hero-mark" aria-hidden="true" data-hero-mark><Logo /></span>
+    <div class="nav-space" aria-hidden="true"></div>
+    <div class="hero-content container">
+      <h1>
+        {head.map((x) => <><span class={x.cls} style={`animation-delay:${x.d}s`}>{x.w}</span>{' '}</>)}
+        {covers.length ? (
+          <span class="capsule capsule-covers" aria-hidden="true" style={`animation-delay:${capsuleDelay}s`} data-capsule-covers>
+            <span class="capsule-cover-track" data-capsule-track>
+              {[...covers, covers[0]].map((c, k) => <img src={`/covers/${c}-sm.webp`} width="360" height="110" alt={k === 0 ? copy.heroAlt : ''} decoding="async" fetchpriority={k === 0 ? 'auto' : 'low'} />)}
+            </span>
+          </span>
+        ) : capLogos.length ? (
+          <span class="capsule capsule-logos" aria-hidden="true" style={`animation-delay:${capsuleDelay}s`}>
+            {/* 6 logos get their own 6-step loop (slide6) so every logo shows once per turn without a jump */}
+            <span class={capLogos.length === 6 ? 'capsule-track capsule-track-6' : 'capsule-track'}>
+              {Array.from({ length: capLogos.length === 6 ? 12 : 16 }, (_, k) => capLogos[k % capLogos.length]).map((l) => <img src={`/logos/${l}.svg`} width="96" height="96" alt="" decoding="async" />)}
+            </span>
+          </span>
+        ) : (
+        <span class="capsule" aria-hidden="true" style={`animation-delay:${capsuleDelay}s`} data-capsule={JSON.stringify(pool)}>
+          <span class="capsule-track">
+            {[...pool.slice(0, 8), ...pool.slice(0, 8)].map((f, k) => <img src={`/works/${f}-sm.webp`} width="96" height="96" alt={k < 8 ? copy.heroAlt : ''} decoding="async" />)}
+          </span>
+        </span>
+        )}{' '}
+        {mid.map((x) => <><span class={x.cls} style={`animation-delay:${x.d}s`}>{x.w}</span>{' '}</>)}
+        <span class={end.cls} style={`animation-delay:${end.d}s`}>{end.w}</span>
+      </h1>
+      <script is:inline>
+        (function () {
+          var c = document.currentScript.previousElementSibling.querySelector('[data-capsule]');
+          if (!c) return;
+          var pool = JSON.parse(c.dataset.capsule), imgs = c.querySelectorAll('img');
+          for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+          imgs.forEach(function (im, k) { im.src = '/works/' + pool[k % 8] + '-sm.webp'; });
+        })();
+      </script>
+      <p class="hero-intro">{site.intro}</p>
+      <div class="hero-actions">
+        <a class="btn btn-light" href="/order/#form" data-glow><span class="t-long">{copy.cta}</span><span class="t-short">{'ctaShort' in copy ? (copy as any).ctaShort : 'Заказать'}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
+        <a class="btn btn-ghost" href="/#works" data-glow>Смотреть релизы<i class="glow"></i></a>
+      </div>
+      {'ticker' in copy ? (
+        // advantages ticker: two copies of the list slide left forever; the second copy is hidden from screen readers
+        <div class="hero-ticker" role="list" aria-label="Преимущества">
+          <div class="ticker-track">
+            {[0, 1].map((copyN) => (copy as any).ticker.map((t: { icon: keyof typeof tickerIcons; text: string }) => {
+              const Icon = tickerIcons[t.icon];
+              return <span class="ticker-item" role={copyN ? undefined : 'listitem'} aria-hidden={copyN ? 'true' : undefined}><Icon size={18} stroke-width={1.75} aria-hidden="true" />{t.text}</span>;
+            }))}
+          </div>
+        </div>
+      ) : (
+      <a class="hero-proof" href="#works" aria-label={copy.proof.aria}>
+          {'icon' in copy.proof ? (
+            <span class="proof-icon" aria-hidden="true"><Disc size={18} stroke-width={1.75} /></span>
+          ) : proofLogos.length ? (
+            <span class="proof-logos" aria-hidden="true">{proofLogos.map((l) => <img src={`/logos/${l}.svg`} width="28" height="28" alt="" decoding="async" />)}</span>
+          ) : <span class="proof-stars" aria-hidden="true"></span>}
+          <span class="notch-text" aria-hidden="true"><b><span data-count={copy.proof.count}>{proofNum}</span>{proofSuffix}</b> {copy.proof.label}</span>
+        </a>
+      )}
+    </div>
+  </div>
+</header>
+

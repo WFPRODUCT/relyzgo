@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import Logo from '../components/Logo.astro';
+import { ArrowLeft } from '@lucide/astro';
+import { brand, copy } from '../site';
+---
+<Base title={`Страница не найдена — ${brand.name}`} description={copy.notFound} noindex>
+  <main class="hero-wrap">
+    <div class="hero err">
+      <canvas class="aurora" data-aurora="hero" aria-hidden="true"></canvas>
+      <div class="grain" aria-hidden="true"></div>
+      <div class="err-content">
+        <div class="err-empty">
+          <span class="err-code" aria-hidden="true" data-err-code>404<span>404</span></span>
+          <span class="err-ava" aria-hidden="true"><Logo /></span>
+          <h1>Упс, не туда</h1>
+          <a class="btn btn-light err-btn" href="/" data-glow><ArrowLeft size={18} />На главную<i class="glow"></i></a>
+        </div>
+      </div>
+    </div>
+  </main>
+</Base>

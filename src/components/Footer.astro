@@ -1,0 +1,51 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import SocialIcon from './SocialIcon.astro';
+import Mail from '@lucide/astro/icons/mail';
+import { brand, footer, nav, copy } from '../site';
+const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
+---
+<footer class="footer">
+  <div class="footer-glow" aria-hidden="true"><canvas class="aurora" data-aurora="footer"></canvas></div>
+  <div class="footer-panel reveal">
+    <a class="big-link" href="/order/#form" data-spot aria-label="Выпустить трек: форма заказа">
+      <span class="footer-mark" aria-hidden="true"><i></i></span>
+      <span class="big-text" aria-hidden="true">{footer.bigText}<span>{footer.bigText}</span></span>
+      <span class="big-caption" aria-hidden="true">{footer.caption}<span class="cursor">_</span></span>
+    </a>
+    <div class="footer-lower">
+      <div class="footer-cta">
+        <canvas class="aurora" data-aurora="cta" aria-hidden="true"></canvas>
+        <div class="grain" aria-hidden="true"></div>
+        <h2>{footer.ctaTitle}</h2>
+        <p>{footer.ctaText}</p>
+        <a class="btn btn-light" href="/order/#form" data-glow><span class="t-long">{copy.cta}</span><span class="t-short">{'ctaShort' in copy ? (copy as any).ctaShort : 'Заказать'}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
+      </div>
+      <div class="footer-links">
+        <div class="link-groups">
+          <div>
+            <div class="link-head">Разделы</div>
+            <ul>{nav.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
+          </div>
+          <div>
+            <div class="link-head">Связь</div>
+            <ul>
+              <li><a href={brand.telegram} target="_blank" rel="noopener"><SocialIcon name="telegram" />Telegram</a></li>
+              {brand.email && <li><a href={`mailto:${brand.email}`}><Mail size={16} aria-hidden="true" />{brand.email}</a></li>}
+            </ul>
+          </div>
+          <div>
+            <div class="link-head">Услуги</div>
+            <ul>
+              {copy.services.map((s) => <li><span>{s}</span></li>)}
+            </ul>
+          </div>
+        </div>
+        <div class="credits">
+          <p>© {year} {brand.name}</p>
+          <p>{copy.tagline}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>

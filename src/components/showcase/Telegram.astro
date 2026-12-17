@@ -1,0 +1,42 @@
+---
+// Showcase for Telegram avatars: a phone with a chat list where new chats keep arriving at the top
+// (animated by the feed code in src/scripts/main.ts). Other services get their own file in this folder
+// and are picked with works.showcase in src/site.ts.
+import Menu from '@lucide/astro/icons/menu';
+import Search from '@lucide/astro/icons/search';
+import Megaphone from '@lucide/astro/icons/megaphone';
+import Users from '@lucide/astro/icons/users';
+import Bot from '@lucide/astro/icons/bot';
+import Pin from '@lucide/astro/icons/pin';
+import { works } from '../../site';
+const chats = 'chats' in works ? (works as any).chats as any[] : [];
+---
+<div class="phone">
+  <div class="phone-in">
+    <div class="status">
+      <span>9:41</span>
+      <i class="island"></i>
+      <span class="status-icons">
+        <svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+        <svg viewBox="0 0 27 12" width="27" height="12"><rect x=".5" y=".5" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="8" rx="2"/><path d="M25 4v4c.8-.3 1.3-1.1 1.3-2S25.8 4.3 25 4Z" opacity=".4"/></svg>
+      </span>
+    </div>
+    <div class="tg-top">
+      <Menu size={22} />
+      <span class="tg-search"><Search size={16} />Поиск</span>
+    </div>
+    <div class="chat-window">
+      <ul data-feed>
+        {chats.map((c) => (
+          <li class={`chat${c.muted ? ' muted' : ''}`}>
+            <img src={`/works/${c.file}-sm.webp`} width="54" height="54" alt={`ТГ-аватарка канала ${c.name} в списке чатов`} loading="lazy" decoding="async" />
+            <b>{c.kind === 'c' ? <Megaphone size={15} /> : c.kind === 'g' ? <Users size={15} /> : <Bot size={15} />}<span>{c.name}</span></b>
+            <time>{c.time}</time>
+            <p>{c.from && <span class="from">{c.from}: </span>}{c.msg}</p>
+            {c.unread ? <i>{c.unread}</i> : c.pin ? <Pin size={16} class="pin" /> : <i></i>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,90 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import PostCard from '../../components/PostCard.astro';
+import Footer from '../../components/Footer.astro';
+import SocialIcon from '../../components/SocialIcon.astro';
+import Plus from '@lucide/astro/icons/plus';
+import { posts, type Post } from '../../blog';
+import { site, brand, copy, about } from '../../site';
+export const getStaticPaths = () => posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+const { post } = Astro.props as { post: Post };
+const { Content } = post;
+const url = `${site.url}/blog/${post.slug}/`;
+const others = posts.filter((p) => p.slug !== post.slug);
+const start = posts.findIndex((p) => p.slug === post.slug);
+const related = [others[start % others.length], others[(start + 1) % others.length]];
+const ld = [
+  { '@type': 'BlogPosting', '@id': `${url}#article`, headline: post.h1, description: post.description, url, mainEntityOfPage: url, inLanguage: 'ru',
+    datePublished: post.date, dateModified: post.updated, image: [...post.covers.map((c: string) => `${site.url}/works/${c}-lg.webp`), `${site.url}/og.png`],
+    author: { '@type': 'Person', name: about.fullName, url: `${site.url}/#about` }, publisher: { '@id': `${site.url}/#organization` } },
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Главная', item: `${site.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Блог', item: `${site.url}/blog/` },
+    { '@type': 'ListItem', position: 3, name: post.h1, item: url } ] },
+  ...(post.faq?.length ? [{ '@type': 'FAQPage', mainEntity: post.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : []),
+];
+---
+<Base title={post.title} description={post.description} path={`/blog/${post.slug}/`} ld={ld} ogType="article">
+  <PageHero crumbs={[['Главная', '/'], ['Блог', '/blog/'], [post.h1]]} left h1={post.h1} lead={post.lead} meta={{ date: post.date.split('-').reverse().join('.'), iso: post.date, minutes: post.minutes, author: about.fullName }} />
+  <main>
+    <div class="container post-layout">
+      <div class="post-main">
+        <article class="prose">
+          <Content />
+          {post.faq?.length && (
+            <section class="post-faq" aria-labelledby="faq">
+              <h2 id="faq">Частые вопросы</h2>
+              <div>
+                {post.faq.map((f) => (
+                  <details class="faq-item">
+                    <summary><span>{f.q}</span><span class="round" aria-hidden="true"><Plus size={20} /></span></summary>
+                    <div class="faq-body"><p>{f.a}</p></div>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
+        </article>
+        <aside class="post-end reveal" data-post-end>
+          <span class="ava-stack" aria-hidden="true">{post.covers.map((c) => <img src={`/works/${c}-sm.webp`} width="54" height="54" alt="" loading="lazy" decoding="async" />)}</span>
+          <div class="post-end-text">
+            <p class="post-end-title">{copy.post.endTitle}</p>
+            <p>{copy.post.endText}</p>
+          </div>
+          <a class="btn btn-light btn-sm" href="/order/#form" data-glow>Заказать<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
+        </aside>
+      </div>
+      <aside class="post-side" aria-label="Заказ и содержание">
+        <div class="side-sticky">
+          <div class="side-cta">
+            <span class="ava-stack" aria-hidden="true">{post.covers.map((c) => <img src={`/works/${c}-sm.webp`} width="54" height="54" alt="" loading="lazy" decoding="async" />)}</span>
+            <p class="side-cta-title">{copy.post.sideTitle}</p>
+            <p class="side-cta-text">{copy.post.sideText}</p>
+            <a class="btn btn-light btn-sm" href="/order/#form" data-glow><span class="t-long">{copy.cta}</span><span class="t-short">{'ctaShort' in copy ? (copy as any).ctaShort : 'Заказать'}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
+          </div>
+          {post.toc.length > 2 && (
+            <nav class="toc" aria-label="Содержание" data-toc>
+              <p>Содержание</p>
+              <ol>{post.toc.map((h) => <li><a href={`#${h.id}`}>{h.text}</a></li>)}</ol>
+            </nav>
+          )}
+        </div>
+      </aside>
+    </div>
+    <section class="section related" aria-labelledby="related-title">
+      <div class="container">
+        <h2 id="related-title" class="related-title">Читайте также</h2>
+        <div class="post-grid is-two">{related.map((p, i) => <PostCard post={p} i={i} level={3} />)}</div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+  <div class="cta-bar" data-cta-bar>
+    {/* the three main platforms instead of release covers: the bar is about where the track comes out */}
+    <span class="ava-stack" aria-hidden="true">{['yandexmusic', 'vkmusic', 'zvuk'].map((l) => <img src={`/logos/${l}.svg`} width="32" height="32" alt="" loading="lazy" decoding="async" />)}</span>
+    <span class="cta-bar-text"><b><span class="cb-long">{copy.post.barLong}</span><span class="cb-short">{copy.post.barShort}</span> {copy.post.barPrice}</b><small><span class="cb-long">{copy.post.barDaysLong}</span>{copy.post.barDays}</small></span>
+    <a class="cta-bar-btn" href="/order/#form">Заказать<ArrowUpRight size={16} aria-hidden="true" class="btn-arrow" /></a>
+  </div>
+</Base>

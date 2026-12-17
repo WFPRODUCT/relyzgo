@@ -1,0 +1,30 @@
+---
+// "About me" as a big-name hero (after the 21st "Portfolio Hero" by waleedkibhen):
+// first and last name in huge letters that blur in one by one, an oval portrait over the middle, a lead line and a short story below.
+import { about } from '../site';
+const [first, last] = about.name.split(' ');
+const maxLen = Math.max(first.length, last.length);
+// each letter gets its own blur (--b), rising towards the outer edges of the name: no backdrop layers,
+// so nothing behind the name (the watermark) gets blurred and no glow appears
+const edgeBlur = (i: number, n: number) => {
+  const d = Math.abs(i - (n - 1) / 2) / ((maxLen - 1) / 2); // 0 centre … 1 edge of the longest line
+  const t = Math.max(0, (d - 0.3) / 0.7);
+  return +(0.05 * t ** 1.6).toFixed(4);
+};
+const letters = (w: string, from: number) => [...w].map((ch, i) => ({ ch, d: (from + i) * 0.08, b: edgeBlur(i, w.length) + (from === 0 && i === 0 ? 0.025 : 0) }));
+const tagline = about.tagline.split(' ');
+---
+<section class="section namehero" id="about" aria-labelledby="about-title">
+  <div class="container namehero-in">
+    <div class="namehero-stage" data-blur-text>
+      <h2 id="about-title" class="namehero-name">
+        <span class="namehero-line">{letters(first, 0).map((l) => <span class="bl" style={`--d:${l.d}s;--b:${l.b}em`}>{l.ch}</span>)}</span>
+        <span class="sr-only"> </span>
+        <span class="namehero-line">{letters(last, first.length).map((l) => <span class="bl" style={`--d:${l.d}s;--b:${l.b}em`}>{l.ch}</span>)}<span class="bl namehero-dot" aria-hidden="true" style={`--d:${(first.length + last.length) * 0.08}s;--b:0.035em`}></span></span>
+      </h2>
+      <span class="namehero-photo"><img src="/about/mark.webp" width="320" height="320" alt={about.photoAlt} loading="lazy" decoding="async" /></span>
+    </div>
+    <p class="namehero-tag" data-blur-text>{tagline.map((w, i) => <span class="bl" style={`--d:${0.9 + i * 0.1}s`}>{w}&nbsp;</span>)}</p>
+    <div class="namehero-story reveal">{about.story.map((t) => <p>{t}</p>)}</div>
+  </div>
+</section>

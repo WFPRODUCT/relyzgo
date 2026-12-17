@@ -1,0 +1,7 @@
+---
+// Mono label above section titles, as in the reference: { TEXT }_ that types in on scroll.
+interface Props { text: string }
+const { text } = Astro.props;
+const label = `{ ${text.toUpperCase()} }`;
+---
+<p class="eyebrow" aria-hidden="true"><span data-type={label}>{label}</span><span class="cursor">_</span></p>

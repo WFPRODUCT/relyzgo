@@ -1,0 +1,100 @@
+---
+// Showcase for a music site: a phone with a music app — a playlist of the releases scrolling up in an endless loop
+// (cover, title, artist, length). The list holds the tracks twice, so the loop has no seam.
+// Covers are lazy in the HTML; main.ts switches every picture in #works (this phone included) to eager ahead of the scroll.
+import Logo from '../Logo.astro';
+import { brand, works } from '../../site';
+const tracks = works.items.filter((w) => 'artist' in w && w.artist).slice(0, 14) as { file: string; name: string; artist: string }[];
+// still: the order page version — no scrolling, no equalizer, and the second row is «your track» (black tile with the white logo)
+const { still = false } = Astro.props as { still?: boolean };
+const len = (i: number) => { const t = 151 + ((i * 47) % 74); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+---
+<div class="phone">
+  <div class="phone-in music-screen">
+    <div class="status">
+      <span>9:41</span>
+      <i class="island"></i>
+      <span class="status-icons">
+        <svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+        <svg viewBox="0 0 27 12" width="27" height="12"><rect x=".5" y=".5" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="8" rx="2"/><path d="M25 4v4c.8-.3 1.3-1.1 1.3-2S25.8 4.3 25 4Z" opacity=".4"/></svg>
+      </span>
+    </div>
+    <div class="m-head">
+      <span class="m-logo"><Logo /></span>
+      <div><b>Релизы {brand.name}</b><small>{works.playlistCount}</small></div>
+    </div>
+    <div class="m-actions"><span class="m-shuffle"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Перемешать</span><span class="m-listen"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>Слушать</span></div>
+    <div class={`m-list${still ? ' is-still' : ''}`} data-feed={still ? undefined : ''}>
+      <div class="m-col">
+        {(still ? [0] : [0, 1]).map((copy) => (
+          <ol class="m-set" aria-hidden={copy ? 'true' : undefined}>
+            {tracks.map((t, i) => (<Fragment>
+              {still && i === 1 && (
+                <li class="on m-yours">
+                  <span class="m-cover m-cover-logo"><Logo /></span>
+                  <span class="m-meta"><b>{works.yourTrack.title}</b><small>{works.yourTrack.text}</small></span>
+                  <span class="m-len"></span>
+                </li>
+              )}
+              <li class={i === 0 && !still ? 'on' : undefined}>
+                <span class="m-cover"><img src={`/works/${t.file}-sm.webp`} width="96" height="96" alt="" loading="lazy" fetchpriority="low" decoding="async" />{i === 0 && !still && <i class="m-eq"><b></b><b></b><b></b></i>}</span>
+                <span class="m-meta"><b>{t.name}</b><small>{t.artist}</small></span>
+                <span class="m-len">{len(i)}</span>
+              </li>
+            </Fragment>))}
+          </ol>
+        ))}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Run the list only while the phone is on screen
+  const feed = document.querySelector<HTMLElement>('[data-feed]');
+  if (feed) new IntersectionObserver(([e]) => feed.classList.toggle('run', e.isIntersecting)).observe(feed);
+</script>
+
+<style>
+  .music-screen { display: flex; flex-direction: column; background: #0f0f10; text-align: left; }
+  .m-head { display: flex; align-items: center; gap: 10px; padding: 2px 14px 10px; color: #fff; }
+  .m-logo { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-deep)); }
+  .m-logo :global(svg) { width: 20px; height: 20px; }
+  .m-head b { display: block; font: 700 15px/1.2 var(--sans); letter-spacing: -.01em; }
+  .m-head small { display: block; margin-top: 2px; font: 400 11px/1.2 var(--sans); color: rgba(255, 255, 255, .5); }
+  .m-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 14px 10px; }
+  .m-actions span { display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border-radius: 10px; font: 600 11.5px/1 var(--sans); }
+  .m-actions svg { width: 14px; height: 14px; }
+  .m-shuffle { background: rgba(255, 255, 255, .08); color: #fff; }
+  .m-shuffle svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .m-listen { background: #fff; color: #000; }
+  .m-listen svg { fill: currentColor; }
+  .m-list { flex: none; height: 196px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 6%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 6%, #000 80%, transparent); }
+  .m-col { animation: feed-up 46s linear infinite; animation-play-state: paused; }
+  .m-list.run .m-col { animation-play-state: running; }
+  .m-set { margin: 0; padding: 0 0 2px; list-style: none; }
+  .m-set li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; padding: 5px 14px; }
+  .m-cover { position: relative; display: block; width: 40px; height: 40px; }
+  .m-cover img { display: block; width: 100%; height: 100%; border-radius: 6px; object-fit: cover; background: #1a1a1a; }
+  .m-meta { min-width: 0; }
+  .m-meta b, .m-meta small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .m-meta b { font: 500 12.5px/1.3 var(--sans); color: #f2f2f2; }
+  .m-meta small { margin-top: 1px; font: 400 11px/1.3 var(--sans); color: rgba(255, 255, 255, .5); }
+  .m-set li.on .m-meta b { color: #fff; font-weight: 600; }
+  .m-len { font: 400 10.5px/1 var(--sans); color: rgba(255, 255, 255, .4); font-variant-numeric: tabular-nums; }
+  /* the playing track: three bars over a dimmed cover */
+  .m-eq { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding-bottom: 12px; border-radius: 6px; background: rgba(0, 0, 0, .45); }
+  .m-eq b { width: 3px; height: 14px; border-radius: 1px; background: #fff; transform-origin: bottom; animation: m-eq .9s ease-in-out infinite alternate; }
+  .m-eq b:nth-child(2) { animation-delay: -.3s; }
+  .m-eq b:nth-child(3) { animation-delay: -.6s; }
+  @keyframes m-eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+  /* «your track» row: black tile with the white logo */
+  .m-cover-logo { display: grid; place-items: center; border-radius: 6px; background: #000; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+  .m-cover-logo :global(svg) { width: 16px; height: auto; }
+  .m-list.is-still .m-col { animation: none; }
+  /* still version: the other tracks step back so «your track» stands out */
+  .m-list.is-still li:not(.m-yours) { opacity: .35; }
+  @keyframes feed-up { to { transform: translateY(-50%); } }
+  @media (max-width: 1023px) { .m-list { height: 168px; } }
+  @media (prefers-reduced-motion: reduce) { .m-col, .m-eq b { animation: none; } }
+</style>

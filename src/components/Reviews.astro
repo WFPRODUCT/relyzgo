@@ -1,0 +1,39 @@
+---
+// Structure from 21st.dev "Testimonials Marquee" (shadcnspace/marquee-01): two rows moving in opposite directions with faded edges.
+// Restyled to the site; no hover pause, no manual scrolling, it just drifts.
+import { reviews } from '../site';
+const half = Math.ceil(reviews.items.length / 2);
+const rows = [reviews.items.slice(0, half), reviews.items.slice(half)];
+// Card looks alternate so the rows don't feel uniform: dark, red glow at a random spot, grey
+const looks = [['dark'], ['red', '85%', '110%'], ['grey'], ['red', '10%', '-20%'], ['dark'], ['red', '100%', '0%'], ['grey'], ['red', '0%', '100%'], ['dark'], ['red', '60%', '-30%']];
+const parts = (t: string) => t.split(/(\{e:[^}]+\})/).filter(Boolean).map((p) => p.startsWith('{e:') ? { e: p.slice(3, -1) } : { t: p });
+---
+<section class="section reviews" id="reviews" aria-labelledby="reviews-title">
+  <div class="container head reveal">
+    <div>
+      <h2 id="reviews-title">{reviews.title}<br /> <span class="red-grad">{reviews.accent}</span></h2>
+    </div>
+  </div>
+  <div class="reviews-rows reveal">
+    {rows.map((row, r) => (
+      <div class={`reviews-row${r ? ' is-reverse' : ''}`}>
+        <div class="reviews-track">
+          {[0, 1].map((copy) => (
+            <ul class="reviews-set" aria-hidden={copy ? 'true' : undefined}>
+              {row.map((v, i) => { const [look, gx, gy] = looks[(r * half + i) % looks.length]; return (
+                <li class={`review is-${look}`} style={gx ? `--gx:${gx};--gy:${gy}` : undefined}>
+                  <span class="review-quote" aria-hidden="true">“</span>
+                  <div class="review-who">
+                    <img src={`/reviews/${v.photo}.webp`} width="48" height="48" alt={copy ? '' : `${v.name}, ${v.role.charAt(0).toLowerCase() + v.role.slice(1)}`} loading="lazy" fetchpriority="low" decoding="async" />
+                    <div><b>{v.name}</b><span>{v.role}</span></div>
+                  </div>
+                  <p>{parts(v.text).map((p) => p.e ? <img class="review-emoji" src={`/emoji/${p.e}.webp`} width="18" height="18" alt="" loading="lazy" fetchpriority="low" decoding="async" /> : p.t)}</p>
+                </li>
+              ); })}
+            </ul>
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+</section>

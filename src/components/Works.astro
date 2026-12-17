@@ -1,0 +1,116 @@
+---
+import Left from '@lucide/astro/icons/chevron-left';
+import Right from '@lucide/astro/icons/chevron-right';
+import X from '@lucide/astro/icons/x';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Play from '@lucide/astro/icons/play';
+import SkipBack from '@lucide/astro/icons/skip-back';
+import SkipForward from '@lucide/astro/icons/skip-forward';
+import Eyebrow from './Eyebrow.astro';
+import SocialIcon from './SocialIcon.astro';
+import TelegramShowcase from './showcase/Telegram.astro';
+import VkShowcase from './showcase/Vk.astro';
+import GridShowcase from './showcase/Grid.astro';
+import MusicShowcase from './showcase/Music.astro';
+import { brand, works, copy } from '../site';
+// device mock on the promo card, chosen per site in works.showcase
+const Showcase = ({ telegram: TelegramShowcase, vk: VkShowcase, grid: GridShowcase, music: MusicShowcase } as Record<string, typeof TelegramShowcase>)[works.showcase];
+// Emoji in glass tiles on the blue card: [file, left %, top %, size px, rotation, front?, float delay]
+const emoji: [string, number, number, number, number, boolean, number][] = [
+  ['fire_1f525', 33, 56, 280, -12, false, 0],
+  ['heart-hands_1faf6', 52, 6, 46, 14, false, 1.2],
+  ['hundred-points_1f4af', 90, 2, 88, 18, false, 2.1],
+  ['headphone_1f3a7', 1, 5, 72, -10, true, .6],
+  ['melting-face_1fae0', 49, 66, 112, 10, true, 1.6],
+  ['smiling-face-with-sunglasses_1f60e', 91, 58, 150, -16, true, 2.6],
+];
+const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, cls: front ? 'emo emo-front' : 'emo emo-back', style: `left:${x}%;top:${y}%;--s:${size}px;--r:${rot}deg;animation-delay:-${d}s` });
+// Alt texts vary the wording so each picture describes itself without repeating one phrase 35 times
+const altFor = (n: string, i: number) => copy.workAlts[i % copy.workAlts.length].replace('{name}', n);
+const [titleHead, titleTail] = works.title.split(works.accent);
+// Optional works.initial in site.ts: show only the first N works and a «Показать все» button under them
+const initial = 'initial' in works ? (works as any).initial as number : works.items.length;
+const initialMobile = 'initialMobile' in works ? (works as any).initialMobile as number : initial;
+const more = works.items.length - Math.min(initial, initialMobile);
+// 'wide' (16:9) works: YouTube thumbnails, bigger files (800 and 480 px wide)
+const wide = works.shape === 'wide';
+// player times on the release cards: a steady made-up length (2:31–3:44) and position for each track
+const time = (i: number) => {
+  const total = 151 + ((i * 47) % 74), pct = 18 + ((i * 37) % 55), now = Math.round((total * pct) / 100);
+  const mmss = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  return { pct, now: mmss(now), total: mmss(total) };
+};
+---
+<section class="section works" id="works" aria-labelledby="works-title">
+  <div class="container head reveal">
+    <div>
+      <Eyebrow text={works.eyebrow} />
+      <h2 id="works-title">{titleHead.trimEnd()}<br /> <span class="tg-grad">{works.accent}</span>{titleTail}</h2>
+    </div>
+    <p>{works.text}</p>
+  </div>
+  <div class="container">
+    <ul class="gallery" data-gallery>
+      {works.items.map((w, i) => (
+        <li class={`work reveal${i >= initialMobile && i < initial ? ' mob-more' : ''}`} style={`transition-delay:${(i % 6) * 0.05}s`} hidden={i >= initial}>
+          <button type="button" class="ava" data-tilt data-src={`/works/${w.file}-lg.webp`} data-name={w.name} data-artist={'artist' in w && w.artist ? w.artist : undefined} aria-label={`Открыть релиз ${w.name}${'artist' in w && w.artist ? `, ${w.artist}` : ''}`}>
+            <img src={`/works/${w.file}.webp`} srcset={wide ? `/works/${w.file}-md.webp 480w, /works/${w.file}.webp 800w` : `/works/${w.file}-md.webp 240w, /works/${w.file}.webp 400w`} sizes={works.shape === 'circle' ? '(max-width: 767px) 31vw, (max-width: 1024px) 23vw, 200px' : wide ? '(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 380px' : '(max-width: 1023px) 46vw, 290px'} width={wide ? 800 : 400} height={wide ? 450 : works.shape === 'portrait' ? 500 : works.shape === 'card' ? 533 : 400} alt={altFor(w.name, i)} loading="lazy" decoding="async" />
+          </button>
+          {'artist' in w ? (
+            <>
+              {/* a quiet music player: the cover blurred far behind, title and artist, a thin progress line with times, prev / play / next */}
+              <img class="player-bg" src={`/works/${w.file}-sm.webp`} width="96" height="96" alt="" loading="lazy" decoding="async" aria-hidden="true" />
+              <div class="player" aria-hidden="true">
+                <b class="player-title">{w.name}</b>
+                <span class="player-artist">{w.artist || 'Сингл'}</span>
+                <span class="player-bar"><i style={`width:${time(i).pct}%`}></i></span>
+                <span class="player-time"><span>{time(i).now}</span><span>{time(i).total}</span></span>
+                <span class="player-ctrl"><SkipBack size={18} fill="currentColor" stroke-width={1.5} /><span class="player-play"><Play size={18} fill="currentColor" stroke-width={0} /></span><SkipForward size={18} fill="currentColor" stroke-width={1.5} /></span>
+              </div>
+            </>
+          ) : <span class="work-name">{w.name}</span>}
+        </li>
+      ))}
+    </ul>
+    {more > 0 && (
+      <div class="works-more">
+        <button type="button" class="works-more-btn" data-works-more>Показать все<ArrowUpRight size={16} aria-hidden="true" /></button>
+      </div>
+    )}
+
+    <div class="preview reveal">
+      <div class="preview-bg" aria-hidden="true">
+        <canvas class="aurora" data-aurora="preview" data-tone="blue"></canvas>
+        {emoji.filter((e) => !e[5]).map((e) => { const t = tile(e); return <span class={t.cls} style={t.style}><img src={`/emoji/${t.f}.webp`} width="160" height="160" alt="" loading="lazy" decoding="async" /></span>; })}
+        <div class="grain"></div>
+      </div>
+      <div class="emo-layer" aria-hidden="true">
+        {emoji.filter((e) => e[5]).map((e) => { const t = tile(e); return <span class={t.cls} style={t.style}><img src={`/emoji/${t.f}.webp`} width="160" height="160" alt="" loading="lazy" decoding="async" /></span>; })}
+        <span class="emo emo-front emo-mob" style="--r:-14deg;animation-delay:-3.2s"><img src="/emoji/partying-face_1f973.webp" width="160" height="160" alt="" loading="lazy" decoding="async" /></span>
+      </div>
+      <div class="preview-text">
+        <h3>{copy.promo.before} <strong>{copy.promo.strong}</strong> {copy.promo.after}</h3>
+        <p>{copy.promo.text}</p>
+        <a class="btn btn-light preview-cta" href="/order/#form" data-glow>{copy.ctaSame}<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
+      </div>
+      <Showcase />
+    </div>
+  </div>
+
+  <dialog class="lightbox" aria-label="Просмотр релиза" data-lightbox data-alt={copy.workAlts[3]}>
+    <div class="lightbox-card" tabindex="-1" autofocus>
+      <div class="lightbox-media"><img width="1200" height="1200" alt="" /><p class="lightbox-error" data-text="Не удалось загрузить обложку. Проверьте интернет и листайте дальше."></p>{works.released && (
+        <p class="lightbox-out"><span class="out-logos" aria-hidden="true">{works.released.logos.map((l) => <img src={`/logos/${l}.svg`} width="28" height="28" alt="" loading="lazy" decoding="async" />)}</span>{works.released.text}</p>
+      )}</div>
+      <div class="lightbox-bar">
+        <div class="lightbox-title"><b></b><span>{copy.workKind}</span></div>
+        <div class="lightbox-nav">
+          <button class="round" type="button" aria-label="Предыдущий релиз" data-step="-1"><Left size={20} /></button>
+          <button class="round" type="button" aria-label="Следующий релиз" data-step="1"><Right size={20} /></button>
+          <button class="round" type="button" aria-label="Закрыть" data-close><X size={20} /></button>
+        </div>
+      </div>
+      <a class="btn btn-light lightbox-cta" href="/order/#form" data-glow><span class="t-long">{copy.ctaSimilar}</span><span class="t-short">{copy.ctaSame}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
+    </div>
+  </dialog>
+</section>

@@ -1,0 +1,27 @@
+---
+// First-visit offer: -10% on the first order. Shown once by the scenario in main.ts.
+import { X, Copy, Check } from '@lucide/astro';
+import SocialIcon from './SocialIcon.astro';
+import { brand, gift, copy } from '../site';
+---
+<dialog class="gift" aria-labelledby="gift-title" data-gift>
+  <div class="gift-card" data-gift-card tabindex="-1" autofocus>
+    <div class="gift-art" aria-hidden="true">
+      <canvas data-tone="blue" data-gift-aurora></canvas>
+      <img class="gift-plane" src="/gift/plane.webp" width="640" height="473" alt="" loading="lazy" decoding="async" />
+    </div>
+    <button class="round gift-close" type="button" aria-label="Закрыть" data-gift-close><X size={20} /></button>
+    <div class="gift-body">
+      <div id="gift-title" class="gift-title"><span class="tg-grad">−{gift.percent}%</span> {copy.giftFor}</div>
+      <p class="gift-text">Отправьте код в Telegram, и скидка ваша.</p>
+      <button class="gift-code" type="button" data-gift-copy aria-label={`Скопировать промокод ${gift.code}`}>
+        <span class="gift-code-label">Промокод</span>
+        <b>{gift.code}</b>
+        <span class="gift-code-icon"><Copy size={18} class="i-copy" /><Check size={18} class="i-ok" /></span>
+      </button>
+      <a class="btn btn-light gift-cta" href={brand.telegram} target="_blank" rel="noopener" data-glow data-gift-go><SocialIcon name="tg-badge" class="tg-badge" />Забрать −{gift.percent}%<i class="glow"></i></a>
+      <button class="gift-later" type="button" data-gift-close>Позже</button>
+      <p class="gift-status" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</dialog>

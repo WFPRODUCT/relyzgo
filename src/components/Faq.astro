@@ -1,0 +1,32 @@
+---
+import Plus from '@lucide/astro/icons/plus';
+import { faq } from '../site';
+// another page can pass its own questions and title (the home page uses faq from site.ts)
+interface Props { title?: string; items?: { q: string; a: string }[] }
+const title = Astro.props.title ?? faq.title;
+const items = Astro.props.items ?? faq.items;
+// two columns on desktop: first half left, second half right (one column on phones keeps the same order)
+const half = Math.ceil(items.length / 2);
+---
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <span class="faq-mark" aria-hidden="true">?<span>?</span></span>
+  <div class="container head reveal">
+    <div>
+      <h2 id="faq-title">{title}</h2>
+    </div>
+  </div>
+  <div class="container">
+    <div class="faq-list">
+      {[items.slice(0, half), items.slice(half)].map((col, c) => (
+        <div class="faq-col">
+          {col.map((item, j) => (
+            <details class="faq-item reveal" style={`transition-delay:${(j * 2 + c) * 0.05}s`}>
+              <summary><span>{item.q}</span><span class="round" aria-hidden="true"><Plus size={20} /></span></summary>
+              <div class="faq-body"><p>{item.a}</p></div>
+            </details>
+          ))}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

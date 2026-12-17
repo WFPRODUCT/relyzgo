@@ -1,0 +1,45 @@
+---
+import Eye from '@lucide/astro/icons/scan-eye';
+import Circle from '@lucide/astro/icons/circle-dashed';
+import Palette from '@lucide/astro/icons/palette';
+import Pen from '@lucide/astro/icons/pen-tool';
+import Chats from '@lucide/astro/icons/messages-square';
+import File from '@lucide/astro/icons/file-image';
+import Percent from '@lucide/astro/icons/badge-percent';
+import Globe from '@lucide/astro/icons/globe';
+import Zap from '@lucide/astro/icons/zap';
+import Bot from '@lucide/astro/icons/bot';
+import Shield from '@lucide/astro/icons/shield-check';
+import Headset from '@lucide/astro/icons/headset';
+import { features } from '../site';
+const icons = { eye: Eye, circle: Circle, palette: Palette, pen: Pen, chats: Chats, file: File, percent: Percent, globe: Globe, zap: Zap, bot: Bot, shield: Shield, headset: Headset } as const;
+---
+<section class="section features" id="features" aria-labelledby="features-title">
+  <div class="container head reveal">
+    <div>
+      <h2 id="features-title">{features.title.replace(features.accent, '').trimEnd()} <span class="red-grad">{features.accent}</span></h2>
+    </div>
+    <p>{features.text}</p>
+  </div>
+  <div class="container">
+    <div class="fan-track"><div class="fan" data-fan>
+      {[...features.items, ...features.items].map((f, i) => {
+        const Icon = icons[f.icon as keyof typeof icons];
+        const clone = i >= features.items.length;
+        // the marquee copy repeats the cards: its titles are not headings, so search engines see each one once
+        const Title = clone ? 'div' : 'h3';
+        return (
+          <article class={clone ? 'card card-clone' : 'card'} tabindex={clone ? -1 : 0} aria-hidden={clone ? 'true' : undefined} style={`--c:${f.color};--tilt:${i % 2 ? 2 : -2}deg`}>
+            <div class="card-in" style={`transition-delay:${(i % features.items.length) * 0.08}s`}>
+              <div class="card-border"><div class="card-surface">
+                <div class="card-icon"><Icon size={32} stroke-width={1.5} /></div>
+                <Title class="card-title">{f.title}</Title>
+                <p>{f.text}</p>
+              </div></div>
+            </div>
+          </article>
+        );
+      })}
+    </div></div>
+  </div>
+</section>

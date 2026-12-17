@@ -1,0 +1,92 @@
+---
+// Showcase for VK group design: a phone with a VK community page. Every few seconds the cover,
+// name and description switch to the next group from works.groups (covers live in public/covers).
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import Bell from '@lucide/astro/icons/bell';
+import More from '@lucide/astro/icons/ellipsis';
+import Check from '@lucide/astro/icons/badge-check';
+import { works } from '../../site';
+const groups = works.groups;
+const g0 = groups[0];
+const tiles: [string, string][] = [['framed-picture_1f5bc-fe0f', 'Работы'], ['speech-balloon_1f4ac', 'Отзывы'], ['money-bag_1f4b0', 'Цены'], ['spiral-calendar_1f5d3-fe0f', 'Запись']];
+---
+<div class="phone">
+  <div class="phone-in vk-screen" data-vk={JSON.stringify(groups)}>
+    <div class="status">
+      <span>9:41</span>
+      <i class="island"></i>
+      <span class="status-icons">
+        <svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+        <svg viewBox="0 0 27 12" width="27" height="12"><rect x=".5" y=".5" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="8" rx="2"/><path d="M25 4v4c.8-.3 1.3-1.1 1.3-2S25.8 4.3 25 4Z" opacity=".4"/></svg>
+      </span>
+    </div>
+    <div class="vk-top"><ArrowLeft size={22} /><span class="vk-top-icons"><Bell size={20} /><More size={22} /></span></div>
+    <div class="vk-page">
+      <div class="vk-cover">
+        {groups.map((g, i) => <img src={`/covers/${g.cover}.webp`} width="720" height="240" alt="" class={i === 0 ? 'on' : ''} loading="lazy" decoding="async" />)}
+      </div>
+      <div class="vk-head">
+        <span class="vk-ava" data-vk-ava style={`--c:${g0.color}`}>{g0.name[0]}</span>
+        <div class="vk-title" data-vk-text>
+          <b><span data-vk-name>{g0.name}</span><Check size={15} class="vk-check" /></b>
+          <small data-vk-about>{g0.about}</small>
+        </div>
+      </div>
+      <div class="vk-actions"><span class="vk-btn vk-btn-main">Подписаться</span><span class="vk-btn">Сообщение</span></div>
+      <div class="vk-tiles">
+        {tiles.map(([e, t]) => <span class="vk-tile"><img src={`/emoji/${e}.webp`} width="160" height="160" alt="" loading="lazy" decoding="async" />{t}</span>)}
+      </div>
+      <div class="vk-post"><i></i><span><b></b><small></small></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Switch groups every few seconds while the mock is on screen
+  const box = document.querySelector<HTMLElement>('[data-vk]');
+  if (box) {
+    const groups: { cover: string; name: string; about: string; color: string }[] = JSON.parse(box.dataset.vk!);
+    const covers = box.querySelectorAll('.vk-cover img'), text = box.querySelector<HTMLElement>('[data-vk-text]')!, ava = box.querySelector<HTMLElement>('[data-vk-ava]')!;
+    const nameEl = box.querySelector('[data-vk-name]')!, aboutEl = box.querySelector('[data-vk-about]')!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let i = 0, timer = 0;
+    const next = () => {
+      i = (i + 1) % groups.length; const g = groups[i];
+      covers.forEach((c, k) => c.classList.toggle('on', k === i));
+      text.classList.add('swap'); ava.classList.add('swap');
+      setTimeout(() => { nameEl.textContent = g.name; aboutEl.textContent = g.about; ava.textContent = g.name[0]; ava.style.setProperty('--c', g.color); text.classList.remove('swap'); ava.classList.remove('swap'); }, reduce ? 0 : 260);
+    };
+    new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting) timer = window.setInterval(next, reduce ? 6000 : 3200); }).observe(box);
+  }
+</script>
+
+<style>
+  .vk-screen { background: #141414; color: #e1e3e6; }
+  .vk-top { display: flex; align-items: center; justify-content: space-between; padding: 4px 14px 10px; color: #e1e3e6; }
+  .vk-top-icons { display: flex; gap: 16px; }
+  .vk-page { height: 330px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+  .vk-cover { position: relative; aspect-ratio: 3 / 1; background: #222; overflow: hidden; }
+  .vk-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.06); transition: opacity .7s var(--ease), transform 3.4s linear; }
+  .vk-cover img.on { opacity: 1; transform: scale(1); }
+  .vk-head { display: flex; align-items: flex-end; gap: 12px; margin-top: -22px; padding: 0 14px; }
+  .vk-ava { position: relative; flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; border: 3px solid #141414; background: linear-gradient(135deg, var(--c), #141414 160%); color: #fff; font: 800 26px/1 var(--sans); transition: opacity .26s, transform .26s var(--ease), background .4s; }
+  .vk-title { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-bottom: 4px; transition: opacity .26s, transform .26s var(--ease); }
+  .vk-title b { display: flex; align-items: center; gap: 5px; font: 700 16px/1.2 var(--sans); white-space: nowrap; }
+  .vk-title b span { overflow: hidden; text-overflow: ellipsis; }
+  .vk-title small { color: #76787a; font: 400 13px/1.3 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vk-title :global(.vk-check) { flex: none; color: #71aaeb; }
+  .swap { opacity: 0; transform: translateY(6px); }
+  .vk-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px 14px 0; }
+  .vk-btn { display: grid; place-items: center; height: 34px; border-radius: 10px; background: #2c2d2e; font: 600 13px/1 var(--sans); }
+  .vk-btn-main { background: #0077ff; color: #fff; }
+  .vk-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 14px; }
+  .vk-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px 8px; border-radius: 12px; background: #222; color: #e1e3e6; font: 500 11px/1 var(--sans); }
+  .vk-tile img { width: 26px; height: 26px; }
+  .vk-post { display: flex; gap: 10px; margin: 0 14px; padding: 12px; border-radius: 12px; background: #222; }
+  .vk-post i { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #2c2d2e; }
+  .vk-post span { display: flex; flex-direction: column; gap: 7px; flex: 1; padding-top: 4px; }
+  .vk-post b, .vk-post small { display: block; height: 9px; border-radius: 5px; background: #2c2d2e; }
+  .vk-post b { width: 60%; } .vk-post small { width: 38%; }
+  @media (max-width: 767px) { .vk-page { height: 262px; } .vk-tiles { gap: 6px; padding: 12px; } }
+  @media (prefers-reduced-motion: reduce) { .vk-cover img, .vk-ava, .vk-title { transition: opacity .3s; transform: none; } }
+</style>

@@ -1,0 +1,155 @@
+---
+// «Караоке-версия» promo card: the same card as «Ваш трек на всех площадках» under the releases, mirrored (phone on the left)
+// and in the red tone. The phone shows a lyrics screen: lines move up one by one and the current line fills with white
+// word by word, as in the synced-lyrics view of the streaming apps. Texts (and the made-up demo lyrics) live in site.ts → karaoke.
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import SkipBack from '@lucide/astro/icons/skip-back';
+import SkipForward from '@lucide/astro/icons/skip-forward';
+import Pause from '@lucide/astro/icons/pause';
+import Logo from './Logo.astro';
+import { karaoke } from '../site';
+// [file, left %, top %, size px, rotation, front (sharp), float delay]
+const emoji: [string, number, number, number, number, boolean, number][] = [
+  ['red-heart_2764-fe0f', 58, 58, 230, -12, false, 0],
+  ['partying-face_1f973', 93, 4, 80, 16, false, 1.4],
+  ['speech-balloon_1f4ac', 2, 7, 74, -10, true, .6],
+  ['microphone_1f3a4', 37, 60, 96, 12, true, 2.2],
+];
+const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, cls: front ? 'emo emo-front' : 'emo emo-back', style: `left:${x}%;top:${y}%;--s:${size}px;--r:${rot}deg;animation-delay:-${d}s` });
+---
+<section class="section k-section" aria-labelledby="karaoke-title">
+<div class="container">
+  <div class="preview is-flip karaoke reveal">
+    <div class="preview-bg" aria-hidden="true">
+      <canvas class="aurora" data-aurora="karaoke"></canvas>
+      {emoji.filter((e) => !e[5]).map((e) => { const t = tile(e); return <span class={t.cls} style={t.style}><img src={`/emoji/${t.f}.webp`} width="160" height="160" alt="" loading="lazy" decoding="async" /></span>; })}
+      <div class="grain"></div>
+    </div>
+    <div class="emo-layer" aria-hidden="true">
+      {emoji.filter((e) => e[5]).map((e) => { const t = tile(e); return <span class={t.cls} style={t.style}><img src={`/emoji/${t.f}.webp`} width="160" height="160" alt="" loading="lazy" decoding="async" /></span>; })}
+    </div>
+    <div class="preview-text">
+      <span class="k-new">{karaoke.badge}</span>
+      <h2 id="karaoke-title">{karaoke.before} <strong>{karaoke.strong}</strong> {karaoke.after}</h2>
+      <p>{karaoke.text}</p>
+      <a class="btn btn-light preview-cta" href="/order/#form">{karaoke.cta}<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
+    </div>
+    <div class="phone" aria-hidden="true">
+      <div class="phone-in k-screen">
+        <div class="status">
+          <span>9:41</span>
+          <i class="island"></i>
+          <span class="status-icons">
+            <svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+            <svg viewBox="0 0 27 12" width="27" height="12"><rect x=".5" y=".5" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="8" rx="2"/><path d="M25 4v4c.8-.3 1.3-1.1 1.3-2S25.8 4.3 25 4Z" opacity=".4"/></svg>
+          </span>
+        </div>
+        <div class="k-head">
+          <span class="k-cover"><Logo /></span>
+          <span class="k-meta"><b>{karaoke.track}</b><small>{karaoke.artist}</small></span>
+          <span class="k-tag">Текст</span>
+        </div>
+        <div class="k-lyrics">
+          <div class="k-lines" data-lyrics>
+            {[...karaoke.lines, ...karaoke.lines].map((l, i) => <p class={`k-line${i === 0 ? ' on' : ''}`}>{l}</p>)}
+          </div>
+        </div>
+        <div class="k-player">
+          <span class="k-bar"><i data-k-bar></i></span>
+          <span class="k-time"><span data-k-now>1:12</span><span>2:58</span></span>
+          <span class="k-ctrl"><SkipBack size={20} fill="currentColor" stroke-width={1.5} /><span class="k-play"><Pause size={20} fill="currentColor" stroke-width={0} /></span><SkipForward size={20} fill="currentColor" stroke-width={1.5} /></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<script>
+  // One clock drives the phone: the elapsed time and the progress bar move every second, and every third second the lyrics
+  // step up one line (the current one gets .on, its white fill runs in CSS). The list holds the lines twice, so after the
+  // last line it jumps back to the first copy without a visible seam. Runs only while the phone is on screen.
+  const box = document.querySelector<HTMLElement>('[data-lyrics]');
+  const now = document.querySelector<HTMLElement>('[data-k-now]');
+  const bar = document.querySelector<HTMLElement>('[data-k-bar]');
+  if (box && now && bar && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const total = 178; // 2:58
+    const lines = [...box.querySelectorAll<HTMLElement>('.k-line')];
+    const n = lines.length / 2;
+    const step = () => lines[1].offsetTop - lines[0].offsetTop;
+    let i = 0, sec = 72, timer = 0, beat = 0;
+    const clock = () => {
+      now.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      bar.style.width = `${(sec / total) * 100}%`;
+    };
+    const go = (to: number, animate = true) => {
+      lines[i].classList.remove('on');
+      i = to;
+      box.style.transition = animate ? '' : 'none';
+      box.style.transform = `translateY(${-i * step()}px)`;
+      lines[i].classList.add('on');
+    };
+    const tick = () => {
+      sec = sec >= total ? 0 : sec + 1;
+      clock();
+      if (++beat % 3) return;
+      if (i + 1 >= n) { go(i + 1); setTimeout(() => go(0, false), 700); }
+      else go(i + 1);
+    };
+    clock();
+    new IntersectionObserver(([e]) => {
+      clearInterval(timer);
+      if (e.isIntersecting) timer = window.setInterval(tick, 1000);
+    }).observe(box);
+  }
+</script>
+
+<style>
+  .karaoke { margin-top: 0; background: linear-gradient(90deg, #050303, var(--accent-deep), #050303); }
+  /* «Новое» in green, like «Официальный релиз» on the order page */
+  .k-new { display: inline-flex; align-self: flex-start; margin-bottom: 16px; padding: 4px 10px; border-radius: 99px; background: rgba(34, 197, 94, .16); box-shadow: inset 0 0 0 1px rgba(110, 231, 160, .28); font: 500 12px/16px var(--mono); color: #6ee7a0; }
+  .karaoke h2 { font-size: 36px; line-height: 44px; font-weight: 500; letter-spacing: -.6px; margin-bottom: 16px; }
+  .karaoke h2 strong { font-weight: 800; }
+
+  .k-screen { display: flex; flex-direction: column; background: linear-gradient(170deg, #4a0c1c 0%, #1d070d 60%, #12060a 100%); text-align: left; color: #fff; }
+  .k-head { display: flex; align-items: center; gap: 10px; padding: 2px 16px 8px; }
+  .k-cover { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-deep)); }
+  .k-cover :global(svg) { width: 18px; height: auto; }
+  .k-meta { flex: 1; min-width: 0; }
+  .k-meta b, .k-meta small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .k-meta b { font: 700 14px/1.25 var(--sans); }
+  .k-meta small { margin-top: 1px; font: 400 11px/1.3 var(--sans); color: rgba(255, 255, 255, .55); }
+  .k-tag { flex: none; padding: 3px 8px; border-radius: 6px; background: rgba(255, 255, 255, .14); font: 600 10.5px/1.3 var(--sans); }
+
+  /* lyrics window: about five lines, edges fade out */
+  .k-lyrics { height: 178px; overflow: hidden; padding: 0 18px; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 72%, transparent); }
+  .k-lines { padding-top: 26px; transition: transform .7s var(--ease); }
+  .k-line { margin: 0; height: 34px; font: 800 19px/34px var(--sans); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(255, 255, 255, .28); transition: color .4s; }
+  /* the current line fills with white from left to right */
+  .k-line.on { color: transparent; background: linear-gradient(90deg, #fff 50%, rgba(255, 255, 255, .42) 50%) 100% 0 / 200% 100% no-repeat; -webkit-background-clip: text; background-clip: text; animation: k-fill 2.8s linear forwards; }
+  @keyframes k-fill { to { background-position: 0 0; } }
+
+  .k-player { padding: 6px 18px 18px; }
+  .k-bar { display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .2); }
+  .k-bar i { display: block; width: 40%; height: 100%; border-radius: inherit; background: #fff; transition: width 1s linear; }
+  .k-time { display: flex; justify-content: space-between; margin-top: 6px; font: 400 10px/1 var(--mono); color: rgba(255, 255, 255, .5); }
+  .k-ctrl { display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: 8px; }
+  .k-play { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #000; }
+
+  /* desktop: phone on the left, text on the right */
+  @media (min-width: 1024px) {
+    .karaoke { grid-template-columns: 5fr 6fr; }
+    .karaoke .phone { order: -1; justify-self: start; margin-right: 0; margin-left: 24px; }
+  }
+  @media (max-width: 1023px) {
+    .k-new { align-self: center; }
+    .k-lyrics { height: 150px; }
+  }
+  @media (max-width: 767px) {
+    .karaoke h2 { font-size: 28px; line-height: 36px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .k-lines { transition: none; }
+    .k-line.on { animation: none; background: none; color: #fff; }
+  }
+</style>
