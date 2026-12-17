@@ -1,0 +1,6 @@
+{
+  "name": "relyzgo-pay",
+  "private": true,
+  "type": "commonjs",
+  "description": "relyzgo payments: Yandex Cloud Function between the order form and lava.top"
+}

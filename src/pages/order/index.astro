@@ -1,7 +1,9 @@
 ---
 // Release order page. Desktop: product on the left (cover, price, what's included), the form on the right, as on coverplace.ru.
 // Fields follow the coverplace release form; materials come as cloud links, no file uploads.
-// Submit sends JSON to order.endpoint (site.ts); errors stay visible next to the button and keep what was typed.
+// Submit sends JSON to order.endpoint (site.ts, the payment function in functions/pay); it answers with the lava
+// payment page. What was typed is kept in localStorage while the buyer pays: a failed or cancelled payment
+// brings them back (?pay=fail|cancel) to the same filled form, a paid one (?pay=ok) to the "paid" state.
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Footer from '../../components/Footer.astro';
@@ -18,7 +20,9 @@ import Shield from '@lucide/astro/icons/shield-check';
 import FileCheck from '@lucide/astro/icons/file-check';
 import Bot from '@lucide/astro/icons/bot';
 const incIcons = { percent: Percent, globe: Globe, zap: Zap, shield: Shield, check: FileCheck, bot: Bot } as const;
-import { order, works, site, copy } from '../../site';
+import { order, works, site, copy, brand } from '../../site';
+import SocialIcon from '../../components/SocialIcon.astro';
+import X from '@lucide/astro/icons/x';
 // product picture: the music-app phone from the home promo card on the same blue aurora, a big logo watermark behind it
 const price = Number(order.price.replace(/\D/g, ''));
 const ld = [
@@ -57,7 +61,7 @@ const ld = [
         <form class="order-form" id="form" data-order-form data-endpoint={order.endpoint} novalidate>
           <div class="order-done" data-order-done hidden>
             <span class="order-done-icon" aria-hidden="true"><Check size={28} /></span>
-            <h2>Заявка отправлена</h2>
+            <h2 data-order-done-title>Заявка отправлена</h2>
             <p data-order-done-text>Проверим данные релиза и отправим трек на площадки.</p>
           </div>
           <div class="order-fields" data-order-fields>
@@ -115,9 +119,9 @@ const ld = [
               </fieldset>
             </div>
             <div class="field">
-              <label for="email">Ваша почта <span class="opt">необязательно</span></label>
-              <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" />
-              <small>Для заказа</small>
+              <label for="email">Ваша почта<span class="req" aria-hidden="true">*</span></label>
+              <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" required maxlength="254" />
+              <small>Для чека и связи по заказу</small>
             </div>
             <div class="form-foot">
               <div class="sum-total"><span>Итого</span><b>{order.price}</b></div>
@@ -129,6 +133,24 @@ const ld = [
         </form>
       </div>
     </section>
+    <!-- back from lava with a failed or cancelled payment: what happened and what to do next -->
+    <dialog class="payfail" aria-labelledby="payfail-title" data-payfail>
+      <div class="payfail-card" data-payfail-card tabindex="-1">
+        <span class="payfail-handle" aria-hidden="true"></span>
+        <button class="round payfail-close" type="button" aria-label="Закрыть" data-payfail-close><X size={18} /></button>
+        <img class="payfail-emo" src="/emoji/grinning-face-with-sweat_1f605.webp" width="160" height="160" alt="" data-payfail-emo />
+        <h2 id="payfail-title" data-payfail-title>Оплата не прошла</h2>
+        <p class="payfail-text">Деньги не списаны, данные заказа сохранены.</p>
+        <ul class="payfail-tips" data-payfail-tips>
+          <li>Проверьте, хватает ли денег на счёте и нет ли лимита на переводы по СБП</li>
+          <li>Подтвердите платёж в приложении банка, если оно об этом просит</li>
+        </ul>
+        <button class="btn payfail-retry" type="button" data-payfail-retry><span>Попробовать ещё раз</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></button>
+        <a class="btn btn-light payfail-tg" href={brand.telegram} target="_blank" rel="noopener" data-payfail-tg><SocialIcon name="tg-badge" class="tg-badge" />Написать менеджеру</a>
+        <p class="payfail-note" data-payfail-note aria-live="polite">Текст с данными заказа скопируется — вставьте его в чат</p>
+        <button class="payfail-later" type="button" data-payfail-close>Закрыть</button>
+      </div>
+    </dialog>
     <Reviews />
     <Faq title={order.faqTitle} items={order.faq} />
   </main>
@@ -138,16 +160,17 @@ const ld = [
 <script>
   const form = document.querySelector<HTMLFormElement>('[data-order-form]')!;
   const btn = document.querySelector<HTMLButtonElement>('[data-order-submit]')!;
+  const SAVED = 'relyzgo-order';
   const err = document.querySelector<HTMLElement>('[data-order-error]')!;
   const showError = (text: string) => { err.textContent = text; err.hidden = false; };
   // the message under a field: what is missing, or what looks wrong
-  const empty: Record<string, string> = { artist: 'Укажите исполнителя', release: 'Укажите название релиза', audio: 'Добавьте ссылку на трек', cover: 'Добавьте ссылку на обложку' };
+  const empty: Record<string, string> = { artist: 'Укажите исполнителя', release: 'Укажите название релиза', audio: 'Добавьте ссылку на трек', cover: 'Добавьте ссылку на обложку', email: 'Укажите почту' };
   const wrong: Record<string, string> = { audio: 'Проверьте ссылку', cover: 'Проверьте ссылку', email: 'Проверьте почту' };
-  const mark = (i: HTMLInputElement) => {
+  const mark = (i: HTMLInputElement, text?: string) => {
     const field = i.closest<HTMLElement>('.field')!;
     let msg = field.querySelector<HTMLElement>('.field-err');
     if (!msg) { msg = Object.assign(document.createElement('p'), { className: 'field-err', id: `${i.id}-err` }); field.append(msg); }
-    msg.textContent = i.value.trim() ? (wrong[i.name] ?? 'Проверьте поле') : (empty[i.name] ?? 'Заполните поле');
+    msg.textContent = text ?? (i.value.trim() ? (wrong[i.name] ?? 'Проверьте поле') : (empty[i.name] ?? 'Заполните поле'));
     i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', msg.id);
     field.classList.remove('bad'); void field.offsetWidth; field.classList.add('bad'); // restart the short shake
   };
@@ -173,7 +196,7 @@ const ld = [
     // required fields must be filled; optional ones are checked only for format when filled (a typo in the email)
     const invalid = [...form.querySelectorAll<HTMLInputElement>('.field input')].filter((i) => !i.checkValidity() || (i.required && !i.value.trim()));
     if (invalid.length) {
-      invalid.forEach(mark);
+      invalid.forEach((i) => mark(i));
       showError(invalid.length > 1 ? 'Заполните отмеченные поля' : 'Заполните отмеченное поле');
       invalid[0].focus({ preventScroll: true });
       invalid[0].closest('.field')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
@@ -185,26 +208,88 @@ const ld = [
     const text = btn.querySelector<HTMLElement>('[data-pay-label]')!, label = text.textContent;
     btn.disabled = true; text.textContent = 'Переходим к оплате…';
     try {
-      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-      if (!res.ok) throw new Error(String(res.status));
-      // the payment endpoint answers with the payment page; without one the form shows the "sent" state
+      // text/plain keeps the request "simple": no CORS preflight before the payment function
+      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(data) });
       const pay = await res.json().catch(() => null);
-      if (pay?.url) { location.href = pay.url; return; }
-      if (String(data.email || '').trim()) {
-        const p = form.querySelector<HTMLElement>('[data-order-done-text]')!;
+      if (res.ok && pay?.url) {
+        try { localStorage.setItem(SAVED, JSON.stringify(data)); } catch { /* private mode: the form still works */ }
+        location.href = pay.url;
+        return; // the button stays in "Переходим к оплате…" while the payment page opens
+      }
+      // the function names the field it did not accept; anything else is shown under the button
+      const field = pay?.field && form.querySelector<HTMLInputElement>(`[name="${pay.field}"]`);
+      if (res.status === 400 && field) { mark(field, pay.error); field.focus(); showError('Проверьте отмеченное поле'); }
+      else showError(pay?.error || 'Не получилось перейти к оплате. Деньги не списаны, данные сохранены — нажмите ещё раз.');
+    } catch {
+      showError(navigator.onLine ? 'Не получилось перейти к оплате. Деньги не списаны, данные сохранены — нажмите ещё раз.' : 'Нет подключения к интернету. Данные сохранены, нажмите «Оплатить», когда связь вернётся.');
+    }
+    btn.disabled = false; text.textContent = label;
+  });
+
+  // back from the lava payment page: lava adds ?pay=ok|fail|cancel (our return addresses) to /order/
+  const back = new URLSearchParams(location.search).get('pay');
+  if (back) {
+    let saved: Record<string, string> = {};
+    try { saved = JSON.parse(localStorage.getItem(SAVED) || '{}'); } catch { /* nothing saved */ }
+    history.replaceState(null, '', `${location.pathname}#form`);
+    if (back === 'ok') {
+      try { localStorage.removeItem(SAVED); } catch { /* ignore */ }
+      form.querySelector<HTMLElement>('[data-order-done-title]')!.textContent = 'Оплата получена';
+      const p = form.querySelector<HTMLElement>('[data-order-done-text]')!;
+      if (saved.email) {
         p.textContent = 'Проверим данные релиза и напишем на ';
-        p.append(Object.assign(document.createElement('b'), { textContent: String(data.email).trim() }), '.');
+        p.append(Object.assign(document.createElement('b'), { textContent: saved.email }), '.');
       }
       form.querySelector<HTMLElement>('[data-order-fields]')!.hidden = true;
       form.querySelector<HTMLElement>('[data-order-done]')!.hidden = false;
-      btn.hidden = true;
-      window.scrollTo({ top: form.getBoundingClientRect().top + window.scrollY - 120, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    } catch {
-      showError(navigator.onLine ? 'Не получилось перейти к оплате. Деньги не списаны, данные сохранены — нажмите ещё раз.' : 'Нет подключения к интернету. Данные сохранены, нажмите «Оплатить», когда связь вернётся.');
-    } finally {
-      btn.disabled = false; if (!btn.hidden) text.textContent = label;
+    } else {
+      // the same filled form, one press from paying again
+      for (const [name, value] of Object.entries(saved)) {
+        const els = form.querySelectorAll<HTMLInputElement>(`[name="${name}"]`);
+        els.forEach((el) => { if (el.type === 'radio') el.checked = el.value === value; else el.value = value; });
+      }
+      // a short line stays under the button after the window is closed
+      showError(back === 'cancel' ? 'Оплата отменена. Данные сохранены — нажмите «Оплатить», чтобы попробовать ещё раз.' : 'Оплата не прошла, деньги не списаны. Данные сохранены — нажмите «Оплатить» ещё раз.');
+      openPayFail(back === 'cancel', saved);
     }
-  });
+    form.scrollIntoView({ block: 'start' });
+  }
+
+  // The "payment failed" window: retry in one press, or write to the manager with the order text copied.
+  function openPayFail(cancelled: boolean, saved: Record<string, string>) {
+    const dlg = document.querySelector<HTMLDialogElement>('[data-payfail]')!;
+    const card = dlg.querySelector<HTMLElement>('[data-payfail-card]')!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (cancelled) {
+      dlg.querySelector('[data-payfail-title]')!.textContent = 'Оплата отменена';
+      dlg.querySelector<HTMLImageElement>('[data-payfail-emo]')!.src = '/emoji/thinking-face_1f914.webp';
+      dlg.querySelector<HTMLElement>('[data-payfail-tips]')!.hidden = true;
+    }
+    const close = () => {
+      if (!dlg.open) return;
+      dlg.classList.remove('is-in');
+      setTimeout(() => { dlg.close(); card.style.removeProperty('--drag'); }, reduce ? 0 : 320);
+    };
+    dlg.querySelectorAll('[data-payfail-close]').forEach((b) => b.addEventListener('click', close));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+    // retry: the form is already filled again, so this is the same press as «Оплатить»
+    dlg.querySelector('[data-payfail-retry]')!.addEventListener('click', () => { close(); setTimeout(() => btn.click(), reduce ? 0 : 340); });
+    // Telegram cannot prefill a message to a person: the order text goes to the clipboard instead
+    const note = dlg.querySelector<HTMLElement>('[data-payfail-note]')!;
+    dlg.querySelector('[data-payfail-tg]')!.addEventListener('click', () => {
+      const text = [cancelled ? 'Здравствуйте! Оплата заказа на relyzgo была отменена, хочу оплатить снова.' : 'Здравствуйте! Не прошла оплата заказа на relyzgo.', saved.artist && `Исполнитель: ${saved.artist}`, saved.release && `Релиз: ${saved.release}`, saved.email && `Почта: ${saved.email}`].filter(Boolean).join('\n');
+      navigator.clipboard?.writeText(text).then(() => { note.textContent = 'Текст скопирован — вставьте его в чат с менеджером'; note.classList.add('is-done'); }, () => {});
+    });
+    // phones: drag the card down to dismiss, like the other sheets on the site
+    let y0: number | null = null, dy = 0;
+    card.addEventListener('touchstart', (e) => { if ((e.target as HTMLElement).closest('a,button')) return; y0 = e.touches[0].clientY; dy = 0; card.style.transition = 'none'; }, { passive: true });
+    card.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); card.style.setProperty('--drag', `${dy}px`); }, { passive: true });
+    card.addEventListener('touchend', () => { if (y0 === null) return; card.style.transition = ''; y0 = null; if (dy > 90) close(); else card.style.setProperty('--drag', '0px'); });
+    dlg.showModal();
+    card.focus({ preventScroll: true });
+    requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('is-in')));
+  }
 </script>
 
 <style>
@@ -335,4 +420,38 @@ const ld = [
   /* phones: one item per row */
   @media (max-width: 767px) { .product-inc ul { grid-template-columns: minmax(0, 1fr); } .product-inc li:nth-child(2) { border-top: 1px solid rgba(255, 255, 255, .06); } .product-inc li { padding: 20px 0; } }
   @media (prefers-reduced-motion: reduce) { .order-error, .order-done { animation: none; } }
+
+  /* "Payment failed" window: same behaviour as the gift card (fade/rise in, drag down on phones), red glow of the pay button */
+  .payfail { width: min(calc(100vw - 32px), 420px); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: transparent; color: #fff; overflow: visible; }
+  .payfail::backdrop { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0); transition: background .35s, backdrop-filter .35s; }
+  .payfail.is-in::backdrop { background: rgba(0, 0, 0, .72); backdrop-filter: blur(10px); }
+  .payfail-card { position: relative; display: flex; flex-direction: column; align-items: center; padding: 36px 28px 20px; border-radius: 28px; text-align: center; outline: none;
+    background: radial-gradient(120% 70% at 50% 0%, rgba(234, 45, 87, .22), transparent 60%), #0a0a0a;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 40px 120px -30px rgba(234, 45, 87, .45);
+    opacity: 0; transform: translateY(24px) scale(.96); transition: opacity .4s var(--ease), transform .5s var(--ease); }
+  .payfail.is-in .payfail-card { opacity: 1; transform: translateY(var(--drag, 0px)); }
+  .payfail-handle { display: none; }
+  .payfail-close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; background: rgba(255, 255, 255, .06); }
+  .payfail-close::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+  .payfail-emo { width: 88px; height: 88px; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .5)); }
+  .payfail h2 { margin: 16px 0 0; font: 600 28px/34px var(--sans); letter-spacing: -.4px; text-wrap: balance; }
+  .payfail-text { margin: 10px 0 0; font: 300 14px/20px var(--mono); color: var(--muted); text-wrap: balance; }
+  .payfail-tips { display: grid; gap: 8px; width: 100%; margin: 20px 0 0; padding: 14px 16px; list-style: none; border-radius: 16px; background: rgba(255, 255, 255, .04); text-align: left; }
+  .payfail-tips[hidden] { display: none; }
+  .payfail-tips li { position: relative; padding-left: 18px; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .72); }
+  .payfail-tips li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #ea2d57; }
+  .payfail-retry { width: 100%; margin-top: 20px; gap: 10px; color: #fff; font-weight: 600; background: linear-gradient(180deg, #ea2d57, #d01c45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); transition: filter .2s; }
+  .payfail-tg { width: 100%; margin-top: 10px; gap: 10px; }
+  .payfail-tg .tg-badge { width: 22px; height: 22px; border-radius: 6px; }
+  @media (hover: hover) { .payfail-retry:hover { filter: brightness(1.08); } .payfail-later:hover { color: #fff; } }
+  .payfail-retry:active { filter: brightness(.94); }
+  .payfail-note { margin: 10px 0 0; font: 400 12px/16px var(--sans); color: var(--dim); text-wrap: balance; transition: color .2s; }
+  .payfail-note.is-done { color: #6ee7a0; }
+  .payfail-later { min-height: 44px; margin-top: 4px; padding: 0 16px; font-size: 14px; color: var(--dim); transition: color .2s; }
+  @media (max-width: 767px) {
+    .payfail-card { padding: 30px 20px 14px; border-radius: 24px; }
+    .payfail-handle { display: block; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: rgba(255, 255, 255, .18); }
+    .payfail h2 { font-size: 24px; line-height: 30px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .payfail-card, .payfail::backdrop { transition: none; } }
 </style>

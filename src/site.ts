@@ -241,10 +241,11 @@ export const reviews = {
   ],
 };
 
-// Order page (/order/): the release form. Orders go to `endpoint` as a JSON POST.
-// The endpoint is not connected yet (2026-12-17): until then the form shows a visible "not connected" error.
+// Order page (/order/): the release form. Orders go to `endpoint` as a JSON POST: the Yandex Cloud
+// function «relyzgo-pay» (functions/pay, deployed by functions/deploy.mjs). It creates the lava.top invoice
+// (1690 ₽, СБП) and answers with the payment page; the order data goes to the owner by email.
 export const order = {
-  endpoint: '',
+  endpoint: 'https://functions.yandexcloud.net/d4e0932h1lu1qe6m40g6?r=order',
   updated: '2026-12-17',
   title: 'Выпустить трек на все площадки за 1690 ₽ — relyzgo',
   description: 'Выпустите трек на Яндекс Музыку, VK Музыку, Звук, Spotify и Apple Music: заполните форму, а мы проверим релиз и выгрузим его через Zvonko Digital.',
