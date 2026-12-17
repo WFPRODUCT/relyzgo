@@ -4,9 +4,11 @@ import Header from './Header.astro';
 import Calendar from '@lucide/astro/icons/calendar';
 import Clock from '@lucide/astro/icons/clock';
 import User from '@lucide/astro/icons/user';
+// breakAfter: on tablets and phones the H1 breaks into two lines after this opening phrase (desktop keeps one line)
 // platforms: optional strip of pills (logo + name) running left to right under the lead
-interface Props { crumbs: [string, string?][]; h1: string; lead?: string; meta?: { date: string; iso: string; minutes: number; author: string }; left?: boolean; compact?: boolean; platforms?: { name: string; logo: string }[] }
-const { crumbs, h1, lead, meta, left = false, compact = false, platforms } = Astro.props;
+interface Props { crumbs: [string, string?][]; h1: string; lead?: string; meta?: { date: string; iso: string; minutes: number; author: string }; left?: boolean; compact?: boolean; breakAfter?: string; platforms?: { name: string; logo: string }[] }
+const { crumbs, h1, lead, meta, left = false, compact = false, breakAfter, platforms } = Astro.props;
+const split = breakAfter && h1.startsWith(`${breakAfter} `) ? [breakAfter, h1.slice(breakAfter.length + 1)] : null;
 ---
 <header class="hero-wrap">
   <Header />
@@ -18,7 +20,7 @@ const { crumbs, h1, lead, meta, left = false, compact = false, platforms } = Ast
       <nav class="crumbs" aria-label="Хлебные крошки">
         <ol>{crumbs.map(([label, href]) => <li>{href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}</li>)}</ol>
       </nav>
-      <h1>{h1}</h1>
+      <h1>{split ? <>{split[0]} <br class="h1-br" />{split[1]}</> : h1}</h1>
       {lead && <p class="page-lead">{lead}</p>}
       {platforms?.length && (
         <div class="hero-platforms">

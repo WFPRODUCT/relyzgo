@@ -809,6 +809,7 @@ img, svg { display: block; }
 @media (max-width: 1024px) {
   .post-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page-hero h1 { font-size: 52px; }
+  .page-hero .h1-br { display: inline; }
 }
 @media (max-width: 767px) {
   .page-hero-content { padding-block: 32px 56px; }
@@ -923,6 +924,7 @@ img, svg { display: block; }
   .prose th, .prose td { padding: 9px 4px; font-size: 11px; line-height: 15px; overflow-wrap: anywhere; hyphens: auto; }
 }
 .page-hero h1, .prose h2, .post-title { overflow-wrap: break-word; }
+.h1-br { display: none; }
 @media (max-width: 374px) { .page-hero h1 { font-size: 29px; line-height: 35px; letter-spacing: -.4px; } .prose h2 { font-size: 24px; line-height: 30px; } }
 
 /* Square portfolio tiles (works.shape = 'square' in site.ts): for layouts and covers, which a circle would crop */
