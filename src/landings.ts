@@ -399,7 +399,7 @@ export const landings: Landing[] = [
         { q: 'Принимаете ли вы ИИ-треки?', a: 'Да, если у вас есть права на коммерческое использование трека, например он создан на платном тарифе Suno.' },
       ],
     },
-    related: { title: 'Статьи о дистрибуции', posts: ['kak-vybrat-distribyutora-muzyki', 'besplatnaya-distribuciya-muzyki', 'skolko-platit-yandeks-muzyka', 'kak-poluchat-dengi-za-muzyku'] },
+    related: { title: 'Статьи о дистрибуции', posts: ['luchshie-distribyutory-muzyki', 'kak-vybrat-distribyutora-muzyki', 'besplatnaya-distribuciya-muzyki', 'kak-poluchat-dengi-za-muzyku'] },
     footer: { caption: '{ ВЫПУСТИТЬСЯ }', ctaTitle: 'Выпускайтесь с relyzgo', ctaText: 'Пришлите трек и обложку: отправим релиз на все площадки, а роялти оставим вам.' },
   },
 ];
