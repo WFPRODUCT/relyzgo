@@ -4,7 +4,7 @@
  *
  *   POST ?r=order  — the order form on /order/. Checks the fields, creates a lava.top invoice
  *                    for the fixed price (СБП through PAY2ME), emails the release data with the
- *                    invoice id and answers { url } — the lava payment page.
+ *                    invoice id and answers { url, order } — the lava payment page and the short order number.
  *   POST ?r=lava   — lava.top webhook. Accepts only requests with our X-Api-Key, only for relyzgo
  *                    invoices; on payment.success sends «оплачено», on payment.failed «оплата не прошла»
  *                    (with lava's reason and the buyer's email, so the manager can write to them).
@@ -118,7 +118,7 @@ async function createInvoice(o) {
       // the mark that tells relyzgo invoices from coverplace ones on the shared product
       // utm_term / utm_content carry the artist and the release, so the reminder can name the release
       clientUtm: { utm_source: MARK, utm_medium: 'site', utm_campaign: 'order', utm_term: o.artist.slice(0, 100), utm_content: o.release.slice(0, 100) },
-      successful_return_url: `${SITE_URL}/order/?pay=ok`,
+      successful_return_url: `${SITE_URL}/order/paid/`,
       failure_return_url: `${SITE_URL}/order/?pay=fail`,
       cancel_return_url: `${SITE_URL}/order/?pay=cancel`,
     }),
@@ -154,10 +154,13 @@ async function mail({ subject, rows, note, replyTo, key }) {
   }
 }
 
+/** The short order number the buyer sees on the «Заказ оплачен» page and every owner email carries. */
+const orderNo = (id) => String(id).slice(0, 8).toUpperCase();
+
 async function sendOrder(o, invoiceId) {
   await mail({
-    subject: `Заказ relyzgo: ${o.artist} — ${o.release} (ждёт оплаты)`,
-    note: `Новый заказ, ждёт оплаты ${PRICE_RUB} ₽. Когда покупатель заплатит, придёт письмо «Оплачено» с тем же номером счёта.`,
+    subject: `Заказ relyzgo № ${orderNo(invoiceId)}: ${o.artist} — ${o.release} (ждёт оплаты)`,
+    note: `Новый заказ, ждёт оплаты ${PRICE_RUB} ₽. Когда покупатель заплатит, придёт письмо «Оплачено» с тем же номером заказа.`,
     replyTo: o.email,
     rows: [
       ['Исполнитель', o.artist], ['Релиз', o.release], ...(o.owner ? [['ФИО правообладателя', o.owner]] : []),
@@ -181,7 +184,7 @@ async function handleOrder(event) {
   } catch {
     return reply(event, 502, { error: 'Не получилось отправить заказ. Деньги не списаны — попробуйте ещё раз.' });
   }
-  return reply(event, 200, { url: invoice.url });
+  return reply(event, 200, { url: invoice.url, order: orderNo(invoice.id) });
 }
 
 // ---------- lava webhook ----------
@@ -226,8 +229,8 @@ async function handleLava(event) {
     if (type === 'payment.failed') {
       await mail({
         key: `failed-${id}`,
-        subject: `Оплата не прошла: заказ relyzgo, счёт ${id.slice(0, 8)}`,
-        note: 'Покупатель не смог оплатить. Данные релиза — в письме «Заказ relyzgo» с тем же номером счёта. Можно ответить на это письмо: ответ уйдёт покупателю.',
+        subject: `Оплата не прошла: заказ relyzgo № ${orderNo(id)}`,
+        note: 'Покупатель не смог оплатить. Данные релиза — в письме «Заказ relyzgo» с тем же номером заказа. Можно ответить на это письмо: ответ уйдёт покупателю.',
         replyTo: body.buyer?.email,
         rows: [['Причина от lava', body.errorMessage || 'не указана'], ['Счёт lava', id], ...(body.buyer?.email ? [['Почта', body.buyer.email]] : [])],
       });
@@ -236,8 +239,8 @@ async function handleLava(event) {
     const confirmed = check?.status === 'COMPLETED';
     await mail({
       key: `paid-${id}`,
-      subject: `Оплачено: заказ relyzgo, счёт ${id.slice(0, 8)}`,
-      note: confirmed ? 'Оплата подтверждена в lava. Данные релиза — в письме «Заказ relyzgo» с тем же номером счёта.' : 'lava не подтвердила статус по запросу — проверьте счёт в кабинете lava.',
+      subject: `Оплачено: заказ relyzgo № ${orderNo(id)}`,
+      note: confirmed ? 'Оплата подтверждена в lava. Данные релиза — в письме «Заказ relyzgo» с тем же номером заказа.' : 'lava не подтвердила статус по запросу — проверьте счёт в кабинете lava.',
       replyTo: body.buyer?.email,
       rows: [['Сумма', `${body.amount ?? ''} ${body.currency || 'RUB'}`], ['Счёт lava', id], ...(body.buyer?.email ? [['Почта', body.buyer.email]] : [])],
     });

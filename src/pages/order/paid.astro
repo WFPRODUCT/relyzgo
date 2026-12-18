@@ -1,0 +1,121 @@
+---
+// «Заказ оплачен»: lava returns a buyer here after a successful payment (the function's successful_return_url;
+// older invoices land on /order/?pay=ok, which sends them on here). Not indexed, not in the sitemap.
+// The order page kept what was typed in localStorage while the buyer paid: this page shows their email, then clears it.
+import Base from '../../layouts/Base.astro';
+import Logo from '../../components/Logo.astro';
+import SocialIcon from '../../components/SocialIcon.astro';
+import CircleCheck from '@lucide/astro/icons/circle-check';
+import Copy from '@lucide/astro/icons/copy';
+import Check from '@lucide/astro/icons/check';
+import { brand, order } from '../../site';
+---
+<Base title={`Заказ оплачен — ${brand.name}`} description="Оплата заказа на выпуск трека получена: проверим данные релиза и отправим трек на площадки." path="/order/paid/" noindex>
+  <main class="hero-wrap">
+    <div class="hero err paid-page">
+      <!-- the watermark's dark green gradient, in the logo's own coordinates -->
+      <svg class="paid-defs" aria-hidden="true" focusable="false"><defs>
+        <linearGradient id="paid-mark-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="464.67" y2="737.87">
+          <stop offset="0" stop-color="#2fbf71" /><stop offset=".45" stop-color="#11613a" /><stop offset="1" stop-color="#062b18" />
+        </linearGradient>
+      </defs></svg>
+      <span class="paid-mark" aria-hidden="true"><Logo /></span>
+      <div class="grain" aria-hidden="true"></div>
+      <div class="err-content">
+        <div class="paid">
+          <a class="paid-logo" href="/" aria-label={`${brand.name} — на главную`}><Logo /></a>
+          <div class="paid-card">
+            <span class="paid-icon" aria-hidden="true"><CircleCheck size={40} stroke-width={1.5} /></span>
+            <h1>Заказ оплачен</h1>
+            <button type="button" class="paid-num" data-paid-num hidden aria-label="Скопировать номер заказа">Заказ № <b></b><span class="paid-num-ico" aria-hidden="true"><Copy size={14} /><Check size={14} /></span><span class="paid-num-done" aria-live="polite"></span></button>
+            <p data-paid-text>Проверим данные релиза и отправим трек на площадки.</p>
+            <div class="paid-contact">
+              <a class="btn btn-light paid-tg" href={brand.telegram} target="_blank" rel="noopener"><SocialIcon name="tg-badge" class="tg-badge" />Написать менеджеру</a>
+              <p>или на почту <a href={`mailto:${order.contactEmail}`}>{order.contactEmail}</a></p>
+            </div>
+          </div>
+          <a class="paid-home" href="/">На главную</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</Base>
+
+<script>
+  // the same keys as the order page
+  const SAVED = 'relyzgo-order', PENDING = 'relyzgo-pending';
+  let email = '', no = '';
+  try { email = String(JSON.parse(localStorage.getItem(SAVED) || '{}').email || ''); } catch {}
+  // the short order number the function gave with the payment page (the same as in the owner's emails)
+  try { no = String(JSON.parse(localStorage.getItem(PENDING) || '{}').order || ''); } catch {}
+  if (/^[0-9A-F]{8}$/.test(no)) {
+    const n = document.querySelector<HTMLElement>('[data-paid-num]')!;
+    n.querySelector('b')!.textContent = no;
+    n.hidden = false;
+    // a tap copies the number; the icon turns into a check and «Скопировано» shows for a moment
+    let t = 0;
+    n.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(no); } catch {
+        const ta = Object.assign(document.createElement('textarea'), { value: no });
+        ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select();
+        try { document.execCommand('copy'); } catch { /* the number stays visible to copy by hand */ } ta.remove();
+      }
+      n.classList.add('is-copied'); n.querySelector('.paid-num-done')!.textContent = 'Скопировано';
+      clearTimeout(t); t = window.setTimeout(() => { n.classList.remove('is-copied'); n.querySelector('.paid-num-done')!.textContent = ''; }, 1800);
+    });
+  }
+  if (email) {
+    const p = document.querySelector<HTMLElement>('[data-paid-text]')!;
+    p.textContent = 'Проверим данные релиза и напишем на ';
+    p.append(Object.assign(document.createElement('b'), { textContent: email }), '.');
+  }
+  try { localStorage.removeItem(SAVED); localStorage.removeItem(PENDING); } catch {}
+</script>
+
+<style>
+  /* a soft green light behind the card instead of the red aurora */
+  .paid-page { background: radial-gradient(60% 50% at 50% 55%, rgba(61, 220, 132, .14), transparent 70%), #0b0b0b; }
+  /* the big tilted logo behind, as on the order page's product cover; fades out towards the bottom */
+  .paid-page { overflow: hidden; }
+  .paid-mark { position: absolute; z-index: 0; right: -4%; top: 50%; height: 135%; aspect-ratio: 464.67 / 737.87; translate: 0 -50%; rotate: -14deg; pointer-events: none; opacity: .25;
+    -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 95%); mask-image: linear-gradient(180deg, #000 30%, transparent 95%); }
+  .paid-mark :global(svg) { display: block; width: 100%; height: 100%; fill: url(#paid-mark-fill); }
+  .paid-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  @media (max-width: 767px) { .paid-mark { right: auto; left: 50%; height: auto; width: 110%; translate: -50% -50%; } }
+  .paid { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 28px; width: 100%; max-width: 460px; animation: rise .8s .1s backwards var(--ease); }
+  .paid-logo { display: block; color: #fff; }
+  .paid-logo :global(svg) { display: block; width: 32px; height: auto; }
+  .paid-card { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; padding: 40px 32px 32px; text-align: center; border-radius: 28px;
+    background: linear-gradient(180deg, rgba(61, 220, 132, .13), rgba(61, 220, 132, .04)), rgba(11, 11, 11, .6);
+    border: 1px solid rgba(61, 220, 132, .32); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  .paid-icon { display: flex; color: #3ddc84; }
+  .paid-card h1 { margin: 0; font: 700 32px/38px var(--sans); letter-spacing: -.5px; }
+  .paid-num { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-top: -4px; min-height: 36px; padding: 8px 12px 8px 14px; border: 0; border-radius: 999px; background: rgba(61, 220, 132, .12); font: 300 13px/18px var(--mono); color: rgba(255, 255, 255, .72); white-space: nowrap; cursor: pointer; transition: background .2s var(--ease); -webkit-tap-highlight-color: transparent; }
+  .paid-num:hover { background: rgba(61, 220, 132, .2); }
+  .paid-num:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px; }
+  .paid-num[hidden] { display: none; }
+  .paid-num b { font-weight: 500; color: #3ddc84; letter-spacing: .5px; }
+  .paid-num-ico { position: relative; display: grid; width: 14px; height: 14px; margin-left: 2px; color: rgba(255, 255, 255, .6); }
+  .paid-num-ico :global(svg) { grid-area: 1 / 1; transition: opacity .2s, scale .2s var(--ease); }
+  .paid-num-ico :global(svg:last-child) { opacity: 0; scale: .6; color: #3ddc84; }
+  .paid-num.is-copied .paid-num-ico :global(svg:first-child) { opacity: 0; scale: .6; }
+  .paid-num.is-copied .paid-num-ico :global(svg:last-child) { opacity: 1; scale: 1; }
+  /* «Скопировано» covers the chip itself for a moment, so nothing around it moves or gets covered */
+  .paid-num-done { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: #3ddc84; color: #04170d; font: 500 13px/18px var(--mono); opacity: 0; pointer-events: none; transition: opacity .2s var(--ease); }
+  .paid-num.is-copied .paid-num-done { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .paid-num-ico :global(svg), .paid-num-done { transition: none; } }
+  .paid-card p { margin: 0; font: 300 14px/20px var(--mono); color: rgba(255, 255, 255, .72); }
+  .paid-card p :global(b) { font-weight: 400; color: #fff; overflow-wrap: anywhere; }
+  .paid-contact { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; margin-top: 8px; padding-top: 24px; border-top: 1px solid rgba(61, 220, 132, .2); }
+  .paid-tg { width: 100%; gap: 10px; }
+  .paid-tg :global(.tg-badge) { width: 22px; height: 22px; border-radius: 6px; }
+  .paid-contact a:not(.btn) { color: #fff; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+  .paid-home { font: 300 13px/18px var(--mono); color: rgba(255, 255, 255, .6); text-decoration: none; padding: 12px; margin: -12px; }
+  .paid-home:hover { color: #fff; }
+  .paid { min-width: 0; }
+  @media (max-width: 480px) { .paid-card { padding: 32px 16px 24px; border-radius: 24px; } .paid-card h1 { font: 700 28px/34px var(--sans); } .paid-tg { padding-inline: 14px; } }
+  /* the card fits the narrowest phones: a little less side space, and below 300px the button drops its badge */
+  @media (max-width: 400px) { .paid-page .err-content { padding-inline: 12px; } }
+  @media (max-width: 300px) { .paid-tg :global(.tg-badge) { display: none; } .paid-tg { font-size: 15px; } }
+  @media (prefers-reduced-motion: reduce) { .paid { animation: none; } }
+</style>

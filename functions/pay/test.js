@@ -37,7 +37,7 @@ const json = (r) => JSON.parse(r.body);
   assert.equal(r.headers['Access-Control-Allow-Origin'], 'https://relyzgo.ru');
   const inv = calls.find((c) => c.url.endsWith('/api/v3/invoice')).body;
   assert.deepEqual([inv.amount, inv.currency, inv.paymentProvider, inv.paymentMethod, inv.offerId, inv.clientUtm.utm_source], [1690, 'RUB', 'PAY2ME', 'SBP', 'offer-1', 'relyzgo']);
-  assert.equal(inv.successful_return_url, 'https://relyzgo.ru/order/?pay=ok');
+  assert.equal(inv.successful_return_url, 'https://relyzgo.ru/order/paid/');
   const m = calls.find((c) => c.url.includes('resend')).body;
   assert.ok(m.html.includes('NOVA') && m.html.includes('inv-1') && m.html.includes('ля-ля &lt;b&gt;'), 'order data, invoice id, escaped lyrics');
   assert.deepEqual([m.to, m.reply_to, m.subject.includes('ждёт оплаты')], [['owner@example.com'], 'a@b.ru', true]);

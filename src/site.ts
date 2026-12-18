@@ -251,6 +251,8 @@ export const order = {
   description: 'Выпустите трек на Яндекс Музыку, VK Музыку, Звук, Spotify и Apple Music: заполните форму, а мы проверим релиз и выгрузим его через Zvonko Digital.',
   h1: 'Выпуск трека на все площадки',
   crumb: 'Выпуск трека',
+  // shown after a successful payment, next to the Telegram button
+  contactEmail: 'wfdesignprod@gmail.com',
   productTitle: 'Дистрибуция одного трека',
   // questions under the order form (their own set: the home FAQ is about the service in general)
   faqTitle: 'Вопросы перед оплатой',

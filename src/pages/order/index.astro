@@ -3,7 +3,7 @@
 // Fields follow the coverplace release form; materials come as cloud links, no file uploads.
 // Submit sends JSON to order.endpoint (site.ts, the payment function in functions/pay); it answers with the lava
 // payment page. What was typed is kept in localStorage while the buyer pays: a failed or cancelled payment
-// brings them back (?pay=fail|cancel) to the same filled form, a paid one (?pay=ok) to the "paid" state.
+// brings them back (?pay=fail|cancel) to the same filled form, a paid one (?pay=ok) goes on to /order/paid/.
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Footer from '../../components/Footer.astro';
@@ -11,7 +11,6 @@ import Faq from '../../components/Faq.astro';
 import Reviews from '../../components/Reviews.astro';
 import MusicShowcase from '../../components/showcase/Music.astro';
 import Logo from '../../components/Logo.astro';
-import Check from '@lucide/astro/icons/check';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Percent from '@lucide/astro/icons/badge-percent';
 import Globe from '@lucide/astro/icons/globe';
@@ -59,11 +58,6 @@ const ld = [
         </div>
 
         <form class="order-form" id="form" data-order-form data-endpoint={order.endpoint} novalidate>
-          <div class="order-done" data-order-done hidden>
-            <span class="order-done-icon" aria-hidden="true"><Check size={28} /></span>
-            <h2 data-order-done-title>Заявка отправлена</h2>
-            <p data-order-done-text>Проверим данные релиза и отправим трек на площадки.</p>
-          </div>
           <div class="order-fields" data-order-fields>
             <div class="form-head">
               <h2>Данные релиза</h2>
@@ -136,19 +130,13 @@ const ld = [
     <!-- back from lava with a failed or cancelled payment: what happened and what to do next -->
     <dialog class="payfail" aria-labelledby="payfail-title" data-payfail>
       <div class="payfail-card" data-payfail-card tabindex="-1">
-        <span class="payfail-handle" aria-hidden="true"></span>
         <button class="round payfail-close" type="button" aria-label="Закрыть" data-payfail-close><X size={18} /></button>
-        <img class="payfail-emo" src="/emoji/grinning-face-with-sweat_1f605.webp" width="160" height="160" alt="" data-payfail-emo />
+        <img class="payfail-emo" src="/emoji/crying-face_1f622.webp" width="160" height="160" alt="" data-payfail-emo />
         <h2 id="payfail-title" data-payfail-title>Оплата не прошла</h2>
         <p class="payfail-text">Деньги не списаны, данные заказа сохранены.</p>
-        <ul class="payfail-tips" data-payfail-tips>
-          <li>Проверьте, хватает ли денег на счёте и нет ли лимита на переводы по СБП</li>
-          <li>Подтвердите платёж в приложении банка, если оно об этом просит</li>
-        </ul>
         <button class="btn payfail-retry" type="button" data-payfail-retry><span>Попробовать ещё раз</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></button>
         <a class="btn btn-light payfail-tg" href={brand.telegram} target="_blank" rel="noopener" data-payfail-tg><SocialIcon name="tg-badge" class="tg-badge" />Написать менеджеру</a>
         <p class="payfail-note" data-payfail-note aria-live="polite">Текст с данными заказа скопируется — вставьте его в чат</p>
-        <button class="payfail-later" type="button" data-payfail-close>Закрыть</button>
       </div>
     </dialog>
     <Reviews />
@@ -230,7 +218,7 @@ const ld = [
       if (res.ok && pay?.url) {
         try {
           localStorage.setItem(SAVED, JSON.stringify(data));
-          localStorage.setItem(PENDING, JSON.stringify({ url: pay.url, at: Date.now() }));
+          localStorage.setItem(PENDING, JSON.stringify({ url: pay.url, at: Date.now(), order: pay.order || '' }));
         } catch { /* private mode: the form still works */ }
         location.href = pay.url;
         return; // the button stays in "Переходим к оплате…" while the payment page opens
@@ -282,27 +270,18 @@ const ld = [
     resumePending(true);
   } else if (!back) {
     resumePending(false);
+  } else if (back === 'ok') {
+    // paid: its own page (it reads the saved email, then clears what was kept for the payment)
+    location.replace('/order/paid/');
   } else {
     const saved = (readStore(SAVED) || {}) as Record<string, string>;
     history.replaceState(null, '', `${location.pathname}#form`);
     dropStore(PENDING);
-    if (back === 'ok') {
-      dropStore(SAVED);
-      form.querySelector<HTMLElement>('[data-order-done-title]')!.textContent = 'Оплата получена';
-      const p = form.querySelector<HTMLElement>('[data-order-done-text]')!;
-      if (saved.email) {
-        p.textContent = 'Проверим данные релиза и напишем на ';
-        p.append(Object.assign(document.createElement('b'), { textContent: saved.email }), '.');
-      }
-      form.querySelector<HTMLElement>('[data-order-fields]')!.hidden = true;
-      form.querySelector<HTMLElement>('[data-order-done]')!.hidden = false;
-    } else {
-      // the same filled form, one press from paying again
-      refill(saved);
-      // a short line stays under the button after the window is closed
-      showError(back === 'cancel' ? 'Оплата отменена. Данные сохранены — нажмите «Оплатить», чтобы попробовать ещё раз.' : 'Оплата не прошла, деньги не списаны. Данные сохранены — нажмите «Оплатить» ещё раз.');
-      openPayFail(back === 'cancel' ? 'cancel' : 'fail', saved, null);
-    }
+    // the same filled form, one press from paying again
+    refill(saved);
+    // a short line stays under the button after the window is closed
+    showError(back === 'cancel' ? 'Оплата отменена. Данные сохранены — нажмите «Оплатить», чтобы попробовать ещё раз.' : 'Оплата не прошла, деньги не списаны. Данные сохранены — нажмите «Оплатить» ещё раз.');
+    openPayFail(back === 'cancel' ? 'cancel' : 'fail', saved, null);
     form.scrollIntoView({ block: 'start' });
   }
 
@@ -317,7 +296,6 @@ const ld = [
     if (kind !== 'fail') {
       dlg.querySelector('[data-payfail-title]')!.textContent = cancelled ? 'Оплата отменена' : 'Оплата не завершена';
       dlg.querySelector<HTMLImageElement>('[data-payfail-emo]')!.src = '/emoji/thinking-face_1f914.webp';
-      dlg.querySelector<HTMLElement>('[data-payfail-tips]')!.hidden = true;
     }
     if (kind === 'pending') dlg.querySelector('[data-payfail-retry] span')!.textContent = 'Продолжить оплату';
     dlg.dataset.kind = kind;
@@ -459,10 +437,6 @@ const ld = [
   .order-note { margin: 0; text-align: center; font: 300 11px/15px var(--mono); color: var(--dim); }
   .order-error { margin: 0; padding: 14px 16px; border-radius: 14px; background: rgba(255, 77, 109, .1); font: 300 13px/18px var(--mono); color: #ffb3c1; animation: rise .3s both var(--ease); }
 
-  .order-done { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; animation: rise .4s both var(--ease); }
-  .order-done-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, #ff4d6d, var(--accent) 55%, var(--accent-deep)); color: #fff; }
-  .order-done h2 { margin: 0; font: 700 28px/34px var(--sans); }
-  .order-done p { margin: 0; font: 300 14px/20px var(--mono); color: var(--muted); }
 
   /* the product column stays in view while the long form scrolls, when the screen is tall enough */
   @media (min-width: 1024px) and (min-height: 820px) { .product { position: sticky; top: 112px; } }
@@ -494,38 +468,31 @@ const ld = [
   @media (max-width: 359px) { .toggle { padding-left: 14px; gap: 8px; } .seg span { min-width: 38px; padding: 6px 10px; } }
   /* phones: one item per row */
   @media (max-width: 767px) { .product-inc ul { grid-template-columns: minmax(0, 1fr); } .product-inc li:nth-child(2) { border-top: 1px solid rgba(255, 255, 255, .06); } .product-inc li { padding: 20px 0; } }
-  @media (prefers-reduced-motion: reduce) { .order-error, .order-done { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .order-error { animation: none; } }
 
   /* "Payment failed" window: same behaviour as the gift card (fade/rise in, drag down on phones), red glow of the pay button */
   .payfail { width: min(calc(100vw - 32px), 420px); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: transparent; color: #fff; overflow: visible; }
   .payfail::backdrop { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0); transition: background .35s, backdrop-filter .35s; }
   .payfail.is-in::backdrop { background: rgba(0, 0, 0, .72); backdrop-filter: blur(10px); }
-  .payfail-card { position: relative; display: flex; flex-direction: column; align-items: center; padding: 36px 28px 20px; border-radius: 28px; text-align: center; outline: none;
+  .payfail-card { position: relative; display: flex; flex-direction: column; align-items: center; padding: 48px 32px 32px; border-radius: 28px; text-align: center; outline: none;
     background: radial-gradient(120% 70% at 50% 0%, rgba(234, 45, 87, .22), transparent 60%), #0a0a0a;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 40px 120px -30px rgba(234, 45, 87, .45);
     opacity: 0; transform: translateY(24px) scale(.96); transition: opacity .4s var(--ease), transform .5s var(--ease); }
   .payfail.is-in .payfail-card { opacity: 1; transform: translateY(var(--drag, 0px)); }
-  .payfail-handle { display: none; }
   .payfail-close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; background: rgba(255, 255, 255, .06); }
   .payfail-close::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
-  .payfail-emo { width: 88px; height: 88px; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .5)); }
-  .payfail h2 { margin: 16px 0 0; font: 600 28px/34px var(--sans); letter-spacing: -.4px; text-wrap: balance; }
-  .payfail-text { margin: 10px 0 0; font: 300 14px/20px var(--mono); color: var(--muted); text-wrap: balance; }
-  .payfail-tips { display: grid; gap: 8px; width: 100%; margin: 20px 0 0; padding: 14px 16px; list-style: none; border-radius: 16px; background: rgba(255, 255, 255, .04); text-align: left; }
-  .payfail-tips[hidden] { display: none; }
-  .payfail-tips li { position: relative; padding-left: 18px; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .72); }
-  .payfail-tips li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #ea2d57; }
-  .payfail-retry { width: 100%; margin-top: 20px; gap: 10px; color: #fff; font-weight: 600; background: linear-gradient(135deg, #ff3d6e 0%, #e8174f 50%, #c0104a 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 14px 36px -14px rgba(255, 46, 99, .8); transition: filter .2s; }
-  .payfail-tg { width: 100%; margin-top: 10px; gap: 10px; }
+  .payfail-emo { width: 64px; height: 64px; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .5)); }
+  .payfail h2 { margin: 20px 0 0; font: 600 28px/34px var(--sans); letter-spacing: -.4px; text-wrap: balance; }
+  .payfail-text { margin: 12px 0 0; font: 300 14px/20px var(--mono); color: var(--muted); text-wrap: balance; }
+  .payfail-retry { width: 100%; margin-top: 32px; gap: 10px; color: #fff; font-weight: 600; background: linear-gradient(135deg, #ff3d6e 0%, #e8174f 50%, #c0104a 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 14px 36px -14px rgba(255, 46, 99, .8); transition: filter .2s; }
+  .payfail-tg { width: 100%; margin-top: 12px; gap: 10px; }
   .payfail-tg .tg-badge { width: 22px; height: 22px; border-radius: 6px; }
-  @media (hover: hover) { .payfail-retry:hover { filter: brightness(1.08); } .payfail-later:hover { color: #fff; } }
+  @media (hover: hover) { .payfail-retry:hover { filter: brightness(1.08); } }
   .payfail-retry:active { filter: brightness(.94); }
-  .payfail-note { margin: 10px 0 0; font: 400 12px/16px var(--sans); color: var(--dim); text-wrap: balance; transition: color .2s; }
+  .payfail-note { margin: 16px 0 0; font: 400 12px/16px var(--sans); color: var(--dim); text-wrap: balance; transition: color .2s; }
   .payfail-note.is-done { color: #6ee7a0; }
-  .payfail-later { min-height: 44px; margin-top: 4px; padding: 0 16px; font-size: 14px; color: var(--dim); transition: color .2s; }
   @media (max-width: 767px) {
-    .payfail-card { padding: 30px 20px 14px; border-radius: 24px; }
-    .payfail-handle { display: block; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: rgba(255, 255, 255, .18); }
+    .payfail-card { padding: 44px 20px 28px; border-radius: 24px; }
     .payfail h2 { font-size: 24px; line-height: 30px; }
   }
   @media (prefers-reduced-motion: reduce) { .payfail-card, .payfail::backdrop { transition: none; } }
