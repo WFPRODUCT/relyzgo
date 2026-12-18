@@ -257,7 +257,8 @@ const TELEGRAM_URL = env('TELEGRAM_URL', 'https://t.me/wf_product');
 const SKIP_EMAIL = /@(example\.(com|org|ru)|relyzgo\.ru)$/i;
 
 async function lava(path) {
-  const res = await fetch(`${LAVA_BASE}${path}`, { headers: { 'X-Api-Key': env('LAVA_API_KEY'), Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+  // the invoice list takes lava 5–10 s to build; the timer run has a 60 s budget
+  const res = await fetch(`${LAVA_BASE}${path}`, { headers: { 'X-Api-Key': env('LAVA_API_KEY'), Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
   if (!res.ok) throw new Error(`lava ${res.status}`);
   return res.json();
 }
