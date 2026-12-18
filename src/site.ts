@@ -20,6 +20,8 @@ export const site = {
   // Change when the page content changes: goes to sitemap.xml lastmod.
   updated: '2026-12-17',
   lang: 'ru',
+  // Yandex Metrika counter (account ilyarachkovskij); goals: order_open, form_start, pay_start, ym-purchase, pay_fail, contact. 0 = no counter
+  metrika: 115191351,
   // home targets «дистрибуция музыки»; «выпустить трек» belongs to /order/ (one query — one page)
   title: 'Дистрибуция музыки и ИИ-треков на все площадки — relyzgo',
   description:

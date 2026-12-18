@@ -56,5 +56,21 @@ const ld = noindex ? null : {
 <body>
   <slot />
   <script>import '../scripts/main.ts';</script>
+  {site.metrika > 0 && <>
+    <script is:inline define:vars={{ id: site.metrika, host: new URL(site.url).hostname }}>
+      // Yandex Metrika. ym() takes calls at once and queues them; the counter itself loads after the page, so it never slows the first screen.
+      window.ym = window.ym || function () { (window.ym.a = window.ym.a || []).push(arguments); };
+      window.ym.l = Date.now();
+      ym(id, 'init', { ssr: true, webvisor: true, clickmap: true, ecommerce: 'dataLayer', accurateTrackBounce: true, trackLinks: true });
+      // goal(name, params) resolves once Metrika has sent it (at most 800 ms), so a goal right before leaving for the payment page is not lost
+      window.goal = (name, params) => new Promise((done) => { const t = setTimeout(done, 800); ym(id, 'reachGoal', name, params, () => { clearTimeout(t); done(); }); });
+      const load = () => { const s = document.createElement('script'); s.async = true; s.src = `https://mc.yandex.ru/metrika/tag.js?id=${id}`; document.head.append(s); };
+      // only the real site is counted: local previews keep the calls in the queue (window.ym.a) and send nothing
+      if (location.hostname === host) { if (document.readyState === 'complete') load(); else addEventListener('load', load, { once: true }); }
+      // a press on Telegram or on the email anywhere on the site: «Написал менеджеру»
+      document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a[href*="t.me/"], a[href^="mailto:"]')) window.goal('contact'); });
+    </script>
+    <noscript><div><img src={`https://mc.yandex.ru/watch/${site.metrika}`} style="position:absolute;left:-9999px" alt="" /></div></noscript>
+  </>}
 </body>
 </html>

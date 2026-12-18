@@ -115,7 +115,7 @@ const ld = [
             </div>
             <div class="field">
               <label for="email">Ваша почта<span class="req" aria-hidden="true">*</span></label>
-              <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" required maxlength="254" />
+              <input id="email" name="email" class="ym-disable-keys" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" required maxlength="254" />
               <small>Для чека и связи по заказу</small>
             </div>
             <div class="form-foot">
@@ -184,6 +184,8 @@ const ld = [
   });
   form.addEventListener('focusout', (e) => { if ((e.target as HTMLInputElement).type === 'url') fixUrls(); });
 
+  // Metrika goals (Base.astro); without the counter it is a no-op
+  const goal = (name: string, params?: object): Promise<void> => (window as any).goal?.(name, params) ?? Promise.resolve();
   const AGAIN = 'Не получилось перейти к оплате. Деньги не списаны, данные сохранены — нажмите ещё раз.';
   // a pay button while the payment page is being made: a spinner in place of the arrow and «Переходим к оплате…»
   const setBusy = (b: HTMLButtonElement, on: boolean) => {
@@ -235,6 +237,7 @@ const ld = [
           localStorage.setItem(SAVED, JSON.stringify(data));
           localStorage.setItem(PENDING, JSON.stringify({ url: pay.url, at: Date.now(), order: pay.order || '' }));
         } catch { /* private mode: the form still works */ }
+        await goal('pay_start');
         location.href = pay.url;
         return; // the buttons keep spinning while the payment page opens
       }
@@ -249,6 +252,7 @@ const ld = [
     fail();
   }
   btn.addEventListener('click', () => pay(btn));
+  form.addEventListener('input', () => goal('form_start'), { once: true });
 
   const readStore = (key: string) => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
   const dropStore = (...keys: string[]) => keys.forEach((k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
@@ -281,6 +285,7 @@ const ld = [
 
   // back from the lava payment page: lava adds ?pay=ok|fail|cancel (our return addresses) to /order/
   const back = new URLSearchParams(location.search).get('pay');
+  if (!back || back === 'resume') goal('order_open'); // a return from lava is the same visit, already counted
   if (back === 'resume') {
     history.replaceState(null, '', `${location.pathname}#form`);
     resumePending(true);
@@ -316,6 +321,7 @@ const ld = [
     }
     if (kind === 'pending') dlg.querySelector('[data-payfail-retry] span')!.textContent = 'Продолжить оплату';
     dlg.dataset.kind = kind;
+    goal('pay_fail', { kind });
     payFailState = { saved, pending };
     if (dlg.open) return;
     if (payFailBound) { show(); return; }
@@ -336,7 +342,7 @@ const ld = [
       if (p) {
         try { localStorage.setItem(PENDING, JSON.stringify(p)); } catch { /* ignore */ }
         setBusy(retry, true);
-        location.href = p.url;
+        goal('pay_start').then(() => { location.href = p.url; });
         return;
       }
       pay(retry, () => new Promise((r) => { close(); setTimeout(r, reduce ? 0 : 340); }));
