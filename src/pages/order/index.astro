@@ -208,9 +208,19 @@ const ld = [
     const text = btn.querySelector<HTMLElement>('[data-pay-label]')!, label = text.textContent;
     btn.disabled = true; text.textContent = 'Переходим к оплате…';
     try {
-      // text/plain keeps the request "simple": no CORS preflight before the payment function
-      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(data) });
-      const pay = await res.json().catch(() => null);
+      // text/plain keeps the request "simple": no CORS preflight before the payment function.
+      // A dropped connection or a bare gateway error is retried twice before the buyer sees anything:
+      // at worst lava gets an extra unpaid invoice, nobody is charged twice.
+      let res: Response | null = null, pay: any = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, 1200 * attempt));
+        try {
+          res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(data) });
+          pay = await res.json().catch(() => null);
+          if (res.status < 500 || pay?.error) break;
+        } catch (e) { if (attempt === 2 || !navigator.onLine) throw e; }
+      }
+      if (!res) throw new Error('no response');
       if (res.ok && pay?.url) {
         try { localStorage.setItem(SAVED, JSON.stringify(data)); } catch { /* private mode: the form still works */ }
         location.href = pay.url;
