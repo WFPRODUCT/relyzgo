@@ -1,0 +1,155 @@
+---
+// /kalkulyator-royalti/: the royalty calculator. Targets «калькулятор роялти», «калькулятор прослушиваний» and
+// «сколько платят за 1000 прослушиваний» (no platform in the query); «сколько платит <площадка>» belongs to the articles.
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import RoyaltyCalc from '../components/RoyaltyCalc.astro';
+import CalcShowcase from '../components/showcase/Calc.astro';
+import Faq from '../components/Faq.astro';
+import PostCard from '../components/PostCard.astro';
+import Footer from '../components/Footer.astro';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import { posts } from '../blog';
+import { rates, platformOrder, calcPage } from '../royalty';
+import { site, copy, order } from '../site';
+
+const p = calcPage;
+const url = `${site.url}${p.path}`;
+const per1000note: Record<string, string> = { yandex: 'От подписчиков, без подписки — в разы меньше', vk: 'Средняя ставка по оценкам медиа', zvuk: 'Оценки расходятся почти в 10 раз', spotify: 'Только от 1000 прослушиваний в год' };
+const faq = [
+  { q: 'Сколько платят за 1000 прослушиваний?', a: 'Ориентиры на 2026 год: Яндекс Музыка — около 40–60 ₽ за 1000 прослушиваний от подписчиков, VK Музыка — 15–20 ₽, Spotify — 3–5 $. По Звуку оценки расходятся от 80 до 800 ₽.' },
+  { q: 'Насколько точен калькулятор?', a: 'Он показывает вилку по открытым оценкам музыкальных медиа. Площадки не публикуют ставку, а реальная сумма зависит от доли подписчиков, страны слушателей и месяца. Точная цифра будет в отчёте дистрибьютора.' },
+  { q: 'Что такое доля роялти?', a: 'Это часть дохода с прослушиваний, которая достаётся артисту. Остальное оставляет себе дистрибьютор. В relyzgo доля артиста — 100%: мы берём только фиксированную оплату за выпуск.' },
+  { q: 'Когда приходят деньги с прослушиваний?', a: 'Площадки присылают отчёты с задержкой в несколько месяцев. В relyzgo выплаты ежеквартальные, вывести деньги можно от 100 $ на балансе.' },
+];
+const related = platformOrder.map((k) => posts.find((x) => x.slug === rates[k].post)).filter((x): x is NonNullable<typeof x> => !!x);
+const ld = [
+  { '@type': 'WebApplication', name: 'Калькулятор роялти relyzgo', url, applicationCategory: 'FinanceApplication', operatingSystem: 'Любая', inLanguage: 'ru', isAccessibleForFree: true,
+    description: p.description, offers: { '@type': 'Offer', price: 0, priceCurrency: 'RUB' }, provider: { '@id': `${site.url}/#organization` } },
+  { '@type': 'FAQPage', mainEntity: faq.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })) },
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Главная', item: `${site.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Калькулятор роялти', item: url } ] },
+];
+// emoji tiles on the card, as on the home page promo: [file, left %, top %, size px, rotation, front?, float delay]
+const emoji: [string, number, number, number, number, boolean, number][] = [
+  ['money-bag_1f4b0', 33, 56, 280, -12, false, 0],
+  ['gem-stone_1f48e', 52, 6, 46, 14, false, 1.2],
+  ['hundred-points_1f4af', 90, 2, 88, 18, false, 2.1],
+  ['headphone_1f3a7', 1, 5, 72, -10, true, .6],
+  ['calculator-3d', 49, 66, 112, 10, true, 1.6],
+  ['smiling-face-with-sunglasses_1f60e', 91, 58, 150, -16, true, 2.6],
+];
+const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, cls: front ? 'emo emo-front' : 'emo emo-back', style: `left:${x}%;top:${y}%;--s:${size}px;--r:${rot}deg;animation-delay:-${d}s` });
+---
+<Base title={p.title} description={p.description} path={p.path} ld={ld}>
+  <PageHero crumbs={[['Главная', '/'], ['Калькулятор роялти']]} h1={p.h1} lead={p.lead} platforms={order.platforms} />
+  <main>
+    <section class="calc-page" aria-label="Калькулятор">
+      <div class="container">
+        <RoyaltyCalc id="calc" head={false} />
+      </div>
+    </section>
+
+    <section class="calc-promo" aria-labelledby="calc-promo-title">
+      <div class="container">
+        <div class="preview reveal">
+          <div class="preview-bg" aria-hidden="true">
+            <canvas class="aurora" data-aurora="preview" data-tone="blue"></canvas>
+            {emoji.filter((e) => !e[5]).map((e) => { const t = tile(e); return <span class={t.cls} style={t.style}><img src={`/emoji/${t.f}.webp`} width="160" height="160" alt="" loading="lazy" decoding="async" /></span>; })}
+            <div class="grain"></div>
+          </div>
+          <div class="emo-layer" aria-hidden="true">
+            {emoji.filter((e) => e[5]).map((e) => { const t = tile(e); return <span class={t.cls} style={t.style}><img src={`/emoji/${t.f}.webp`} width="160" height="160" alt="" loading="lazy" decoding="async" /></span>; })}
+            <span class="emo emo-front emo-mob" style="--r:-14deg;animation-delay:-3.2s"><img src="/emoji/partying-face_1f973.webp" width="160" height="160" alt="" loading="lazy" decoding="async" /></span>
+          </div>
+          <div class="preview-text">
+            <h2 id="calc-promo-title" class="h3">Получайте <strong>100%</strong> роялти</h2>
+            <p>Выпустим трек в Яндекс Музыке, VK Музыке, Звуке, Spotify и других сервисах за {copy.post.barPrice}. Все деньги с прослушиваний остаются у вас.</p>
+            <a class="btn btn-light preview-cta" href="/order/#form" data-glow>{copy.ctaSame}<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
+          </div>
+          <CalcShowcase />
+        </div>
+      </div>
+    </section>
+
+    <section class="calc-how" aria-labelledby="how">
+      <div class="container">
+        <div class="how-head">
+          <h2 id="how">Как считает калькулятор</h2>
+          <p>Площадки не публикуют ставку за прослушивание: выплаты зависят от доли подписчиков, страны слушателей и дохода площадки за месяц. Поэтому мы берём оценки музыкальных медиа и показываем вилку «от и до».</p>
+        </div>
+        <ul class="how-rates">
+          {platformOrder.map((k) => (
+            <li>
+              <img src={`/logos/${rates[k].logo}.svg`} width="40" height="40" alt="" loading="lazy" decoding="async" />
+              <span class="how-name">{rates[k].name}</span>
+              <b class="how-rate">{rates[k].min}–{rates[k].max} {rates[k].cur}</b>
+              <span class="how-per">за 1000 прослушиваний</span>
+              <span class="how-note">{per1000note[k]}</span>
+              <a href={`/blog/${rates[k].post}/`}>Разбор выплат<ArrowUpRight size={16} aria-hidden="true" /></a>
+            </li>
+          ))}
+        </ul>
+        <div class="how-tips">
+          <div><b>Доля роялти</b><p>Часть дохода, которая остаётся у артиста. Многие дистрибьюторы забирают себе 10–30% — условия собраны в <a href="/blog/luchshie-distribyutory-muzyki/">сравнении дистрибьюторов музыки</a>.</p></div>
+          <div><b>Это ориентир</b><p>Калькулятор показывает примерную сумму, а не обещание выплаты. Точные цифры будут в квартальном отчёте дистрибьютора.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <Faq title="Частые вопросы о роялти" items={faq} />
+
+    {related.length > 0 && (
+      <section class="section related" aria-labelledby="related-title">
+        <div class="container">
+          <h2 id="related-title" class="related-title">Сколько платят площадки</h2>
+          <div class="post-grid is-two">{related.map((x, i) => <PostCard post={x} i={i} level={3} />)}</div>
+        </div>
+      </section>
+    )}
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .calc-page { padding-top: 96px; }
+  .calc-promo :global(.preview) { margin-top: 120px; }
+  .calc-promo h2.h3 { font-size: 36px; line-height: 44px; font-weight: 500; letter-spacing: -.6px; margin-bottom: 16px; }
+  .calc-promo h2.h3 strong { font-weight: 800; }
+  /* «Как считает»: a short intro, four platform cards, two quiet notes — no table */
+  .calc-how { padding-top: 120px; }
+  .how-head { max-width: 720px; margin: 0 auto 40px; text-align: center; }
+  .how-head h2 { font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -.5px; }
+  .how-head p { margin-top: 16px; font: 300 15px/22px var(--mono); color: var(--muted); text-wrap: pretty; }
+  .how-rates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .how-rates li { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 28px 24px 24px; border-radius: 24px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+  .how-rates img { width: 40px; height: 40px; border-radius: 11px; }
+  .how-name { margin-top: 16px; font: 500 15px/20px var(--sans); color: rgba(255, 255, 255, .7); white-space: nowrap; }
+  .how-rate { margin-top: 20px; font: 700 30px/1.1 var(--sans); letter-spacing: -.02em; color: #fff; white-space: nowrap; }
+  .how-per { margin-top: 4px; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); }
+  .how-note { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .07); align-self: stretch; font: 400 13px/19px var(--sans); color: rgba(255, 255, 255, .5); }
+  .how-rates a { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 16px; font: 600 14px/20px var(--sans); color: #fff; }
+  .how-rates a :global(svg) { transition: translate .2s var(--ease); }
+  .how-rates a:hover :global(svg) { translate: 2px -2px; }
+  .how-tips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .how-tips > div { padding: 24px; border-radius: 24px; background: rgba(255, 255, 255, .03); box-shadow: inset 0 0 0 1px var(--line); }
+  .how-tips b { font: 600 16px/22px var(--sans); color: #fff; }
+  .how-tips p { margin-top: 8px; font: 400 14px/21px var(--sans); color: rgba(255, 255, 255, .55); }
+  .how-tips a { color: #fff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .3); }
+  @media (max-width: 1079px) { .how-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 767px) {
+    .calc-page { padding-top: 56px; }
+    .calc-promo :global(.preview) { margin-top: 80px; }
+    .calc-promo h2.h3 { font-size: 28px; line-height: 36px; }
+    .calc-how { padding-top: 80px; }
+    .how-head { margin-bottom: 28px; }
+    .how-head h2 { font-size: 28px; line-height: 34px; }
+    .how-rates, .how-tips { gap: 12px; }
+    .how-tips { grid-template-columns: 1fr; margin-top: 12px; }
+    .how-rates li { padding: 20px 16px; border-radius: 20px; }
+    .how-rate { margin-top: 14px; font-size: 22px; }
+    .how-tips > div { padding: 20px; border-radius: 20px; }
+  }
+  @media (max-width: 359px) { .how-rates { grid-template-columns: 1fr; } }
+</style>

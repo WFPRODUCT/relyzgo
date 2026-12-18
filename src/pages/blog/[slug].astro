@@ -6,6 +6,7 @@ import PostCard from '../../components/PostCard.astro';
 import Footer from '../../components/Footer.astro';
 import SocialIcon from '../../components/SocialIcon.astro';
 import Plus from '@lucide/astro/icons/plus';
+import RoyaltyCalc from '../../components/RoyaltyCalc.astro';
 import { posts, type Post } from '../../blog';
 import { site, brand, copy, about } from '../../site';
 export const getStaticPaths = () => posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
@@ -47,6 +48,13 @@ const ld = [
             </section>
           )}
         </article>
+        {post.calc && (
+          <>
+            {/* the calculator is rendered here and moved into the article's <div class="calc-slot"> while the page is parsed, before its script runs */}
+            <div hidden data-calc-home><RoyaltyCalc platform={post.calc} id="post-calc" /></div>
+            <script is:inline>(() => { const s = document.querySelector('.calc-slot'), h = document.querySelector('[data-calc-home]'); if (s && h) s.replaceWith(h.firstElementChild); h?.remove(); })();</script>
+          </>
+        )}
         <aside class="post-end reveal" data-post-end>
           <span class="ava-stack" aria-hidden="true">{post.covers.map((c) => <img src={`/works/${c}-sm.webp`} width="54" height="54" alt="" loading="lazy" decoding="async" />)}</span>
           <div class="post-end-text">

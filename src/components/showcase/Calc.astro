@@ -1,0 +1,146 @@
+---
+// Showcase for the royalty calculator: a phone with a calculator app that types a number of streams in an endless loop —
+// the platform switches, the keys light up one by one and the income under the number is recounted on every key.
+// Decorative (aria-hidden): the key labels live in CSS (data-k), so the digits do not end up in the page text.
+// Reduced motion: no loop, the first scene stays as it is rendered here.
+import Logo from '../Logo.astro';
+import { rates, platformOrder, income } from '../../royalty';
+const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'];
+const first = { k: 'yandex' as const, n: 150_000 };
+---
+<div class="phone calc-phone" aria-hidden="true">
+  <div class="phone-in calc-screen" data-calc-phone>
+    <div class="status">
+      <span>9:41</span>
+      <i class="island"></i>
+      <span class="status-icons">
+        <svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+        <svg viewBox="0 0 27 12" width="27" height="12"><rect x=".5" y=".5" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="8" rx="2"/><path d="M25 4v4c.8-.3 1.3-1.1 1.3-2S25.8 4.3 25 4Z" opacity=".4"/></svg>
+      </span>
+    </div>
+    <div class="c-head">
+      <span class="c-logo"><Logo /></span>
+      <b>Калькулятор роялти</b>
+    </div>
+    <div class="c-tabs">
+      {platformOrder.map((k) => (
+        <span class={k === first.k ? 'on' : undefined} data-pf={k}><img src={`/logos/${rates[k].logo}.svg`} width="22" height="22" alt="" loading="lazy" decoding="async" /></span>
+      ))}
+    </div>
+    <div class="c-display">
+      <small>Прослушиваний</small>
+      <span class="c-num"><span data-num>{first.n.toLocaleString('ru-RU')}</span><i class="c-caret"></i></span>
+      <div class="c-out"><small>Вы получите</small><b data-out>{income(first.k, first.n)}</b></div>
+    </div>
+    <div class="c-keys">
+      {keys.map((k) => <span class={`c-key${k === 'del' ? ' is-del' : ''}`} data-k={k === 'del' ? '' : k} data-key={k}>{k === 'del' && <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5h11v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>}</span>)}
+    </div>
+  </div>
+</div>
+
+<script>
+  import { income, type PlatformKey } from '../../royalty';
+  const screen = document.querySelector<HTMLElement>('[data-calc-phone]');
+  if (screen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const num = screen.querySelector<HTMLElement>('[data-num]')!;
+    const out = screen.querySelector<HTMLElement>('[data-out]')!;
+    const tabs = screen.querySelectorAll<HTMLElement>('[data-pf]');
+    const key = (k: string) => screen.querySelector<HTMLElement>(`[data-key="${k}"]`)!;
+    // scenes: platform and the number typed on it
+    const scenes: [PlatformKey, string][] = [['vk', '420000'], ['spotify', '1000000'], ['zvuk', '80000'], ['yandex', '150000']];
+    const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+    let running = false, looping = false;
+    const untilRunning = async () => { while (!running) await wait(300); };
+    const press = async (k: string) => {
+      await untilRunning();
+      const el = key(k);
+      el.classList.add('hit');
+      setTimeout(() => el.classList.remove('hit'), 180);
+    };
+    const show = (pf: PlatformKey, digits: string) => {
+      const n = Number(digits || 0);
+      num.textContent = n.toLocaleString('ru-RU');
+      out.textContent = income(pf, n);
+    };
+    const loop = async () => {
+      looping = true;
+      for (let i = 0; ; i = (i + 1) % scenes.length) {
+        const [pf, target] = scenes[i];
+        await wait(2600); await untilRunning();
+        // switch the platform, then clear with the delete key
+        tabs.forEach((t) => t.classList.toggle('on', t.dataset.pf === pf));
+        await wait(450);
+        await press('del'); num.textContent = '0'; out.textContent = '—'; screen.classList.add('is-empty');
+        await wait(420);
+        // type: digits one by one, trailing triples with the «000» key
+        let typed = '';
+        for (let j = 0; j < target.length;) {
+          const k = target.slice(j, j + 3) === '000' && j > 0 ? '000' : target[j];
+          await press(k); typed += k; j += k.length;
+          screen.classList.remove('is-empty');
+          show(pf, typed);
+          await wait(k === '000' ? 360 : 280);
+        }
+      }
+    };
+    new IntersectionObserver(([e]) => {
+      running = e.isIntersecting;
+      if (running && !looping) loop();
+    }).observe(screen);
+  }
+</script>
+
+<style>
+  /* the screen shrinks with the phone (down to ~200px on 280px screens): sizes follow its own width */
+  .calc-phone { min-width: 0; }
+  .calc-screen { container-type: inline-size; height: 372px; display: flex; flex-direction: column; background: #0f0f10; text-align: left; color: #fff; }
+  /* fixed screen height: the blocks keep their size and the keypad runs past the bottom edge */
+  .calc-screen > * { flex: none; }
+  .c-head { display: flex; align-items: center; gap: 10px; padding: 2px 16px 12px; }
+  .c-logo { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), var(--accent-deep)); }
+  .c-logo :global(svg) { width: 16px; height: 16px; }
+  .c-head b { font: 700 16px/1.2 var(--sans); letter-spacing: -.01em; }
+
+  /* platform tabs: logos only; the chosen one sits on a light pill */
+  .c-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 14px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .07); }
+  .c-tabs span { display: grid; place-items: center; height: 36px; border-radius: 10px; transition: background-color .35s var(--ease); }
+  .c-tabs img { width: 22px; height: 22px; border-radius: 6px; filter: grayscale(1); opacity: .45; transition: filter .35s var(--ease), opacity .35s var(--ease); }
+  .c-tabs .on { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+  .c-tabs .on img { filter: none; opacity: 1; }
+
+  /* display: the typed number big and right-aligned, like a calculator; the income under it */
+  .c-display { display: flex; flex-direction: column; align-items: flex-end; margin: 12px 14px 0; padding: 14px 16px 16px; border-radius: 18px; background: linear-gradient(160deg, rgba(var(--accent-rgb), .22), rgba(255, 255, 255, .03) 60%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+  .c-display small { font: 400 11px/14px var(--sans); color: rgba(255, 255, 255, .5); }
+  .c-num { display: flex; align-items: center; margin-top: 4px; font: 600 34px/40px var(--sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .c-caret { width: 2px; height: 30px; margin-left: 3px; border-radius: 1px; background: var(--accent-bright, #fff); animation: c-blink 1s steps(1) infinite; }
+  .c-out { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; align-self: stretch; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08); }
+  .c-out b { font: 700 17px/22px var(--sans); white-space: nowrap; transition: opacity .2s; }
+  .is-empty .c-out b { opacity: .35; }
+
+  /* keypad: 3×4, a key flashes when the loop presses it */
+  .c-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 12px 14px 16px; }
+  .c-key { display: grid; place-items: center; height: 42px; border-radius: 12px; background: rgba(255, 255, 255, .08); font: 500 19px/1 var(--sans); color: #fff; transition: background-color .25s, transform .25s var(--ease); }
+  .c-key::before { content: attr(data-k); }
+  /* the delete key has only its icon: no empty label next to it, so the icon stays centred */
+  .c-key.is-del::before { content: none; }
+  .c-key.is-del { background: rgba(255, 255, 255, .04); }
+  .c-key svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .c-key.hit { background: var(--accent); transform: scale(.94); transition-duration: .05s; }
+
+  @keyframes c-blink { 50% { opacity: 0; } }
+  @container (max-width: 300px) {
+    .c-num { font-size: 28px; line-height: 34px; }
+    .c-caret { height: 24px; }
+    .c-key { height: 38px; }
+  }
+  @container (max-width: 240px) {
+    .c-head b { font-size: 14px; }
+    .c-display { padding: 12px 12px 14px; }
+    .c-num { font-size: 24px; line-height: 30px; }
+    .c-out { flex-direction: column; align-items: flex-end; gap: 2px; }
+    .c-out b { font-size: 15px; line-height: 20px; }
+    .c-keys { gap: 6px; }
+    .c-key { height: 34px; font-size: 17px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .c-caret { animation: none; } .c-tabs span, .c-tabs img, .c-key { transition: none; } }
+</style>

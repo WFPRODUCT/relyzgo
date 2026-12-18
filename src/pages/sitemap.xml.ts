@@ -1,12 +1,14 @@
 import { site, works, order } from '../site';
 import { posts, blogUpdated } from '../blog';
 import { landings } from '../landings';
+import { calcPage } from '../royalty';
 // lastmod: home from site.updated, blog from the newest post, each post from its own `updated`.
 // Each page also lists its avatar images (1200px versions) so Google can index them for image results.
 const lg = (f: string) => `${site.url}/works/${f}-lg.webp`;
 const urls: [string, string, string[]][] = [
   ['/', site.updated, works.items.map((w) => lg(w.file))],
   ['/order/', order.updated, []],
+  [calcPage.path, calcPage.updated, []],
   ...landings.map((l) => [`/${l.slug}/`, l.updated, works.items.map((w) => lg(w.file))] as [string, string, string[]]),
   // an empty blog is thin content: it joins the sitemap with the first article
   ...(posts.length ? [['/blog/', blogUpdated(), [...new Set(posts.flatMap((p) => p.covers))].map(lg)] as [string, string, string[]]] : []),

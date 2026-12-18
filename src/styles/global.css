@@ -39,6 +39,9 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+/* no double-tap zoom on controls (fast taps on tiles, switches and fields kept zooming the page on phones);
+   every field uses 16px+ text, so iOS does not zoom in on focus either */
+a, button, input, select, textarea, label, summary { touch-action: manipulation; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 100px; scrollbar-gutter: stable; }
 /* the page behind an open window (portfolio viewer, gift) does not scroll */
 html:has(dialog[open]) { overflow: hidden; }
@@ -751,6 +754,10 @@ img, svg { display: block; }
 .prose strong { color: #fff; font-weight: 600; }
 .prose a { color: #ff8a9e; text-decoration: underline; text-decoration-color: rgba(255, 138, 158, .4); text-underline-offset: 4px; transition: text-decoration-color .2s; }
 .prose a:hover { text-decoration-color: currentColor; }
+/* the royalty calculator inside an article keeps its own button look */
+.prose .calc a.btn { color: #000; text-decoration: none; }
+.prose .calc-slot { min-height: 640px; }
+@media (max-width: 767px) { .prose .calc { margin-inline: -10px; } }
 .prose ul, .prose ol { display: grid; gap: 10px; padding-left: 0; list-style: none; counter-reset: li; }
 .prose li { position: relative; padding-left: 32px; }
 .prose ul > li::before { content: ''; position: absolute; left: 8px; top: 12px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }

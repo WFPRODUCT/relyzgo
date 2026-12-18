@@ -1,0 +1,223 @@
+---
+// Royalty calculator: three numbered steps (platform, streams, share) on the left, the result on the right.
+// Full version on /kalkulyator-royalti/, compact one inside the «Сколько платит…» articles (blog/[slug].astro).
+// The first result is rendered on the server, so the card never shows an empty sum; the script recounts on input.
+// Layout follows the card's own width (container queries), so the same markup works on the page and in an article.
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import { rates, platformOrder, shares, range, type PlatformKey } from '../royalty';
+interface Props { platform?: PlatformKey; id?: string; head?: boolean }
+const { platform = 'yandex', id = 'calc', head = true } = Astro.props;
+const start = 100_000;
+const r = rates[platform];
+const plural = (n: number) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'прослушивание' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'прослушивания' : 'прослушиваний'; };
+const scale: [number, string][] = [[1_000, '1 тыс.'], [10_000, '10 тыс.'], [100_000, '100 тыс.'], [1_000_000, '1 млн'], [10_000_000, '10 млн']];
+// slider: 0…1000 on a log scale from 1 000 to 10 000 000 streams
+const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.max(n, 1)) - 3) / 4, 0), 1) * 1000);
+---
+<div class="calc" data-calc data-rates={JSON.stringify(rates)}>
+  {head && (
+    <div class="calc-head">
+      <p class="calc-title">Посчитайте свой доход</p>
+      <p class="calc-sub">Три шага — и вы увидите примерную сумму</p>
+    </div>
+  )}
+  <div class="calc-body">
+    <div class="calc-steps">
+      <fieldset class="calc-step">
+        <legend><span class="calc-n">1</span>Выберите площадку</legend>
+        <div class="calc-platforms">
+          {platformOrder.map((k) => (
+            <label class="calc-pf">
+              <input type="radio" name={`${id}-platform`} value={k} checked={k === platform} />
+              <span class="calc-pf-box">
+                <img src={`/logos/${rates[k].logo}.svg`} width="40" height="40" alt="" loading="lazy" decoding="async" />
+                <span class="calc-pf-name">{rates[k].tail ? <>{rates[k].name.slice(0, -rates[k].tail.length)}<span class="pf-tail">{rates[k].tail}</span></> : rates[k].name}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div class="calc-step">
+        <label class="calc-legend" for={`${id}-streams`}><span class="calc-n">2</span>Сколько прослушиваний</label>
+        <input class="calc-streams" id={`${id}-streams`} type="text" inputmode="numeric" autocomplete="off" maxlength="14" value={start.toLocaleString('ru-RU')} data-streams />
+        <input class="calc-range" type="range" min="0" max="1000" step="1" value={toSlider(start)} aria-label="Прослушиваний, ползунок" style={`--p:${toSlider(start) / 10}%`} data-range />
+        <div class="calc-scale">
+          {scale.map(([n, label], i) => <button type="button" data-preset={n} class={i % 2 ? 'is-mid' : undefined}>{label}</button>)}
+        </div>
+      </div>
+
+      <fieldset class="calc-step">
+        <legend><span class="calc-n">3</span>Ваша доля роялти</legend>
+        <div class="calc-shares">
+          {shares.map((s) => (
+            <label><input type="radio" name={`${id}-share`} value={s} checked={s === 100} /><span>{s}%</span></label>
+          ))}
+        </div>
+        <p class="calc-hint">Сколько дохода дистрибьютор оставляет артисту. В relyzgo — 100%.</p>
+      </fieldset>
+    </div>
+
+    <output class="calc-result" for={`${id}-streams`} aria-live="polite">
+      <span class="calc-label">Ваш доход</span>
+      <b class="calc-sum" data-sum>{range((start / 1000) * r.min, (start / 1000) * r.max, r.cur)}</b>
+      <span class="calc-for" data-for>за {start.toLocaleString('ru-RU')} {plural(start)} {r.where}</span>
+      <span class="calc-split" aria-hidden="true"><i class="is-you" data-you style="--w:100%"></i></span>
+      <span class="calc-parts">
+        <span><i class="dot is-you"></i>Вам<b data-you-sum>{range((start / 1000) * r.min, (start / 1000) * r.max, r.cur)}</b></span>
+        <span><i class="dot"></i>Дистрибьютору<b data-them-sum>0 {r.cur}</b></span>
+      </span>
+      <span class="calc-note" data-note>{r.note}</span>
+      <a class="calc-more" href={`/blog/${r.post}/`} data-more>Откуда цифры</a>
+      <a class="btn btn-light calc-cta" href="/order/#form" data-glow>Выпустить со 100% роялти<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
+    </output>
+  </div>
+</div>
+
+<script>
+  import { range } from '../royalty';
+  type Rate = { min: number; max: number; cur: string; note: string; where: string; threshold?: number; post: string };
+  const plural = (n: number) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'прослушивание' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'прослушивания' : 'прослушиваний'; };
+  const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.max(n, 1)) - 3) / 4, 0), 1) * 1000);
+  // slider → a round number: two significant digits (12 000, 150 000, 1 200 000)
+  const fromSlider = (v: number) => { const n = 10 ** (3 + (v / 1000) * 4); const p = 10 ** Math.max(Math.floor(Math.log10(n)) - 1, 0); return Math.round(n / p) * p; };
+
+  document.querySelectorAll<HTMLElement>('[data-calc]').forEach((calc) => {
+    const rates = JSON.parse(calc.dataset.rates!) as Record<string, Rate>;
+    const $ = <T extends HTMLElement>(s: string) => calc.querySelector<T>(s)!;
+    const input = $<HTMLInputElement>('[data-streams]');
+    const slider = $<HTMLInputElement>('[data-range]');
+    let used = false;
+
+    const streams = () => Math.min(Number(input.value.replace(/\D/g, '')) || 0, 9_999_999_999);
+    const setSlider = (v: number) => { slider.value = String(v); slider.style.setProperty('--p', `${v / 10}%`); };
+    const update = () => {
+      const r = rates[$<HTMLInputElement>('input[name$="-platform"]:checked').value];
+      const share = Number($<HTMLInputElement>('input[name$="-share"]:checked').value) / 100;
+      const n = streams();
+      const below = !!r.threshold && n < r.threshold;
+      const a = below ? 0 : (n / 1000) * r.min, b = below ? 0 : (n / 1000) * r.max;
+      $('[data-sum]').textContent = range(a * share, b * share, r.cur);
+      $('[data-for]').textContent = `за ${n.toLocaleString('ru-RU')} ${plural(n)} ${r.where}`;
+      $('[data-you]').style.setProperty('--w', `${share * 100}%`);
+      $('[data-you-sum]').textContent = range(a * share, b * share, r.cur);
+      $('[data-them-sum]').textContent = range(a * (1 - share), b * (1 - share), r.cur);
+      $('[data-note]').textContent = below ? `Меньше ${r.threshold!.toLocaleString('ru-RU')} прослушиваний за год — Spotify не начисляет роялти.` : r.note;
+      $<HTMLAnchorElement>('[data-more]').href = `/blog/${r.post}/`;
+      if (!used) { used = true; (window as any).goal?.('calc_use'); }
+    };
+
+    // keep the number readable while typing: 1250000 → 1 250 000
+    input.addEventListener('input', () => {
+      const n = input.value.replace(/\D/g, '');
+      input.value = n ? Number(n.slice(0, 10)).toLocaleString('ru-RU') : '';
+      setSlider(toSlider(streams()));
+      update();
+    });
+    slider.addEventListener('input', () => {
+      setSlider(Number(slider.value));
+      input.value = fromSlider(Number(slider.value)).toLocaleString('ru-RU');
+      update();
+    });
+    calc.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+      const n = Number(b.dataset.preset);
+      input.value = n.toLocaleString('ru-RU'); setSlider(toSlider(n)); update();
+    }));
+    calc.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('input[type="radio"]')) update(); });
+  });
+</script>
+
+<style>
+  .calc { container: calc / inline-size; padding: 40px; border-radius: var(--radius-xl); background: radial-gradient(80% 60% at 100% 0%, rgba(var(--accent-rgb), .1), transparent 60%), var(--panel); box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
+  .calc-head { margin-bottom: 32px; }
+  .calc-title { margin: 0; font: 600 24px/30px var(--sans); letter-spacing: -.01em; color: #fff; }
+  .calc-sub { margin: 6px 0 0; font: 400 15px/22px var(--sans); color: rgba(255, 255, 255, .5); }
+  .calc-body { display: grid; grid-template-columns: 1fr; gap: 32px; align-items: start; }
+  @container calc (min-width: 860px) { .calc-body { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; } .calc-result { position: sticky; top: 112px; } }
+
+  .calc-steps { container: steps / inline-size; display: flex; flex-direction: column; gap: 36px; min-width: 0; }
+  .calc-step { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .calc-step legend, .calc-legend { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 0; font: 600 17px/24px var(--sans); color: #fff; }
+  .calc-n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font: 600 13px/1 var(--sans); color: rgba(255, 255, 255, .85); }
+
+  /* 1. platform: centred tiles; the chosen one is in colour, the rest in black and white */
+  .calc-platforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @container steps (min-width: 560px) { .calc-platforms { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container steps (max-width: 330px) { .pf-tail { display: none; } }
+  .calc-pf { position: relative; min-width: 0; cursor: pointer; }
+  .calc-pf input, .calc-shares input { position: absolute; opacity: 0; pointer-events: none; }
+  .calc-pf-box { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 12px 18px; border-radius: 18px; background: #17171a; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); text-align: center; transition: background-color .25s, box-shadow .25s; }
+  .calc-pf-box img { width: 40px; height: 40px; border-radius: 11px; filter: grayscale(1); opacity: .45; transition: filter .3s var(--ease), opacity .3s var(--ease), scale .3s var(--ease); }
+  .calc-pf-name { font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .5); white-space: nowrap; transition: color .25s; }
+  .calc-pf:hover .calc-pf-box { background: #1c1c20; }
+  .calc-pf:hover img { opacity: .7; }
+  .calc-pf input:checked + .calc-pf-box { background: #222226; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .7); }
+  .calc-pf input:checked + .calc-pf-box img { filter: none; opacity: 1; scale: 1.08; }
+  .calc-pf input:checked + .calc-pf-box .calc-pf-name { color: #fff; }
+  .calc-pf input:focus-visible + .calc-pf-box, .calc-shares input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* 2. streams: a big number field, a slider under it and quick values on its scale */
+  .calc-streams { width: 100%; height: 64px; padding: 0 18px; border: 0; border-radius: 16px; background: #17171a; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); font: 600 28px/34px var(--sans); letter-spacing: -.01em; color: #fff; color-scheme: dark; outline: none; transition: box-shadow .2s, background-color .2s; }
+  .calc-streams:hover { background: #1c1c20; }
+  .calc-streams:focus { background: #1c1c20; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5); }
+  .calc-range { --p: 50%; width: 100%; height: 28px; margin: 18px 0 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+  .calc-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--p), rgba(255, 255, 255, .12) var(--p)); }
+  .calc-range::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--p), rgba(255, 255, 255, .12) var(--p)); }
+  .calc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(255, 255, 255, .12), 0 4px 12px rgba(0, 0, 0, .5); transition: box-shadow .2s; }
+  .calc-range::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(255, 255, 255, .12), 0 4px 12px rgba(0, 0, 0, .5); }
+  .calc-range:hover::-webkit-slider-thumb, .calc-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 9px rgba(255, 255, 255, .16), 0 4px 12px rgba(0, 0, 0, .5); }
+  .calc-range:focus { outline: none; }
+  .calc-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  /* quick values under the slider */
+  .calc-scale { display: flex; justify-content: space-between; margin: 6px -2px 0; }
+  .calc-scale button { min-width: 0; height: 32px; padding: 0 2px; border: 0; background: none; font: 500 13px/18px var(--sans); color: rgba(255, 255, 255, .45); white-space: nowrap; cursor: pointer; transition: color .2s; }
+  .calc-scale button:hover { color: #fff; }
+  @container steps (max-width: 360px) { .calc-scale .is-mid { display: none; } }
+
+  /* 3. share: a segmented switch */
+  .calc-shares { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: #17171a; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); }
+  .calc-shares label { position: relative; min-width: 0; cursor: pointer; }
+  .calc-shares span { display: block; padding: 11px 0; border-radius: 12px; text-align: center; font: 600 14px/20px var(--sans); color: rgba(255, 255, 255, .6); white-space: nowrap; transition: background-color .2s, color .2s; }
+  .calc-shares label:hover span { color: #fff; }
+  .calc-shares input:checked + span { background: #fff; color: #000; }
+  .calc-hint { margin: 12px 0 0; font: 400 14px/20px var(--sans); color: rgba(255, 255, 255, .45); }
+
+  /* result: the sum is the one big thing; a bar shows the artist's part against the distributor's */
+  .calc-result { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 32px; border-radius: 24px; background: linear-gradient(160deg, rgba(var(--accent-rgb), .16), rgba(255, 255, 255, .03) 55%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+  .calc-label { font: 500 15px/20px var(--sans); color: rgba(255, 255, 255, .6); }
+  .calc-sum { margin-top: 8px; font: 700 40px/1.1 var(--sans); letter-spacing: -.03em; color: #fff; overflow-wrap: anywhere; }
+  .calc-for { margin-top: 8px; font: 400 14px/20px var(--sans); color: rgba(255, 255, 255, .5); }
+  .calc-split { display: block; align-self: stretch; height: 8px; margin-top: 24px; border-radius: 4px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+  .calc-split i { display: block; width: var(--w); height: 100%; border-radius: 4px; background: var(--accent); transition: width .45s var(--ease); }
+  .calc-parts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-self: stretch; margin-top: 12px; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .55); }
+  .calc-parts > span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .calc-parts b { margin-left: 2px; font-weight: 600; color: #fff; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .3); }
+  .dot.is-you { background: var(--accent); }
+  .calc-note { margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .08); align-self: stretch; font: 400 13px/19px var(--sans); color: rgba(255, 255, 255, .5); }
+  .calc-more { margin-top: 8px; font: 500 13px/18px var(--sans); color: rgba(255, 255, 255, .8); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .3); }
+  .calc-more:hover { color: #fff; }
+  .calc-cta { width: 100%; margin-top: 24px; }
+
+  @container calc (max-width: 520px) {
+    .calc-head { margin-bottom: 24px; }
+    .calc-title { font-size: 20px; line-height: 26px; }
+    .calc-steps { gap: 28px; }
+    .calc-result { padding: 24px 20px; border-radius: 20px; }
+    .calc-sum { font-size: 32px; }
+  }
+  @container calc (max-width: 360px) {
+    .calc-step legend, .calc-legend { gap: 10px; font-size: 15px; line-height: 22px; }
+    .calc-n { width: 24px; height: 24px; font-size: 12px; }
+  }
+  @container calc (max-width: 300px) {
+    .calc-pf-box { padding: 16px 8px 14px; gap: 10px; }
+    .calc-pf-box img { width: 34px; height: 34px; }
+    .calc-streams { font-size: 24px; }
+    .calc-shares span { font-size: 12px; }
+    .calc-sum { font-size: 28px; }
+  }
+  @media (max-width: 767px) { .calc { padding: 32px 24px; } }
+  @media (max-width: 479px) { .calc { padding: 24px 16px; } }
+  @media (prefers-reduced-motion: reduce) { .calc-split i, .calc-pf-box img { transition: none; } }
+</style>

@@ -27,7 +27,7 @@ const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
         <div class="link-groups">
           <div>
             <div class="link-head">Разделы</div>
-            <ul>{nav.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
+            <ul>{[...nav, ['Калькулятор роялти', '/kalkulyator-royalti/']].map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
           </div>
           <div>
             <div class="link-head">Связь</div>
