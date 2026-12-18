@@ -59,6 +59,7 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
     </div>
 
     <output class="calc-result" for={`${id}-streams`} aria-live="polite">
+      <img class="calc-art" src="/emoji/calculator-3d-lg.webp" width="560" height="500" alt="" loading="lazy" decoding="async" aria-hidden="true" />
       <span class="calc-label">Ваш доход</span>
       <b class="calc-sum" data-sum>{range((start / 1000) * r.min, (start / 1000) * r.max, r.cur)}</b>
       <span class="calc-for" data-for>за {start.toLocaleString('ru-RU')} {plural(start)} {r.where}</span>
@@ -134,12 +135,12 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
   .calc-sub { margin: 6px 0 0; font: 400 15px/22px var(--sans); color: rgba(255, 255, 255, .5); }
   .calc-body { display: grid; grid-template-columns: 1fr; gap: 32px; align-items: start; }
   /* desktop: the result fills the whole height of the steps column, the button sits at its bottom */
-  @container calc (min-width: 860px) { .calc-body { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; align-items: stretch; } .calc-result { padding: 40px 36px 36px; } .calc-cta { margin-top: auto; } .calc-more { margin-bottom: 32px; } }
+  @container calc (min-width: 860px) { .calc-body { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; align-items: stretch; } .calc-result { padding: 40px 36px 36px; } .calc-result .calc-note { margin-top: auto; } }
 
   .calc-steps { container: steps / inline-size; display: flex; flex-direction: column; gap: 36px; min-width: 0; }
   .calc-step { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; border: 0; }
   .calc-step legend, .calc-legend { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 0; font: 600 17px/24px var(--sans); color: #fff; }
-  .calc-n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font: 600 13px/1 var(--sans); color: rgba(255, 255, 255, .85); }
+  .calc-n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .08); font: 600 13px/1 var(--sans); color: rgba(255, 255, 255, .85); }
 
   /* 1. platform: centred tiles; the chosen one is in colour, the rest in black and white */
   .calc-platforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -147,20 +148,20 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
   @container steps (max-width: 330px) { .pf-tail { display: none; } }
   .calc-pf { position: relative; min-width: 0; cursor: pointer; }
   .calc-pf input, .calc-shares input { position: absolute; opacity: 0; pointer-events: none; }
-  .calc-pf-box { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 12px 18px; border-radius: 18px; background: #17171a; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); text-align: center; transition: background-color .25s, box-shadow .25s; }
+  .calc-pf-box { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 12px 18px; border-radius: 18px; background: #17171a; text-align: center; transition: background-color .25s; }
   .calc-pf-box img { width: 40px; height: 40px; border-radius: 11px; filter: grayscale(1); opacity: .45; transition: filter .3s var(--ease), opacity .3s var(--ease), scale .3s var(--ease); }
   .calc-pf-name { font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .5); white-space: nowrap; transition: color .25s; }
   .calc-pf:hover .calc-pf-box { background: #1c1c20; }
   .calc-pf:hover img { opacity: .7; }
-  .calc-pf input:checked + .calc-pf-box { background: #222226; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .7); }
+  .calc-pf input:checked + .calc-pf-box { background: #2a2a2f; }
   .calc-pf input:checked + .calc-pf-box img { filter: none; opacity: 1; scale: 1.08; }
   .calc-pf input:checked + .calc-pf-box .calc-pf-name { color: #fff; }
   .calc-pf input:focus-visible + .calc-pf-box, .calc-shares input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* 2. streams: a big number field, a slider under it and quick values on its scale */
-  .calc-streams { width: 100%; height: 64px; padding: 0 18px; border: 0; border-radius: 16px; background: #17171a; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); font: 600 28px/34px var(--sans); letter-spacing: -.01em; color: #fff; color-scheme: dark; outline: none; transition: box-shadow .2s, background-color .2s; }
+  .calc-streams { width: 100%; height: 64px; padding: 0 18px; border: 0; border-radius: 16px; background: #17171a; font: 600 28px/34px var(--sans); letter-spacing: -.01em; color: #fff; color-scheme: dark; outline: none; transition: box-shadow .2s, background-color .2s; }
   .calc-streams:hover { background: #1c1c20; }
-  .calc-streams:focus { background: #1c1c20; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5); }
+  .calc-streams:focus { background: #222226; }
   .calc-range { --p: 50%; width: 100%; height: 28px; margin: 18px 0 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
   .calc-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--p), rgba(255, 255, 255, .12) var(--p)); }
   .calc-range::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--p), rgba(255, 255, 255, .12) var(--p)); }
@@ -176,31 +177,28 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
   @container steps (max-width: 360px) { .calc-scale .is-mid { display: none; } }
 
   /* 3. share: a segmented switch */
-  .calc-shares { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: #17171a; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); }
+  .calc-shares { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: #17171a; }
   .calc-shares label { position: relative; min-width: 0; cursor: pointer; }
   .calc-shares span { display: block; padding: 11px 0; border-radius: 12px; text-align: center; font: 600 14px/20px var(--sans); color: rgba(255, 255, 255, .6); white-space: nowrap; transition: background-color .2s, color .2s; }
   .calc-shares label:hover span { color: #fff; }
   .calc-shares input:checked + span { background: #fff; color: #000; }
   .calc-hint { margin: 12px 0 0; font: 400 14px/20px var(--sans); color: rgba(255, 255, 255, .45); }
 
-  /* result: green — the money block; the sum is the one big thing, a bar shows the artist's part against the distributor's */
-  .calc-result { --money: 34, 197, 94; position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 32px; border-radius: 24px;
-    background: radial-gradient(120% 70% at 0% 0%, rgba(var(--money), .28), transparent 60%), radial-gradient(90% 60% at 100% 100%, rgba(var(--money), .12), transparent 60%), #0d1510;
-    box-shadow: inset 0 0 0 1px rgba(var(--money), .28), 0 24px 80px -24px rgba(var(--money), .35); }
-  /* a soft green glow drifting behind the sum */
-  .calc-result::before { content: ''; position: absolute; z-index: -1; left: -20%; top: -30%; width: 80%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--money), .35), transparent); filter: blur(20px); animation: money-glow 9s ease-in-out infinite alternate; }
-  @keyframes money-glow { to { translate: 30% 20%; scale: 1.15; } }
-  .calc-label { font: 500 15px/20px var(--sans); color: #86efac; }
+  /* result: a calm block in the site accent, no outline; the sum is the one big thing, a bar shows the artist's part against the distributor's */
+  .calc-result { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 32px; border-radius: 24px; background: radial-gradient(110% 70% at 0% 0%, rgba(var(--accent-rgb), .18), transparent 65%), #141416; }
+  /* the 3D calculator as a watermark: big, black and white, barely visible, across the whole block */
+  .calc-art { position: absolute; z-index: -1; right: -22%; bottom: -12%; width: 115%; height: auto; rotate: -14deg; filter: grayscale(1); opacity: .07; pointer-events: none; }
+  .calc-label { font: 500 15px/20px var(--sans); color: rgba(255, 255, 255, .6); }
   .calc-sum { margin-top: 8px; font: 700 40px/1.1 var(--sans); letter-spacing: -.03em; color: #fff; overflow-wrap: anywhere; }
   .calc-for { margin-top: 8px; font: 400 14px/20px var(--sans); color: rgba(255, 255, 255, .5); }
   .calc-split { display: block; align-self: stretch; height: 8px; margin-top: 24px; border-radius: 4px; background: rgba(255, 255, 255, .14); overflow: hidden; }
-  .calc-split i { display: block; width: var(--w); height: 100%; border-radius: 4px; background: linear-gradient(90deg, #16a34a, #4ade80); box-shadow: 0 0 12px rgba(74, 222, 128, .6); transition: width .45s var(--ease); }
+  .calc-split i { display: block; width: var(--w); height: 100%; border-radius: 4px; background: var(--accent); transition: width .45s var(--ease); }
   .calc-parts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-self: stretch; margin-top: 12px; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .55); }
   .calc-parts > span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .calc-parts b { margin-left: 2px; font-weight: 600; color: #fff; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .3); }
-  .dot.is-you { background: #4ade80; }
-  .calc-note { margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(var(--money), .18); align-self: stretch; font: 400 13px/19px var(--sans); color: rgba(255, 255, 255, .5); }
+  .dot.is-you { background: var(--accent); }
+  .calc-note { margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .07); align-self: stretch; font: 400 13px/19px var(--sans); color: rgba(255, 255, 255, .5); }
   .calc-more { margin-top: 8px; font: 500 13px/18px var(--sans); color: rgba(255, 255, 255, .8); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .3); }
   .calc-more:hover { color: #fff; }
   .calc-cta { width: 100%; margin-top: 24px; }
@@ -225,5 +223,5 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
   }
   @media (max-width: 767px) { .calc { padding: 32px 24px; } }
   @media (max-width: 479px) { .calc { padding: 24px 16px; } }
-  @media (prefers-reduced-motion: reduce) { .calc-split i, .calc-pf-box img { transition: none; } .calc-result::before { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .calc-split i, .calc-pf-box img { transition: none; } }
 </style>

@@ -20,6 +20,10 @@ const faq = [
   { q: 'Сколько платят за 1000 прослушиваний?', a: 'Ориентиры на 2026 год: Яндекс Музыка — около 40–60 ₽ за 1000 прослушиваний от подписчиков, VK Музыка — 15–20 ₽, Spotify — 3–5 $. По Звуку оценки расходятся от 80 до 800 ₽.' },
   { q: 'Насколько точен калькулятор?', a: 'Он показывает вилку по открытым оценкам музыкальных медиа. Площадки не публикуют ставку, а реальная сумма зависит от доли подписчиков, страны слушателей и месяца. Точная цифра будет в отчёте дистрибьютора.' },
   { q: 'Что такое доля роялти?', a: 'Это часть дохода с прослушиваний, которая достаётся артисту. Остальное оставляет себе дистрибьютор. В relyzgo доля артиста — 100%: мы берём только фиксированную оплату за выпуск.' },
+  { q: 'Сколько стоит миллион прослушиваний?', a: 'Ориентиры: в Яндекс Музыке — около 40–60 тысяч рублей от подписчиков, в VK Музыке — 15–20 тысяч рублей, в Spotify — 3–5 тысяч долларов. Если много слушателей без подписки, сумма будет заметно ниже.' },
+  { q: 'Платят ли за прослушивания без подписки?', a: 'Да, но меньше. Прослушивание бесплатного слушателя с рекламой стоит в разы дешевле, чем от подписчика, поэтому доход зависит от того, кто слушает трек.' },
+  { q: 'Сколько забирает дистрибьютор?', a: 'По-разному. Одни сервисы берут фиксированную оплату и оставляют артисту 100% роялти, другие забирают 10–30% дохода. В relyzgo выпуск стоит 1690 ₽ за трек, а все роялти остаются у вас.' },
+  { q: 'Можно ли получать деньги со Spotify из России?', a: 'Spotify не работает для слушателей в России, но трек можно выпустить туда для слушателей из других стран. Роялти начисляются, если за 12 месяцев у трека набралось не меньше 1000 прослушиваний.' },
   { q: 'Когда приходят деньги с прослушиваний?', a: 'Площадки присылают отчёты с задержкой в несколько месяцев. В relyzgo выплаты ежеквартальные, вывести деньги можно от 100 $ на балансе.' },
 ];
 const related = platformOrder.map((k) => posts.find((x) => x.slug === rates[k].post)).filter((x): x is NonNullable<typeof x> => !!x);
@@ -37,7 +41,7 @@ const emoji: [string, number, number, number, number, boolean, number][] = [
   ['gem-stone_1f48e', 52, 6, 46, 14, false, 1.2],
   ['hundred-points_1f4af', 90, 2, 88, 18, false, 2.1],
   ['headphone_1f3a7', 1, 5, 72, -10, true, .6],
-  ['calculator-3d', 49, 66, 112, 10, true, 1.6],
+  ['bar-chart_1f4ca', 49, 66, 112, 10, true, 1.6],
   ['smiling-face-with-sunglasses_1f60e', 91, 58, 150, -16, true, 2.6],
 ];
 const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, cls: front ? 'emo emo-front' : 'emo emo-back', style: `left:${x}%;top:${y}%;--s:${size}px;--r:${rot}deg;animation-delay:-${d}s` });
@@ -82,10 +86,8 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
         <ul class="how-rates">
           {platformOrder.map((k) => (
             <li>
-              <img src={`/logos/${rates[k].logo}.svg`} width="40" height="40" alt="" loading="lazy" decoding="async" />
-              <span class="how-name">{rates[k].name}</span>
-              <b class="how-rate">{rates[k].min}–{rates[k].max} {rates[k].cur}</b>
-              <span class="how-per">за 1000 прослушиваний</span>
+              <span class="how-top"><img src={`/logos/${rates[k].logo}.svg`} width="28" height="28" alt="" loading="lazy" decoding="async" />{rates[k].name}</span>
+              <b class="how-rate">{rates[k].min}–{rates[k].max} {rates[k].cur}<small> за 1000 прослушиваний</small></b>
               <span class="how-note">{per1000note[k]}</span>
               <a href={`/blog/${rates[k].post}/`}>Разбор выплат<ArrowUpRight size={16} aria-hidden="true" /></a>
             </li>
@@ -123,20 +125,22 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
   .how-head h2 { font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -.5px; }
   .how-head p { margin-top: 16px; font: 300 15px/22px var(--mono); color: var(--muted); text-wrap: pretty; }
   .how-rates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-  .how-rates li { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 28px 24px 24px; border-radius: 24px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
-  .how-rates img { width: 40px; height: 40px; border-radius: 11px; }
-  .how-name { margin-top: 16px; font: 500 15px/20px var(--sans); color: rgba(255, 255, 255, .7); white-space: nowrap; }
-  .how-rate { margin-top: 20px; font: 700 30px/1.1 var(--sans); letter-spacing: -.02em; color: #fff; white-space: nowrap; }
-  .how-per { margin-top: 4px; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); }
-  .how-note { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .07); align-self: stretch; font: 400 13px/19px var(--sans); color: rgba(255, 255, 255, .5); }
-  .how-rates a { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 16px; font: 600 14px/20px var(--sans); color: #fff; }
+  .how-rates li { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 20px; border-radius: 20px; background: var(--panel); }
+  .how-top { display: flex; align-items: center; gap: 10px; font: 500 15px/20px var(--sans); color: rgba(255, 255, 255, .75); white-space: nowrap; }
+  .how-top img { flex: none; width: 28px; height: 28px; border-radius: 8px; }
+  .how-rate { margin-top: 14px; font: 700 24px/30px var(--sans); letter-spacing: -.02em; color: #fff; white-space: nowrap; }
+  .how-rate small { font: 400 13px/18px var(--sans); letter-spacing: 0; color: rgba(255, 255, 255, .5); }
+  .how-note { margin-top: 4px; font: 400 13px/19px var(--sans); color: rgba(255, 255, 255, .5); }
+  .how-rates a { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 14px; font: 600 14px/20px var(--sans); color: #fff; }
   .how-rates a :global(svg) { transition: translate .2s var(--ease); }
   .how-rates a:hover :global(svg) { translate: 2px -2px; }
   .how-tips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
-  .how-tips > div { padding: 24px; border-radius: 24px; background: rgba(255, 255, 255, .03); box-shadow: inset 0 0 0 1px var(--line); }
+  .how-tips > div { padding: 20px 24px; border-radius: 20px; background: rgba(255, 255, 255, .03); }
   .how-tips b { font: 600 16px/22px var(--sans); color: #fff; }
   .how-tips p { margin-top: 8px; font: 400 14px/21px var(--sans); color: rgba(255, 255, 255, .55); }
   .how-tips a { color: #fff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .3); }
+  /* FAQ here has 8 questions, not 11 as on the home page: a smaller «?» fits the section and is not cut at the bottom */
+  @media (min-width: 1081px) { :global(#faq .faq-mark) { font-size: 700px; } }
   @media (max-width: 1079px) { .how-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 767px) {
     .calc-page { padding-top: 56px; }
@@ -147,9 +151,10 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
     .how-head h2 { font-size: 28px; line-height: 34px; }
     .how-rates, .how-tips { gap: 12px; }
     .how-tips { grid-template-columns: 1fr; margin-top: 12px; }
-    .how-rates li { padding: 20px 16px; border-radius: 20px; }
-    .how-rate { margin-top: 14px; font-size: 22px; }
-    .how-tips > div { padding: 20px; border-radius: 20px; }
+    .how-rates li { padding: 16px; border-radius: 18px; }
+    .how-rate { margin-top: 12px; font-size: 20px; line-height: 26px; }
+    .how-rate small { display: block; white-space: normal; }
+    .how-tips > div { padding: 16px 18px; border-radius: 18px; }
   }
   @media (max-width: 359px) { .how-rates { grid-template-columns: 1fr; } }
 </style>
