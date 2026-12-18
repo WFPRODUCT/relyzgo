@@ -1,7 +1,14 @@
 import { aurora } from './aurora';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-document.querySelectorAll<HTMLCanvasElement>('[data-aurora]').forEach(aurora);
+// Each aurora is a WebGL context with its own shader: building all five at once blocked phones for ~1.5 s.
+// The ones on (or near) the first screen start at once, as before; the rest only when their block comes near.
+const auroraIo = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  auroraIo.unobserve(e.target);
+  aurora(e.target as HTMLCanvasElement);
+}), { rootMargin: '400px 0px' });
+document.querySelectorAll<HTMLCanvasElement>('[data-aurora]').forEach((c) => (c.getBoundingClientRect().top < innerHeight + 400 ? aurora(c) : auroraIo.observe(c)));
 
 // Pointer-follow highlight (nav panel, buttons, big footer link)
 // Order buttons inside articles (.post-cta in markdown) get the same glow hover as every other button
