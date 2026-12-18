@@ -118,6 +118,8 @@ const ld = [
               <input id="email" name="email" class="ym-disable-keys" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" required maxlength="254" />
               <small>Для чека и связи по заказу</small>
             </div>
+            <!-- set by the «Как оплатить?» window; kept with the order, so a retry pays the same way -->
+            <input type="hidden" name="method" value="sbp" />
             <div class="form-foot">
               <div class="sum-total"><span>Итого</span><b>{order.price}</b></div>
               <p class="order-error" role="alert" data-order-error hidden></p>
@@ -128,6 +130,18 @@ const ld = [
         </form>
       </div>
     </section>
+    <!-- «Оплатить»: a small window to choose how to pay; the chosen way shows the wait until the lava page opens -->
+    <dialog class="payfail paym" aria-labelledby="paym-title" data-paym>
+      <div class="payfail-card" data-paym-card tabindex="-1">
+        <button class="round payfail-close" type="button" aria-label="Закрыть" data-paym-close><X size={18} /></button>
+        <h2 id="paym-title">Как оплатить?</h2>
+        <p class="payfail-text">К оплате {order.price}</p>
+        <div class="paym-opts">
+          <button class="paym-opt" type="button" data-paym-opt="sbp" data-busy="Открываем…"><img src="/logos/pay-sbp.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>СБП</b><small>В приложении банка</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
+          <button class="paym-opt" type="button" data-paym-opt="card" data-busy="Открываем…"><img src="/logos/pay-mir.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>Картой</b><small>Карты банков РФ</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
+        </div>
+      </div>
+    </dialog>
     <!-- back from lava with a failed or cancelled payment: what happened and what to do next -->
     <dialog class="payfail" aria-labelledby="payfail-title" data-payfail>
       <div class="payfail-card" data-payfail-card tabindex="-1">
@@ -190,27 +204,32 @@ const ld = [
   // a pay button while the payment page is being made: a spinner in place of the arrow and «Переходим к оплате…»
   const setBusy = (b: HTMLButtonElement, on: boolean) => {
     const t = b.querySelector<HTMLElement>('[data-label]')!;
-    if (on) { b.dataset.idle ??= t.textContent || ''; t.textContent = 'Переходим к оплате…'; }
+    if (on) { b.dataset.idle ??= t.textContent || ''; t.textContent = b.dataset.busy || 'Переходим к оплате…'; }
     else if (b.dataset.idle !== undefined) { t.textContent = b.dataset.idle; delete b.dataset.idle; }
     b.disabled = on; b.classList.toggle('is-busy', on); b.setAttribute('aria-busy', String(on));
   };
 
   // «Оплатить» and «Попробовать ещё раз» in the payment-failed window are the same press. The window's button
   // shows the wait itself and stays open until the payment page opens; leave() closes it before a problem is shown in the form.
-  async function pay(trigger: HTMLButtonElement, leave?: () => Promise<void>) {
+  // required fields must be filled; optional ones are checked only for format when filled (a typo in the email).
+  // Returns the first wrong field, if any, after marking them all.
+  function check() {
     err.hidden = true;
     form.querySelectorAll('.field.bad').forEach(unmark);
     fixUrls();
-    // required fields must be filled; optional ones are checked only for format when filled (a typo in the email)
     const invalid = [...form.querySelectorAll<HTMLInputElement>('.field input')].filter((i) => !i.checkValidity() || (i.required && !i.value.trim()));
-    if (invalid.length) {
-      await leave?.();
-      invalid.forEach((i) => mark(i));
-      showError(invalid.length > 1 ? 'Заполните отмеченные поля' : 'Заполните отмеченное поле');
-      invalid[0].focus({ preventScroll: true });
-      invalid[0].closest('.field')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-      return;
-    }
+    invalid.forEach((i) => mark(i));
+    return invalid;
+  }
+  function showInvalid(invalid: HTMLInputElement[]) {
+    showError(invalid.length > 1 ? 'Заполните отмеченные поля' : 'Заполните отмеченное поле');
+    invalid[0].focus({ preventScroll: true });
+    invalid[0].closest('.field')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  }
+
+  async function pay(trigger: HTMLButtonElement, leave?: () => Promise<void>) {
+    const invalid = check();
+    if (invalid.length) { await leave?.(); showInvalid(invalid); return; }
     const endpoint = form.dataset.endpoint;
     if (!endpoint) { await leave?.(); showError('Оплата пока не подключена. Попробуйте позже.'); return; }
     const data = Object.fromEntries(new FormData(form).entries());
@@ -237,7 +256,7 @@ const ld = [
           localStorage.setItem(SAVED, JSON.stringify(data));
           localStorage.setItem(PENDING, JSON.stringify({ url: pay.url, at: Date.now(), order: pay.order || '' }));
         } catch { /* private mode: the form still works */ }
-        await goal('pay_start');
+        await goal('pay_start', { method: data.method });
         location.href = pay.url;
         return; // the buttons keep spinning while the payment page opens
       }
@@ -251,7 +270,40 @@ const ld = [
     buttons.forEach((b) => setBusy(b, false));
     fail();
   }
-  btn.addEventListener('click', () => pay(btn));
+  // «Оплатить»: the fields are checked first, then «Как оплатить?» opens; the chosen way makes the invoice
+  const paym = document.querySelector<HTMLDialogElement>('[data-paym]')!;
+  const pmCard = paym.querySelector<HTMLElement>('[data-paym-card]')!;
+  const pmOpts = [...paym.querySelectorAll<HTMLButtonElement>('[data-paym-opt]')];
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const closePaym = () => new Promise<void>((done) => {
+    if (!paym.open) return done();
+    paym.classList.remove('is-in');
+    setTimeout(() => { paym.close(); pmCard.style.removeProperty('--drag'); done(); }, reduceMotion ? 0 : 320);
+  });
+  btn.addEventListener('click', () => {
+    const invalid = check();
+    if (invalid.length) { showInvalid(invalid); return; }
+    pmOpts.forEach((o) => { setBusy(o, false); o.disabled = false; });
+    paym.showModal();
+    pmCard.focus({ preventScroll: true });
+    requestAnimationFrame(() => requestAnimationFrame(() => paym.classList.add('is-in')));
+  });
+  pmOpts.forEach((o) => o.addEventListener('click', () => {
+    if (o.disabled) return;
+    form.querySelector<HTMLInputElement>('[name="method"]')!.value = o.dataset.paymOpt!;
+    pmOpts.forEach((x) => { if (x !== o) x.disabled = true; }); // the other way waits too: one invoice per press
+    pay(o, closePaym).finally(() => pmOpts.forEach((x) => { if (!x.classList.contains('is-busy')) x.disabled = false; }));
+  }));
+  paym.querySelector('[data-paym-close]')!.addEventListener('click', () => closePaym());
+  paym.addEventListener('cancel', (e) => { e.preventDefault(); closePaym(); });
+  paym.addEventListener('click', (e) => { if (e.target === paym) closePaym(); });
+  // phones: drag the window down to close it, as the other sheets on the site
+  {
+    let y0: number | null = null, dy = 0;
+    pmCard.addEventListener('touchstart', (e) => { if ((e.target as HTMLElement).closest('a,button')) return; y0 = e.touches[0].clientY; dy = 0; pmCard.style.transition = 'none'; }, { passive: true });
+    pmCard.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); pmCard.style.setProperty('--drag', `${dy}px`); }, { passive: true });
+    pmCard.addEventListener('touchend', () => { if (y0 === null) return; pmCard.style.transition = ''; y0 = null; if (dy > 90) closePaym(); else pmCard.style.setProperty('--drag', '0px'); });
+  }
   form.addEventListener('input', () => goal('form_start'), { once: true });
 
   const readStore = (key: string) => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
@@ -267,6 +319,9 @@ const ld = [
   // reminder email (?pay=resume). The form comes back filled and «Оплата не завершена» offers to go on.
   function resumePending(fromEmail: boolean) {
     setBusy(btn, false);
+    // «Назад» can bring the page back with «Как оплатить?» still open and spinning
+    pmOpts.forEach((o) => { setBusy(o, false); o.disabled = false; });
+    if (paym.open) { paym.classList.remove('is-in'); paym.close(); }
     const pending = readStore(PENDING) as { url: string; at: number } | null;
     const saved = (readStore(SAVED) || {}) as Record<string, string>;
     if ((!pending && !fromEmail) || !Object.keys(saved).length) {
@@ -521,6 +576,21 @@ const ld = [
   @media (hover: hover) { .payfail-retry:hover { filter: brightness(1.08); } }
   .payfail-retry:active { filter: brightness(.94); }
   .payfail-retry:disabled { cursor: progress; filter: none; }
+  /* «Как оплатить?»: the same window, no emoji; two full-width ways to pay */
+  .paym h2 { margin-top: 0; }
+  .paym-opts { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 28px; }
+  .paym-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 16px; text-align: left; color: #fff; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); cursor: pointer; transition: background-color .2s, box-shadow .2s, opacity .2s; }
+  .paym-opt img { flex: none; width: 32px; height: 32px; border-radius: 8px; }
+  .paym-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .paym-txt b { font: 600 16px/22px var(--sans); white-space: nowrap; }
+  .paym-txt small { font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); }
+  .paym-opt .btn-arrow, .paym-opt .btn-spin { flex: none; color: rgba(255, 255, 255, .6); }
+  @media (hover: hover) { .paym-opt:not(:disabled):hover { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); } }
+  .paym-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .paym-opt.is-busy { cursor: progress; box-shadow: inset 0 0 0 1.5px #fff; }
+  .paym-opt.is-busy small { display: none; }
+  .paym-opt:disabled:not(.is-busy) { opacity: .4; cursor: default; }
+  @media (max-width: 359px) { .paym-opt { gap: 10px; padding: 12px; } .paym-opt img { width: 28px; height: 28px; } }
   .payfail-note { margin: 16px 0 0; font: 400 12px/16px var(--sans); color: var(--dim); text-wrap: balance; transition: color .2s; }
   .payfail-note.is-done { color: #6ee7a0; }
   @media (max-width: 767px) {

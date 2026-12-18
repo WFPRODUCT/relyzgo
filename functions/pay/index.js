@@ -3,7 +3,8 @@
  * relyzgo payments: one Yandex Cloud Function, public over HTTPS.
  *
  *   POST ?r=order  — the order form on /order/. Checks the fields, creates a lava.top invoice
- *                    for the fixed price (СБП through PAY2ME), emails the release data with the
+ *                    for the fixed price (СБП through PAY2ME or a Russian card through SMART_GLOCAL,
+ *                    as the buyer chose), emails the release data with the
  *                    invoice id and answers { url, order } — the lava payment page and the short order number.
  *   POST ?r=lava   — lava.top webhook. Accepts only requests with our X-Api-Key, only for relyzgo
  *                    invoices; on payment.success sends «оплачено», on payment.failed «оплата не прошла»
@@ -33,6 +34,11 @@ const LAVA_BASE = env('LAVA_BASE_URL', 'https://gate.lava.top').replace(/\/$/, '
 const SITE_URL = env('SITE_URL', 'https://relyzgo.ru').replace(/\/$/, '');
 const PRICE_RUB = Number(env('PRICE_RUB', '1690'));
 const MARK = 'relyzgo';
+// how the buyer pays: the form sends `method`; anything else (an older page) is СБП
+const PAY = {
+  sbp: { label: 'СБП', paymentProvider: 'PAY2ME', paymentMethod: 'SBP' },
+  card: { label: 'Карта', paymentProvider: 'SMART_GLOCAL', paymentMethod: 'CARD' },
+};
 const ORIGINS = env('ALLOWED_ORIGINS', SITE_URL).split(',').map((s) => s.trim()).filter(Boolean);
 
 // ---------- http helpers ----------
@@ -92,6 +98,7 @@ function checkOrder(body) {
   for (const [k, max] of Object.entries(LIMITS)) o[k] = text(body[k], max);
   o.explicit = body.explicit === 'Да' ? 'Да' : 'Нет';
   o.ai = body.ai === 'Да' ? 'Да' : 'Нет';
+  o.method = body.method === 'card' ? 'card' : 'sbp';
   if (!o.artist) return { field: 'artist', error: 'Укажите исполнителя' };
   if (!o.release) return { field: 'release', error: 'Укажите название релиза' };
   // track and cover links are optional (they can be sent to the manager later), but a filled one must be a link
@@ -112,9 +119,9 @@ async function createInvoice(o) {
       amount: PRICE_RUB,
       periodicity: 'ONE_TIME',
       buyerLanguage: 'RU',
-      // Russian buyers pay by СБП: rouble cards are not enabled on the lava account (checked on coverplace, 15.12.2026)
-      paymentProvider: 'PAY2ME',
-      paymentMethod: 'SBP',
+      // СБП or a Russian card (the card form on the lava page works since 19.12.2026)
+      paymentProvider: PAY[o.method].paymentProvider,
+      paymentMethod: PAY[o.method].paymentMethod,
       // the mark that tells relyzgo invoices from coverplace ones on the shared product
       // utm_term / utm_content carry the artist and the release, so the reminder can name the release
       clientUtm: { utm_source: MARK, utm_medium: 'site', utm_campaign: 'order', utm_term: o.artist.slice(0, 100), utm_content: o.release.slice(0, 100) },
@@ -165,7 +172,7 @@ async function sendOrder(o, invoiceId) {
     rows: [
       ['Исполнитель', o.artist], ['Релиз', o.release], ...(o.owner ? [['ФИО правообладателя', o.owner]] : []),
       ['Трек', o.audio || 'не указан — запросить у покупателя'], ['Обложка', o.cover || 'не указана — запросить у покупателя'], ['Ненормативная лексика', o.explicit], ['Сделан с ИИ', o.ai],
-      ['Почта', o.email], ['Счёт lava', invoiceId], ...(o.lyrics ? [['Текст песни', o.lyrics]] : []),
+      ['Почта', o.email], ['Способ оплаты', PAY[o.method].label], ['Счёт lava', invoiceId], ...(o.lyrics ? [['Текст песни', o.lyrics]] : []),
     ],
   });
 }
