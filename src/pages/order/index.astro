@@ -22,6 +22,7 @@ const incIcons = { percent: Percent, globe: Globe, zap: Zap, shield: Shield, che
 import { order, works, site, copy, brand } from '../../site';
 import SocialIcon from '../../components/SocialIcon.astro';
 import X from '@lucide/astro/icons/x';
+import LoaderCircle from '@lucide/astro/icons/loader-circle';
 // product picture: the music-app phone from the home promo card on the same blue aurora, a big logo watermark behind it
 const price = Number(order.price.replace(/\D/g, ''));
 const ld = [
@@ -120,7 +121,7 @@ const ld = [
             <div class="form-foot">
               <div class="sum-total"><span>Итого</span><b>{order.price}</b></div>
               <p class="order-error" role="alert" data-order-error hidden></p>
-              <button class="btn order-submit" type="button" data-order-submit><span data-pay-label>Оплатить {order.price}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="pay-shine" aria-hidden="true"></i></button>
+              <button class="btn order-submit" type="button" data-order-submit><span data-pay-label data-label>Оплатить {order.price}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /><i class="pay-shine" aria-hidden="true"></i></button>
               <p class="order-note">Нажимая «Оплатить», вы соглашаетесь на обработку персональных данных.</p>
             </div>
           </div>
@@ -134,7 +135,7 @@ const ld = [
         <img class="payfail-emo" src="/emoji/crying-face_1f622.webp" width="160" height="160" alt="" data-payfail-emo />
         <h2 id="payfail-title" data-payfail-title>Оплата не прошла</h2>
         <p class="payfail-text">Деньги не списаны, данные заказа сохранены.</p>
-        <button class="btn payfail-retry" type="button" data-payfail-retry><span>Попробовать ещё раз</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></button>
+        <button class="btn payfail-retry" type="button" data-payfail-retry><span data-label>Попробовать ещё раз</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
         <a class="btn btn-light payfail-tg" href={brand.telegram} target="_blank" rel="noopener" data-payfail-tg><SocialIcon name="tg-badge" class="tg-badge" />Написать менеджеру</a>
         <p class="payfail-note" data-payfail-note aria-live="polite">Текст с данными заказа скопируется — вставьте его в чат</p>
       </div>
@@ -183,13 +184,25 @@ const ld = [
   });
   form.addEventListener('focusout', (e) => { if ((e.target as HTMLInputElement).type === 'url') fixUrls(); });
 
-  btn.addEventListener('click', async () => {
+  const AGAIN = 'Не получилось перейти к оплате. Деньги не списаны, данные сохранены — нажмите ещё раз.';
+  // a pay button while the payment page is being made: a spinner in place of the arrow and «Переходим к оплате…»
+  const setBusy = (b: HTMLButtonElement, on: boolean) => {
+    const t = b.querySelector<HTMLElement>('[data-label]')!;
+    if (on) { b.dataset.idle ??= t.textContent || ''; t.textContent = 'Переходим к оплате…'; }
+    else if (b.dataset.idle !== undefined) { t.textContent = b.dataset.idle; delete b.dataset.idle; }
+    b.disabled = on; b.classList.toggle('is-busy', on); b.setAttribute('aria-busy', String(on));
+  };
+
+  // «Оплатить» and «Попробовать ещё раз» in the payment-failed window are the same press. The window's button
+  // shows the wait itself and stays open until the payment page opens; leave() closes it before a problem is shown in the form.
+  async function pay(trigger: HTMLButtonElement, leave?: () => Promise<void>) {
     err.hidden = true;
     form.querySelectorAll('.field.bad').forEach(unmark);
     fixUrls();
     // required fields must be filled; optional ones are checked only for format when filled (a typo in the email)
     const invalid = [...form.querySelectorAll<HTMLInputElement>('.field input')].filter((i) => !i.checkValidity() || (i.required && !i.value.trim()));
     if (invalid.length) {
+      await leave?.();
       invalid.forEach((i) => mark(i));
       showError(invalid.length > 1 ? 'Заполните отмеченные поля' : 'Заполните отмеченное поле');
       invalid[0].focus({ preventScroll: true });
@@ -197,10 +210,12 @@ const ld = [
       return;
     }
     const endpoint = form.dataset.endpoint;
-    if (!endpoint) { showError('Оплата пока не подключена. Попробуйте позже.'); return; }
+    if (!endpoint) { await leave?.(); showError('Оплата пока не подключена. Попробуйте позже.'); return; }
     const data = Object.fromEntries(new FormData(form).entries());
-    const text = btn.querySelector<HTMLElement>('[data-pay-label]')!, label = text.textContent;
-    btn.disabled = true; text.textContent = 'Переходим к оплате…';
+    // the form's button waits too, so a second press under a closed window cannot make another invoice
+    const buttons = trigger === btn ? [btn] : [trigger, btn];
+    buttons.forEach((b) => setBusy(b, true));
+    let fail: () => void;
     try {
       // text/plain keeps the request "simple": no CORS preflight before the payment function.
       // A dropped connection or a bare gateway error is retried twice before the buyer sees anything:
@@ -221,19 +236,20 @@ const ld = [
           localStorage.setItem(PENDING, JSON.stringify({ url: pay.url, at: Date.now(), order: pay.order || '' }));
         } catch { /* private mode: the form still works */ }
         location.href = pay.url;
-        return; // the button stays in "Переходим к оплате…" while the payment page opens
+        return; // the buttons keep spinning while the payment page opens
       }
       // the function names the field it did not accept; anything else is shown under the button
       const field = pay?.field && form.querySelector<HTMLInputElement>(`[name="${pay.field}"]`);
-      if (res.status === 400 && field) { mark(field, pay.error); field.focus(); showError('Проверьте отмеченное поле'); }
-      else showError(pay?.error || 'Не получилось перейти к оплате. Деньги не списаны, данные сохранены — нажмите ещё раз.');
+      fail = res.status === 400 && field ? () => { mark(field, pay.error); field.focus(); showError('Проверьте отмеченное поле'); } : () => showError(pay?.error || AGAIN);
     } catch {
-      showError(navigator.onLine ? 'Не получилось перейти к оплате. Деньги не списаны, данные сохранены — нажмите ещё раз.' : 'Нет подключения к интернету. Данные сохранены, нажмите «Оплатить», когда связь вернётся.');
+      fail = () => showError(navigator.onLine ? AGAIN : 'Нет подключения к интернету. Данные сохранены, нажмите «Оплатить», когда связь вернётся.');
     }
-    btn.disabled = false; text.textContent = label;
-  });
+    await leave?.();
+    buttons.forEach((b) => setBusy(b, false));
+    fail();
+  }
+  btn.addEventListener('click', () => pay(btn));
 
-  const payLabel = btn.querySelector<HTMLElement>('[data-pay-label]')!.textContent;
   const readStore = (key: string) => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
   const dropStore = (...keys: string[]) => keys.forEach((k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
   const refill = (saved: Record<string, string>) => {
@@ -246,7 +262,7 @@ const ld = [
   // The buyer left the payment page without paying: the browser's «Назад», a reopened tab, or the link in the
   // reminder email (?pay=resume). The form comes back filled and «Оплата не завершена» offers to go on.
   function resumePending(fromEmail: boolean) {
-    btn.disabled = false; btn.querySelector<HTMLElement>('[data-pay-label]')!.textContent = payLabel;
+    setBusy(btn, false);
     const pending = readStore(PENDING) as { url: string; at: number } | null;
     const saved = (readStore(SAVED) || {}) as Record<string, string>;
     if ((!pending && !fromEmail) || !Object.keys(saved).length) {
@@ -289,7 +305,8 @@ const ld = [
   // kind: fail — the bank refused; cancel — «Отмена» on the lava page; pending — left the payment page unpaid.
   function openPayFail(kind: 'fail' | 'cancel' | 'pending', saved: Record<string, string>, pending: { url: string; at: number } | null) {
     const dlg = document.querySelector<HTMLDialogElement>('[data-payfail]')!;
-    if (dlg.open) return;
+    const retry = dlg.querySelector<HTMLButtonElement>('[data-payfail-retry]')!;
+    setBusy(retry, false); // «Назад» from the payment page can bring the window back still spinning
     const card = dlg.querySelector<HTMLElement>('[data-payfail-card]')!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const cancelled = kind === 'cancel';
@@ -300,6 +317,7 @@ const ld = [
     if (kind === 'pending') dlg.querySelector('[data-payfail-retry] span')!.textContent = 'Продолжить оплату';
     dlg.dataset.kind = kind;
     payFailState = { saved, pending };
+    if (dlg.open) return;
     if (payFailBound) { show(); return; }
     payFailBound = true;
     const close = () => {
@@ -312,14 +330,16 @@ const ld = [
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
     // retry: the form is already filled again, so this is the same press as «Оплатить»;
     // a payment page left minutes ago is reopened as is, so no second invoice is made
-    dlg.querySelector('[data-payfail-retry]')!.addEventListener('click', () => {
+    retry.addEventListener('click', () => {
+      if (retry.disabled) return;
       const p = payFailState.pending;
       if (p) {
         try { localStorage.setItem(PENDING, JSON.stringify(p)); } catch { /* ignore */ }
+        setBusy(retry, true);
         location.href = p.url;
         return;
       }
-      close(); setTimeout(() => btn.click(), reduce ? 0 : 340);
+      pay(retry, () => new Promise((r) => { close(); setTimeout(r, reduce ? 0 : 340); }));
     });
     // Telegram cannot prefill a message to a person: the order text goes to the clipboard instead
     const note = dlg.querySelector<HTMLElement>('[data-payfail-note]')!;
@@ -434,6 +454,11 @@ const ld = [
   .order-submit:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { .pay-shine { animation: none; display: none; } }
   .order-submit:disabled { opacity: .6; cursor: progress; }
+  /* waiting for the payment page: a turning ring takes the arrow's place */
+  .btn-spin { display: none; flex: none; }
+  .is-busy .btn-arrow { display: none; }
+  .is-busy .btn-spin { display: block; animation: btn-spin .8s linear infinite; }
+  @keyframes btn-spin { to { transform: rotate(360deg); } }
   .order-note { margin: 0; text-align: center; font: 300 11px/15px var(--mono); color: var(--dim); }
   .order-error { margin: 0; padding: 14px 16px; border-radius: 14px; background: rgba(255, 77, 109, .1); font: 300 13px/18px var(--mono); color: #ffb3c1; animation: rise .3s both var(--ease); }
 
@@ -489,6 +514,7 @@ const ld = [
   .payfail-tg .tg-badge { width: 22px; height: 22px; border-radius: 6px; }
   @media (hover: hover) { .payfail-retry:hover { filter: brightness(1.08); } }
   .payfail-retry:active { filter: brightness(.94); }
+  .payfail-retry:disabled { cursor: progress; filter: none; }
   .payfail-note { margin: 16px 0 0; font: 400 12px/16px var(--sans); color: var(--dim); text-wrap: balance; transition: color .2s; }
   .payfail-note.is-done { color: #6ee7a0; }
   @media (max-width: 767px) {
