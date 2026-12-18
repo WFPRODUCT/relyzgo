@@ -8,6 +8,9 @@
  *   POST ?r=lava   — lava.top webhook. Accepts only requests with our X-Api-Key, only for relyzgo
  *                    invoices; on payment.success sends «оплачено», on payment.failed «оплата не прошла»
  *                    (with lava's reason and the buyer's email, so the manager can write to them).
+ *   timer (every 15 min, Yandex Cloud trigger) — reminds buyers who left the payment page: a relyzgo
+ *                    invoice still unpaid an hour after it was made gets one email to the buyer
+ *                    («Ваш релиз ждёт оплаты», link back to the order page), with a copy to the owner.
  *
  * The lava product is shared with coverplace (one dynamic-price product, «Cover Art Place — order»),
  * so relyzgo invoices are told apart by their UTM mark: every invoice made here carries
@@ -91,8 +94,9 @@ function checkOrder(body) {
   o.ai = body.ai === 'Да' ? 'Да' : 'Нет';
   if (!o.artist) return { field: 'artist', error: 'Укажите исполнителя' };
   if (!o.release) return { field: 'release', error: 'Укажите название релиза' };
-  if (!isLink(o.audio)) return { field: 'audio', error: 'Проверьте ссылку на трек' };
-  if (!isLink(o.cover)) return { field: 'cover', error: 'Проверьте ссылку на обложку' };
+  // track and cover links are optional (they can be sent to the manager later), but a filled one must be a link
+  if (o.audio && !isLink(o.audio)) return { field: 'audio', error: 'Проверьте ссылку на трек' };
+  if (o.cover && !isLink(o.cover)) return { field: 'cover', error: 'Проверьте ссылку на обложку' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) return { field: 'email', error: 'Проверьте почту' };
   return { order: o };
 }
@@ -112,7 +116,8 @@ async function createInvoice(o) {
       paymentProvider: 'PAY2ME',
       paymentMethod: 'SBP',
       // the mark that tells relyzgo invoices from coverplace ones on the shared product
-      clientUtm: { utm_source: MARK, utm_medium: 'site', utm_campaign: 'order' },
+      // utm_term / utm_content carry the artist and the release, so the reminder can name the release
+      clientUtm: { utm_source: MARK, utm_medium: 'site', utm_campaign: 'order', utm_term: o.artist.slice(0, 100), utm_content: o.release.slice(0, 100) },
       successful_return_url: `${SITE_URL}/order/?pay=ok`,
       failure_return_url: `${SITE_URL}/order/?pay=fail`,
       cancel_return_url: `${SITE_URL}/order/?pay=cancel`,
@@ -156,7 +161,7 @@ async function sendOrder(o, invoiceId) {
     replyTo: o.email,
     rows: [
       ['Исполнитель', o.artist], ['Релиз', o.release], ...(o.owner ? [['ФИО правообладателя', o.owner]] : []),
-      ['Трек', o.audio], ['Обложка', o.cover], ['Ненормативная лексика', o.explicit], ['Сделан с ИИ', o.ai],
+      ['Трек', o.audio || 'не указан — запросить у покупателя'], ['Обложка', o.cover || 'не указана — запросить у покупателя'], ['Ненормативная лексика', o.explicit], ['Сделан с ИИ', o.ai],
       ['Почта', o.email], ['Счёт lava', invoiceId], ...(o.lyrics ? [['Текст песни', o.lyrics]] : []),
     ],
   });
@@ -243,9 +248,87 @@ async function handleLava(event) {
   return reply(event, 200, { ok: true });
 }
 
+// ---------- reminder for unpaid orders ----------
+
+const REMIND_AFTER_MIN = 60; // an invoice older than this and still unpaid gets a reminder
+const REMIND_WINDOW_H = 6; // older invoices are left alone (and Resend keeps idempotency keys for 24 h)
+const TELEGRAM_URL = env('TELEGRAM_URL', 'https://t.me/wf_product');
+// test orders made while building the site must never get reminders
+const SKIP_EMAIL = /@(example\.(com|org|ru)|relyzgo\.ru)$/i;
+
+async function lava(path) {
+  const res = await fetch(`${LAVA_BASE}${path}`, { headers: { 'X-Api-Key': env('LAVA_API_KEY'), Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`lava ${res.status}`);
+  return res.json();
+}
+
+/** One email to the buyer, a hidden copy to the owner. A repeated key is answered by Resend without a second email. */
+async function mailBuyer({ to, subject, html, text, key }) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': key },
+    body: JSON.stringify({ from: env('MAIL_FROM'), to: [to], bcc: env('ORDER_EMAIL').split(',').map((a) => a.trim()), subject, html, text }),
+    signal: AbortSignal.timeout(8000),
+  });
+  // 409: this key was already used today for this buyer (a newer invoice changes the body) — they were reminded
+  if (res.ok || res.status === 409) return res.ok ? 'sent' : 'already';
+  console.error('reminder mail failed', res.status, (await res.text().catch(() => '')).slice(0, 300));
+  throw new Error('mail');
+}
+
+function reminderMail(artist, release) {
+  const what = release ? `релиза «${release}»${artist ? ` (${artist})` : ''}` : 'релиза';
+  const link = `${SITE_URL}/order/?pay=resume#form`;
+  const btn = 'display:inline-block;padding:14px 22px;border-radius:14px;text-decoration:none;font-weight:600';
+  const html = `<div style="font:15px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111;max-width:520px">`
+    + `<p>Здравствуйте!</p>`
+    + `<p>Вы оформили выпуск ${esc(what)} на relyzgo, но оплата не завершилась. Деньги не списаны.</p>`
+    + `<p>Чтобы трек вышел на Яндекс Музыке, VK Музыке, Звуке, Spotify и других площадках, завершите оплату — ${PRICE_RUB} ₽ по СБП. Данные заказа сохранены на сайте, если вы открываете его с того же устройства.</p>`
+    + `<p style="margin:24px 0"><a href="${esc(link)}" style="${btn};background:#e8174f;color:#fff">Завершить оплату</a></p>`
+    + `<p>Не получается оплатить или остались вопросы? Напишите менеджеру — поможем: <a href="${esc(TELEGRAM_URL)}">${esc(TELEGRAM_URL.replace('https://t.me/', '@'))}</a> в Telegram.</p>`
+    + `<p style="color:#777;font-size:13px">Это единственное напоминание о заказе, больше писем не будет.</p></div>`;
+  const text = `Здравствуйте!\n\nВы оформили выпуск ${what} на relyzgo, но оплата не завершилась. Деньги не списаны.\n\n`
+    + `Завершить оплату (${PRICE_RUB} ₽ по СБП): ${link}\n\nВопросы — менеджеру в Telegram: ${TELEGRAM_URL}\n\nЭто единственное напоминание о заказе.`;
+  return { subject: `Ваш релиз${release ? ` «${release}»` : ''} ждёт оплаты`, html, text };
+}
+
+/** Finds relyzgo invoices unpaid for over an hour and reminds each buyer once. */
+async function handleRemind(now = Date.now()) {
+  const begin = new Date(now - REMIND_WINDOW_H * 3600e3).toISOString();
+  const statuses = ['NEW', 'IN_PROGRESS', 'FAILED', 'COMPLETED'].map((st) => `invoiceStatuses=${st}`).join('&');
+  const page = await lava(`/api/v2/invoices?beginDate=${encodeURIComponent(begin)}&${statuses}&size=100`);
+  const items = (page.items || []).filter((i) => !i.product?.id || i.product.id === env('LAVA_PRODUCT_ID'));
+  const paid = new Set(items.filter((i) => i.status === 'COMPLETED').map((i) => String(i.buyer?.email || '').toLowerCase()));
+  // newest unpaid invoice of each buyer that has waited long enough
+  const newest = new Map();
+  for (const i of items) {
+    const email = String(i.buyer?.email || '').toLowerCase();
+    const age = (now - Date.parse(i.datetime)) / 60000;
+    if (!email || i.status === 'COMPLETED' || paid.has(email) || SKIP_EMAIL.test(email) || !(age >= REMIND_AFTER_MIN)) continue;
+    const prev = newest.get(email);
+    if (!prev || Date.parse(i.datetime) > Date.parse(prev.datetime)) newest.set(email, i);
+  }
+  const result = { checked: items.length, sent: 0, already: 0, skipped: 0, failed: 0 };
+  for (const [email, inv] of newest) {
+    let utm;
+    try { utm = (await lava(`/api/v1/invoices/${encodeURIComponent(inv.id)}`)).clientUtm || {}; } catch { result.failed++; continue; }
+    if (utm.utm_source !== MARK) { result.skipped++; continue; } // a coverplace order on the shared product
+    try {
+      const m = reminderMail(String(utm.utm_term || ''), String(utm.utm_content || ''));
+      const hash = crypto.createHash('sha256').update(email).digest('hex').slice(0, 24);
+      result[await mailBuyer({ to: email, key: `remind-${hash}`, ...m })]++;
+    } catch { result.failed++; }
+  }
+  console.log('remind', JSON.stringify(result));
+  return result;
+}
+
+const isTimer = (event) => Array.isArray(event?.messages) && event.messages.some((m) => /TimerMessage$/.test(m?.event_metadata?.event_type || ''));
+
 // ---------- entry ----------
 
 module.exports.handler = async (event) => {
+  if (isTimer(event)) return { statusCode: 200, body: JSON.stringify(await handleRemind()) };
   const method = String(event.httpMethod || 'POST').toUpperCase();
   if (method === 'OPTIONS') return { statusCode: 204, headers: cors(event), body: '' };
   if (method !== 'POST') return reply(event, 405, { error: 'POST only' });
@@ -256,4 +339,4 @@ module.exports.handler = async (event) => {
 };
 
 // exported for the local test only
-module.exports._test = { checkOrder, sameSecret };
+module.exports._test = { checkOrder, sameSecret, handleRemind, reminderMail };

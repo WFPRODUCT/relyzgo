@@ -111,8 +111,8 @@ export const features = {
 // Real relyzgo releases (covers from the owner, 2026-12-17).
 export const works = {
   eyebrow: 'Релизы',
-  title: 'Релизы на музыкальных площадках',
-  accent: 'площадках', // part of the title shown in the blue gradient, on its own line
+  title: 'Треки, которые уже слушают',
+  accent: 'уже слушают', // part of the title shown in the blue gradient, on its own line
   // the device mock on the promo card: 'music' = phone with a music app playlist of the releases (src/components/showcase)
   showcase: 'music',
   // the line under «Релизы relyzgo» in that phone
@@ -129,7 +129,7 @@ export const works = {
   initial: 8,
   // phones (≤767px) show fewer before «Показать все»
   initialMobile: 6,
-  text: 'Треки наших артистов на Яндекс Музыке, VK Музыке, Звуке и Spotify. Нажмите на релиз, чтобы рассмотреть обложку.',
+  text: '700+ артистов выпустили с нами 2500+ треков в Яндекс Музыке, VK Музыке, Звуке и Spotify. Следующим может быть ваш — от 1 дня и за 1690 ₽.',
   // the text from each cover: track title and artist; artist '' = not on the cover, the card says «Сингл»
   items: [
     { file: 'release-01', name: 'Свет не за горой', artist: 'ТИША' },

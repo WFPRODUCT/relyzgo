@@ -37,7 +37,7 @@ const isCurrent = (href: string) => !href.includes('#') && path.startsWith(href)
     {nav.map(([label, href], i) => <a href={href} aria-current={isCurrent(href) ? 'page' : undefined} data-menu-close style={`animation-delay:${0.05 + i * 0.07}s`}><span>{label}</span><small>0{i + 1}</small></a>)}
   </nav>
   <div class="sheet-foot">
-    <a class="btn btn-light" href="/order/#form"><span class="t-long-xs">Выпустить трек</span><span class="t-short-xs">Заказать</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
+    <a class="btn sheet-order" href="/order/#form"><span class="t-long-xs">Выпустить трек</span><span class="t-short-xs">Заказать</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
     <a class="btn btn-ghost" href={brand.telegram} target="_blank" rel="noopener"><SocialIcon name="telegram" class="tg-badge" /><span class="t-long-xs">Написать в Telegram</span><span class="t-short-xs">Telegram</span></a>
   </div>
 </div>

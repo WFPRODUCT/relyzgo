@@ -141,6 +141,10 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
     .karaoke { grid-template-columns: 5fr 6fr; }
     .karaoke .phone { order: -1; justify-self: start; margin-right: 0; margin-left: 24px; }
   }
+  /* phones/tablets: the microphone leaves the button and sits in front at the bottom, out of focus, over the phone's lower edge */
+  @media (max-width: 1080px) {
+    .karaoke .emo-layer .emo-front:nth-child(2) { left: auto !important; right: -6%; top: auto !important; bottom: -96px; width: 170px !important; filter: blur(2.5px); opacity: .95; }
+  }
   @media (max-width: 1023px) {
     .k-new { align-self: center; }
     .k-lyrics { height: 150px; }

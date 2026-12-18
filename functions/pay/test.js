@@ -14,8 +14,13 @@ global.fetch = async (url, init = {}) => {
   calls.push({ url: String(url), body: init.body ? JSON.parse(init.body) : null, headers: init.headers });
   const res = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
   if (String(url).endsWith('/api/v3/invoice')) return res(lava.invoice.status, lava.invoice.body);
-  if (String(url).includes('/api/v1/invoices/')) return res(lava.get.status, lava.get.body);
-  if (String(url).includes('api.resend.com')) return res(mailOk ? 200 : 500, { id: 'mail-1' });
+  if (String(url).includes('/api/v1/invoices/')) {
+    const id = decodeURIComponent(String(url).split('/api/v1/invoices/')[1]);
+    if (lava.byId?.[id]) return res(200, lava.byId[id]);
+    return res(lava.get.status, lava.get.body);
+  }
+  if (String(url).includes('/api/v2/invoices?')) return res(200, { items: lava.list || [] });
+  if (String(url).includes('api.resend.com')) return res(mailOk === true ? 200 : mailOk || 500, { id: 'mail-1' });
   throw new Error(`unexpected ${url}`);
 };
 
@@ -49,6 +54,11 @@ const json = (r) => JSON.parse(r.body);
   }
   assert.equal((await post('order', 'not json')).statusCode, 400);
   assert.equal(calls.length, 0, 'no invoice for a bad order');
+  // links are optional: an order without them goes through and the email asks to get them from the buyer
+  calls.length = 0;
+  r = await post('order', { ...order, audio: '', cover: '' });
+  assert.equal(r.statusCode, 200);
+  assert.ok(calls.find((c) => c.url.includes('resend')).body.html.includes('не указан — запросить у покупателя'));
 
   // 4. lava refuses → 502, no email; email down → 502, no payment link
   lava.invoice = { status: 400, body: { error: 'Invalid input fields' } }; calls.length = 0;
@@ -104,6 +114,39 @@ const json = (r) => JSON.parse(r.body);
   lava.get = { status: 200, body: { status: 'FAILED', clientUtm: {} } };
   assert.equal(json(await post('lava', { ...hook, eventType: 'payment.failed' }, { 'x-api-key': 'hook-secret' })).ignored, 'not relyzgo');
   assert.ok(!calls.some((c) => c.url.includes('resend')));
+
+  // 14. reminder: one email per buyer for the newest relyzgo invoice unpaid for over an hour, copy to the owner
+  const now = Date.parse('2026-12-18T12:00:00Z'), ago = (m) => new Date(now - m * 60000).toISOString();
+  const lv = (id, email, status, min, product = 'product-1') => ({ id, status, datetime: ago(min), buyer: { email }, product: { id: product } });
+  lava.list = [
+    lv('r-old', 'fan@mail.ru', 'NEW', 200), lv('r-new', 'fan@mail.ru', 'IN_PROGRESS', 90),   // two tries → one email, newest
+    lv('r-fresh', 'wait@mail.ru', 'NEW', 20),                                                // under an hour → not yet
+    lv('r-paid-a', 'paid@mail.ru', 'FAILED', 120), lv('r-paid-b', 'paid@mail.ru', 'COMPLETED', 100), // paid later → nothing
+    lv('cp-1', 'cover@mail.ru', 'NEW', 120),                                                 // coverplace order on the shared product
+    lv('t-1', 'test@example.com', 'NEW', 120),                                               // test address → never
+    lv('x-1', 'other@mail.ru', 'NEW', 120, 'other-product'),                                 // another product → never
+  ];
+  lava.byId = { 'r-new': { clientUtm: { utm_source: 'relyzgo', utm_term: 'NOVA', utm_content: 'Ночной <город>' } }, 'cp-1': { clientUtm: {} } };
+  calls.length = 0;
+  const { handleRemind } = require('./index.js')._test;
+  let rem = await handleRemind(now);
+  assert.deepEqual([rem.sent, rem.skipped, rem.failed], [1, 1, 0]);
+  const reminders = calls.filter((c) => c.url.includes('resend'));
+  assert.equal(reminders.length, 1);
+  const rm = reminders[0];
+  assert.deepEqual([rm.body.to, rm.body.bcc], [['fan@mail.ru'], ['owner@example.com']]);
+  assert.ok(rm.body.subject.includes('Ночной <город>') && rm.body.html.includes('Ночной &lt;город&gt;') && !rm.body.html.includes('<город>'));
+  assert.ok(rm.body.html.includes('https://relyzgo.ru/order/?pay=resume#form') && rm.body.html.includes('t.me/wf_product'));
+  assert.ok(rm.headers['Idempotency-Key'].startsWith('remind-') && !rm.headers['Idempotency-Key'].includes('fan@'));
+  assert.ok(calls.some((c) => c.url.includes('beginDate=') && c.url.includes('invoiceStatuses=COMPLETED')));
+  // Resend says the key was used today → counted as already reminded, not an error
+  mailOk = 409; rem = await handleRemind(now); assert.deepEqual([rem.sent, rem.already], [0, 1]); mailOk = true;
+  // the timer trigger reaches the reminder through the handler
+  r = await handler({ messages: [{ event_metadata: { event_type: 'yandex.cloud.events.serverless.triggers.TimerMessage' } }] });
+  assert.equal(r.statusCode, 200);
+  // the invoice carries artist and release for the reminder
+  calls.length = 0; await post('order', order);
+  assert.deepEqual(calls.find((c) => c.url.endsWith('/api/v3/invoice')).body.clientUtm, { utm_source: 'relyzgo', utm_medium: 'site', utm_campaign: 'order', utm_term: 'NOVA', utm_content: 'Ночной город' });
 
   // 13. CORS preflight and an unknown site
   r = await handler({ httpMethod: 'OPTIONS', headers: { origin: 'http://localhost:4380' } });

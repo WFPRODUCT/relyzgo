@@ -2,6 +2,8 @@
 //
 //   node functions/deploy.mjs           create the function if needed, upload a new version, print its URL
 //   node functions/deploy.mjs --url     only print the URL
+// Also keeps a timer trigger «relyzgo-remind» that calls the function every 15 minutes: it reminds buyers
+// who left the payment page unpaid (one email an hour after the order).
 //
 // Reads from the environment (Windows user variables; never written to the repo):
 //   YC_RELYZGO_SA_KEY_FILE   path to the authorized key of the service account relyzgo-deploy (role functions.admin)
@@ -28,6 +30,9 @@ const ALLOWED_ORIGINS = [SITE_URL, 'https://www.relyzgo.ru', 'http://localhost:4
 
 const need = (k) => { const v = (process.env[k] || '').trim(); if (!v) throw new Error(`не задана переменная ${k}`); return v; };
 const FUNCTIONS = 'https://serverless-functions.api.cloud.yandex.net/functions/v1';
+const TRIGGERS = 'https://serverless-triggers.api.cloud.yandex.net/triggers/v1';
+const TIMER = 'relyzgo-remind';
+const CRON = '*/15 * ? * * *'; // Yandex cron: minutes hours day month weekday year
 
 async function iamToken() {
   const key = JSON.parse(readFileSync(need('YC_RELYZGO_SA_KEY_FILE'), 'utf8'));
@@ -103,10 +108,19 @@ if (!process.argv.includes('--url')) {
   };
   const op = await wait(await api('POST', `${FUNCTIONS}/versions`, {
     functionId: fn.id, runtime: 'nodejs22', entrypoint: 'index.handler',
-    resources: { memory: String(128 * 1024 * 1024) }, executionTimeout: '20s',
+    resources: { memory: String(128 * 1024 * 1024) }, executionTimeout: '60s',
     content: zip(files).toString('base64'), environment,
   }));
   console.log(`версия выложена: ${op.metadata?.functionVersionId || 'ok'} (${files.map(([f]) => f).join(', ')})`);
+}
+// the reminder timer: created once; the function is public, so the timer needs no service account
+const triggers = (await api('GET', `${TRIGGERS}/triggers?folderId=${folderId}`)).triggers || [];
+if (!triggers.some((t) => t.name === TIMER)) {
+  await wait(await api('POST', `${TRIGGERS}/triggers`, {
+    folderId, name: TIMER, description: 'relyzgo: reminder for orders left unpaid for an hour',
+    rule: { timer: { cronExpression: CRON, invokeFunction: { functionId: fn.id, functionTag: '$latest' } } },
+  }));
+  console.log(`таймер напоминаний создан: каждые 15 минут`);
 }
 console.log(`адрес формы:   ${url}?r=order`);
 console.log(`адрес для lava: ${url}?r=lava`);

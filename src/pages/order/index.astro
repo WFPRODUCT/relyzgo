@@ -87,13 +87,13 @@ const ld = [
             </div>
             <div class="field-row">
               <div class="field">
-                <label for="audio">Ссылка на трек<span class="req" aria-hidden="true">*</span></label>
-                <input id="audio" name="audio" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
+                <label for="audio">Ссылка на трек <span class="opt">необязательно</span></label>
+                <input id="audio" name="audio" type="url" inputmode="url" placeholder="disk.yandex.ru/…" />
                 <small>WAV или MP3</small>
               </div>
               <div class="field">
-                <label for="cover">Ссылка на обложку<span class="req" aria-hidden="true">*</span></label>
-                <input id="cover" name="cover" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
+                <label for="cover">Ссылка на обложку <span class="opt">необязательно</span></label>
+                <input id="cover" name="cover" type="url" inputmode="url" placeholder="disk.yandex.ru/…" />
                 <small>3000×3000 px</small>
               </div>
             </div>
@@ -161,6 +161,12 @@ const ld = [
   const form = document.querySelector<HTMLFormElement>('[data-order-form]')!;
   const btn = document.querySelector<HTMLButtonElement>('[data-order-submit]')!;
   const SAVED = 'relyzgo-order';
+  // the payment page the buyer was sent to and when: coming back with the browser's «Назад» (lava adds nothing
+  // to the address then) brings up «Оплата не завершена» with the same page one press away
+  const PENDING = 'relyzgo-pending';
+  const RESUME_SAME_MIN = 30; // a fresher payment page is reopened as is, an older one gets a new invoice
+  let payFailBound = false;
+  let payFailState: { saved: Record<string, string>; pending: { url: string; at: number } | null } = { saved: {}, pending: null };
   const err = document.querySelector<HTMLElement>('[data-order-error]')!;
   const showError = (text: string) => { err.textContent = text; err.hidden = false; };
   // the message under a field: what is missing, or what looks wrong
@@ -222,7 +228,10 @@ const ld = [
       }
       if (!res) throw new Error('no response');
       if (res.ok && pay?.url) {
-        try { localStorage.setItem(SAVED, JSON.stringify(data)); } catch { /* private mode: the form still works */ }
+        try {
+          localStorage.setItem(SAVED, JSON.stringify(data));
+          localStorage.setItem(PENDING, JSON.stringify({ url: pay.url, at: Date.now() }));
+        } catch { /* private mode: the form still works */ }
         location.href = pay.url;
         return; // the button stays in "Переходим к оплате…" while the payment page opens
       }
@@ -236,14 +245,49 @@ const ld = [
     btn.disabled = false; text.textContent = label;
   });
 
+  const payLabel = btn.querySelector<HTMLElement>('[data-pay-label]')!.textContent;
+  const readStore = (key: string) => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
+  const dropStore = (...keys: string[]) => keys.forEach((k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
+  const refill = (saved: Record<string, string>) => {
+    for (const [name, value] of Object.entries(saved)) {
+      const els = form.querySelectorAll<HTMLInputElement>(`[name="${name}"]`);
+      els.forEach((el) => { if (el.type === 'radio') el.checked = el.value === value; else el.value = value; });
+    }
+  };
+
+  // The buyer left the payment page without paying: the browser's «Назад», a reopened tab, or the link in the
+  // reminder email (?pay=resume). The form comes back filled and «Оплата не завершена» offers to go on.
+  function resumePending(fromEmail: boolean) {
+    btn.disabled = false; btn.querySelector<HTMLElement>('[data-pay-label]')!.textContent = payLabel;
+    const pending = readStore(PENDING) as { url: string; at: number } | null;
+    const saved = (readStore(SAVED) || {}) as Record<string, string>;
+    if ((!pending && !fromEmail) || !Object.keys(saved).length) {
+      if (fromEmail) form.scrollIntoView({ block: 'start' }); // another device: the empty form is right there
+      return;
+    }
+    dropStore(PENDING); // shown once; the filled form stays
+    refill(saved);
+    showError('Оплата не завершена, деньги не списаны. Данные сохранены — нажмите «Оплатить», когда будете готовы.');
+    const fresh = pending && Date.now() - pending.at < RESUME_SAME_MIN * 60000 ? pending : null;
+    openPayFail('pending', saved, fresh);
+    form.scrollIntoView({ block: 'start' });
+  }
+  // «Назад» from lava often restores this page from the browser's memory, with the button still «Переходим к оплате…»
+  addEventListener('pageshow', (e) => { if (e.persisted) resumePending(false); });
+
   // back from the lava payment page: lava adds ?pay=ok|fail|cancel (our return addresses) to /order/
   const back = new URLSearchParams(location.search).get('pay');
-  if (back) {
-    let saved: Record<string, string> = {};
-    try { saved = JSON.parse(localStorage.getItem(SAVED) || '{}'); } catch { /* nothing saved */ }
+  if (back === 'resume') {
     history.replaceState(null, '', `${location.pathname}#form`);
+    resumePending(true);
+  } else if (!back) {
+    resumePending(false);
+  } else {
+    const saved = (readStore(SAVED) || {}) as Record<string, string>;
+    history.replaceState(null, '', `${location.pathname}#form`);
+    dropStore(PENDING);
     if (back === 'ok') {
-      try { localStorage.removeItem(SAVED); } catch { /* ignore */ }
+      dropStore(SAVED);
       form.querySelector<HTMLElement>('[data-order-done-title]')!.textContent = 'Оплата получена';
       const p = form.querySelector<HTMLElement>('[data-order-done-text]')!;
       if (saved.email) {
@@ -254,27 +298,32 @@ const ld = [
       form.querySelector<HTMLElement>('[data-order-done]')!.hidden = false;
     } else {
       // the same filled form, one press from paying again
-      for (const [name, value] of Object.entries(saved)) {
-        const els = form.querySelectorAll<HTMLInputElement>(`[name="${name}"]`);
-        els.forEach((el) => { if (el.type === 'radio') el.checked = el.value === value; else el.value = value; });
-      }
+      refill(saved);
       // a short line stays under the button after the window is closed
       showError(back === 'cancel' ? 'Оплата отменена. Данные сохранены — нажмите «Оплатить», чтобы попробовать ещё раз.' : 'Оплата не прошла, деньги не списаны. Данные сохранены — нажмите «Оплатить» ещё раз.');
-      openPayFail(back === 'cancel', saved);
+      openPayFail(back === 'cancel' ? 'cancel' : 'fail', saved, null);
     }
     form.scrollIntoView({ block: 'start' });
   }
 
   // The "payment failed" window: retry in one press, or write to the manager with the order text copied.
-  function openPayFail(cancelled: boolean, saved: Record<string, string>) {
+  // kind: fail — the bank refused; cancel — «Отмена» on the lava page; pending — left the payment page unpaid.
+  function openPayFail(kind: 'fail' | 'cancel' | 'pending', saved: Record<string, string>, pending: { url: string; at: number } | null) {
     const dlg = document.querySelector<HTMLDialogElement>('[data-payfail]')!;
+    if (dlg.open) return;
     const card = dlg.querySelector<HTMLElement>('[data-payfail-card]')!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (cancelled) {
-      dlg.querySelector('[data-payfail-title]')!.textContent = 'Оплата отменена';
+    const cancelled = kind === 'cancel';
+    if (kind !== 'fail') {
+      dlg.querySelector('[data-payfail-title]')!.textContent = cancelled ? 'Оплата отменена' : 'Оплата не завершена';
       dlg.querySelector<HTMLImageElement>('[data-payfail-emo]')!.src = '/emoji/thinking-face_1f914.webp';
       dlg.querySelector<HTMLElement>('[data-payfail-tips]')!.hidden = true;
     }
+    if (kind === 'pending') dlg.querySelector('[data-payfail-retry] span')!.textContent = 'Продолжить оплату';
+    dlg.dataset.kind = kind;
+    payFailState = { saved, pending };
+    if (payFailBound) { show(); return; }
+    payFailBound = true;
     const close = () => {
       if (!dlg.open) return;
       dlg.classList.remove('is-in');
@@ -283,12 +332,22 @@ const ld = [
     dlg.querySelectorAll('[data-payfail-close]').forEach((b) => b.addEventListener('click', close));
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
-    // retry: the form is already filled again, so this is the same press as «Оплатить»
-    dlg.querySelector('[data-payfail-retry]')!.addEventListener('click', () => { close(); setTimeout(() => btn.click(), reduce ? 0 : 340); });
+    // retry: the form is already filled again, so this is the same press as «Оплатить»;
+    // a payment page left minutes ago is reopened as is, so no second invoice is made
+    dlg.querySelector('[data-payfail-retry]')!.addEventListener('click', () => {
+      const p = payFailState.pending;
+      if (p) {
+        try { localStorage.setItem(PENDING, JSON.stringify(p)); } catch { /* ignore */ }
+        location.href = p.url;
+        return;
+      }
+      close(); setTimeout(() => btn.click(), reduce ? 0 : 340);
+    });
     // Telegram cannot prefill a message to a person: the order text goes to the clipboard instead
     const note = dlg.querySelector<HTMLElement>('[data-payfail-note]')!;
     dlg.querySelector('[data-payfail-tg]')!.addEventListener('click', () => {
-      const text = [cancelled ? 'Здравствуйте! Оплата заказа на relyzgo была отменена, хочу оплатить снова.' : 'Здравствуйте! Не прошла оплата заказа на relyzgo.', saved.artist && `Исполнитель: ${saved.artist}`, saved.release && `Релиз: ${saved.release}`, saved.email && `Почта: ${saved.email}`].filter(Boolean).join('\n');
+      const k = dlg.dataset.kind, saved = payFailState.saved;
+      const text = [k === 'cancel' ? 'Здравствуйте! Оплата заказа на relyzgo была отменена, хочу оплатить снова.' : k === 'pending' ? 'Здравствуйте! Не получилось завершить оплату заказа на relyzgo.' : 'Здравствуйте! Не прошла оплата заказа на relyzgo.', saved.artist && `Исполнитель: ${saved.artist}`, saved.release && `Релиз: ${saved.release}`, saved.email && `Почта: ${saved.email}`].filter(Boolean).join('\n');
       navigator.clipboard?.writeText(text).then(() => { note.textContent = 'Текст скопирован — вставьте его в чат с менеджером'; note.classList.add('is-done'); }, () => {});
     });
     // phones: drag the card down to dismiss, like the other sheets on the site
@@ -296,8 +355,12 @@ const ld = [
     card.addEventListener('touchstart', (e) => { if ((e.target as HTMLElement).closest('a,button')) return; y0 = e.touches[0].clientY; dy = 0; card.style.transition = 'none'; }, { passive: true });
     card.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); card.style.setProperty('--drag', `${dy}px`); }, { passive: true });
     card.addEventListener('touchend', () => { if (y0 === null) return; card.style.transition = ''; y0 = null; if (dy > 90) close(); else card.style.setProperty('--drag', '0px'); });
+    show();
+  }
+  function show() {
+    const dlg = document.querySelector<HTMLDialogElement>('[data-payfail]')!;
     dlg.showModal();
-    card.focus({ preventScroll: true });
+    dlg.querySelector<HTMLElement>('[data-payfail-card]')!.focus({ preventScroll: true });
     requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('is-in')));
   }
 </script>
