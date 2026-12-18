@@ -83,13 +83,19 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
           <h2 id="how">Как считает калькулятор</h2>
           <p>Площадки не публикуют ставку за прослушивание: выплаты зависят от доли подписчиков, страны слушателей и дохода площадки за месяц. Поэтому мы берём оценки музыкальных медиа и показываем вилку «от и до».</p>
         </div>
+        <p class="how-cap">Ставки за 1000 прослушиваний</p>
         <ul class="how-rates">
           {platformOrder.map((k) => (
             <li>
-              <span class="how-top"><img src={`/logos/${rates[k].logo}.svg`} width="28" height="28" alt="" loading="lazy" decoding="async" />{rates[k].name}</span>
-              <b class="how-rate">{rates[k].min}–{rates[k].max} {rates[k].cur}<small> за 1000 прослушиваний</small></b>
-              <span class="how-note">{per1000note[k]}</span>
-              <a href={`/blog/${rates[k].post}/`}>Разбор выплат<ArrowUpRight size={16} aria-hidden="true" /></a>
+              <a class="how-card" href={`/blog/${rates[k].post}/`} aria-label={`${rates[k].name}: ${rates[k].min}–${rates[k].max} ${rates[k].cur} за 1000 прослушиваний. Разбор выплат`}>
+                <span class="how-top">
+                  <img src={`/logos/${rates[k].logo}.svg`} width="24" height="24" alt="" loading="lazy" decoding="async" />
+                  <span class="how-name">{rates[k].tail ? <>{rates[k].name.slice(0, -rates[k].tail.length)}<span class="how-tail">{rates[k].tail}</span></> : rates[k].name}</span>
+                  <i class="how-go" aria-hidden="true"><ArrowUpRight size={14} /></i>
+                </span>
+                <b class="how-rate">{rates[k].min}–{rates[k].max} {rates[k].cur}</b>
+                <span class="how-note">{per1000note[k]}</span>
+              </a>
             </li>
           ))}
         </ul>
@@ -124,16 +130,20 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
   .how-head { max-width: 720px; margin: 0 auto 40px; text-align: center; }
   .how-head h2 { font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -.5px; }
   .how-head p { margin-top: 16px; font: 300 15px/22px var(--mono); color: var(--muted); text-wrap: pretty; }
-  .how-rates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-  .how-rates li { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 20px; border-radius: 20px; background: var(--panel); }
-  .how-top { display: flex; align-items: center; gap: 10px; font: 500 15px/20px var(--sans); color: rgba(255, 255, 255, .75); white-space: nowrap; }
-  .how-top img { flex: none; width: 28px; height: 28px; border-radius: 8px; }
-  .how-rate { margin-top: 14px; font: 700 24px/30px var(--sans); letter-spacing: -.02em; color: #fff; white-space: nowrap; }
-  .how-rate small { font: 400 13px/18px var(--sans); letter-spacing: 0; color: rgba(255, 255, 255, .5); }
-  .how-note { margin-top: 4px; font: 400 13px/19px var(--sans); color: rgba(255, 255, 255, .5); }
-  .how-rates a { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 14px; font: 600 14px/20px var(--sans); color: #fff; }
-  .how-rates a :global(svg) { transition: translate .2s var(--ease); }
-  .how-rates a:hover :global(svg) { translate: 2px -2px; }
+  .how-cap { margin: 0 0 12px; font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .5); }
+  .how-rates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  /* the whole card is the link to the payout article; a small arrow in the corner says so */
+  .how-card { display: flex; flex-direction: column; height: 100%; padding: 18px; border-radius: 18px; background: var(--panel); transition: background-color .2s; }
+  .how-card:hover { background: #151517; }
+  .how-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .how-top img { flex: none; width: 24px; height: 24px; border-radius: 7px; }
+  .how-name { flex: 1; min-width: 0; font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .7); white-space: nowrap; }
+  .how-go { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .07); color: rgba(255, 255, 255, .7); transition: background-color .2s, color .2s; }
+  .how-go :global(svg) { transition: translate .2s var(--ease); }
+  .how-card:hover .how-go { background: #fff; color: #000; }
+  .how-card:hover .how-go :global(svg) { translate: 1px -1px; }
+  .how-rate { margin-top: 12px; font: 700 22px/28px var(--sans); letter-spacing: -.02em; color: #fff; white-space: nowrap; }
+  .how-note { margin-top: 4px; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); }
   .how-tips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
   .how-tips > div { padding: 20px 24px; border-radius: 20px; background: rgba(255, 255, 255, .03); }
   .how-tips b { font: 600 16px/22px var(--sans); color: #fff; }
@@ -142,6 +152,8 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
   /* FAQ here has 8 questions, not 11 as on the home page: a smaller «?» fits the section and is not cut at the bottom */
   @media (min-width: 1081px) { :global(#faq .faq-mark) { font-size: 700px; } }
   @media (max-width: 1079px) { .how-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* two narrow cards side by side: the logo alone names the service, the arrow moves to the right edge */
+  @media (max-width: 359px) { .how-name { visibility: hidden; } }
   @media (max-width: 767px) {
     .calc-page { padding-top: 56px; }
     .calc-promo :global(.preview) { margin-top: 80px; }
@@ -149,12 +161,12 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
     .calc-how { padding-top: 80px; }
     .how-head { margin-bottom: 28px; }
     .how-head h2 { font-size: 28px; line-height: 34px; }
-    .how-rates, .how-tips { gap: 12px; }
+    .how-rates, .how-tips { gap: 10px; }
     .how-tips { grid-template-columns: 1fr; margin-top: 12px; }
-    .how-rates li { padding: 16px; border-radius: 18px; }
-    .how-rate { margin-top: 12px; font-size: 20px; line-height: 26px; }
-    .how-rate small { display: block; white-space: normal; }
+    .how-card { padding: 14px; border-radius: 16px; }
+    .how-rate { margin-top: 10px; font-size: 18px; line-height: 24px; }
+    .how-note { font-size: 12px; line-height: 16px; }
+    .how-tail { display: none; }
     .how-tips > div { padding: 16px 18px; border-radius: 18px; }
   }
-  @media (max-width: 359px) { .how-rates { grid-template-columns: 1fr; } }
 </style>
