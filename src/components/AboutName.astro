@@ -1,7 +1,8 @@
 ---
 // "About me" as a big-name hero (after the 21st "Portfolio Hero" by waleedkibhen):
 // first and last name in huge letters that blur in one by one, an oval portrait over the middle, a lead line and a short story below.
-import { about } from '../site';
+import { about as base } from '../site';
+const about = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
 const [first, last] = about.name.split(' ');
 const maxLen = Math.max(first.length, last.length);
 // each letter gets its own blur (--b), rising towards the outer edges of the name: no backdrop layers,

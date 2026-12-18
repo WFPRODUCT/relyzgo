@@ -11,7 +11,8 @@ import Zap from '@lucide/astro/icons/zap';
 import Bot from '@lucide/astro/icons/bot';
 import Shield from '@lucide/astro/icons/shield-check';
 import Headset from '@lucide/astro/icons/headset';
-import { features } from '../site';
+import { features as base } from '../site';
+const features = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
 const icons = { eye: Eye, circle: Circle, palette: Palette, pen: Pen, chats: Chats, file: File, percent: Percent, globe: Globe, zap: Zap, bot: Bot, shield: Shield, headset: Headset } as const;
 ---
 <section class="section features" id="features" aria-labelledby="features-title">

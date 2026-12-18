@@ -1,0 +1,55 @@
+---
+// A landing page for one search cluster (src/landings.ts): the home page blocks with their own texts,
+// their own order and the page's accent colour, plus the articles on the same topic.
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Features from '../components/Features.astro';
+import Karaoke from '../components/Karaoke.astro';
+import Works from '../components/Works.astro';
+import AboutName from '../components/AboutName.astro';
+import Steps from '../components/Steps.astro';
+import Reviews from '../components/Reviews.astro';
+import Faq from '../components/Faq.astro';
+import Footer from '../components/Footer.astro';
+import PostCard from '../components/PostCard.astro';
+import { landings, type Landing } from '../landings';
+import { posts } from '../blog';
+import { site, copy } from '../site';
+export const getStaticPaths = () => landings.map((l) => ({ params: { landing: l.slug }, props: { l } }));
+const { l } = Astro.props as { l: Landing };
+const path = `/${l.slug}/`;
+const url = `${site.url}${path}`;
+const related = l.related.posts.map((s) => posts.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p);
+const price = Number(copy.post.barPrice.replace(/\D/g, ''));
+const ld = [
+  { '@type': 'Service', name: l.h1, serviceType: l.service, description: l.description, url, areaServed: 'RU', provider: { '@id': `${site.url}/#organization` },
+    offers: { '@type': 'Offer', url: `${site.url}/order/`, priceCurrency: 'RUB', price } },
+  { '@type': 'FAQPage', mainEntity: l.faq.items.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })) },
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Главная', item: `${site.url}/` },
+    { '@type': 'ListItem', position: 2, name: l.service, item: url } ] },
+];
+---
+<Base title={l.title} description={l.description} path={path} ld={ld} theme={l.theme}>
+  <Hero h1Parts={l.h1Parts} intro={l.intro} ticker={l.ticker} crumbs={[['Главная', '/'], [l.service]]} worksHref="#works" />
+  <main>
+    {l.blocks.map((b) => (
+      b === 'features' ? <Features c={l.features} />
+      : b === 'steps' ? <Steps c={l.steps} />
+      : b === 'works' ? <Works c={l.works} promo={l.promo} />
+      : b === 'reviews' ? <Reviews c={l.reviews} first={l.reviews.first} />
+      : b === 'karaoke' ? <Karaoke c={l.karaoke} />
+      : b === 'about' ? <AboutName c={l.about} />
+      : b === 'faq' ? <Faq title={l.faq.title} items={l.faq.items} />
+      : related.length ? (
+        <section class="section related" aria-labelledby="related-title">
+          <div class="container">
+            <h2 id="related-title" class="related-title">{l.related.title}</h2>
+            <div class="post-grid is-two">{related.map((p, i) => <PostCard post={p} i={i} level={3} />)}</div>
+          </div>
+        </section>
+      ) : null
+    ))}
+  </main>
+  <Footer c={l.footer} />
+</Base>

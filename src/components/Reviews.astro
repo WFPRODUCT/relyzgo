@@ -1,7 +1,11 @@
 ---
 // Structure from 21st.dev "Testimonials Marquee" (shadcnspace/marquee-01): two rows moving in opposite directions with faded edges.
 // Restyled to the site; no hover pause, no manual scrolling, it just drifts.
-import { reviews } from '../site';
+import { reviews as base } from '../site';
+// a landing page may retitle the block and bring the reviews closest to its topic to the front (by photo name)
+const first: string[] = Astro.props.first ?? [];
+const rank = (r: { photo: string }) => (first.includes(r.photo) ? first.indexOf(r.photo) : first.length);
+const reviews = { ...base, ...(Astro.props.c ?? {}), items: [...base.items].sort((a, b) => rank(a) - rank(b)) } as typeof base;
 const half = Math.ceil(reviews.items.length / 2);
 const rows = [reviews.items.slice(0, half), reviews.items.slice(half)];
 // Card looks alternate so the rows don't feel uniform: dark, red glow at a random spot, grey

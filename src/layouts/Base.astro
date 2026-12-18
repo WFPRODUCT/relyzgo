@@ -1,8 +1,8 @@
 ---
 import '../styles/global.css';
 import { brand, site, faq, works, copy } from '../site';
-interface Props { title: string; description: string; path?: string; noindex?: boolean; jsonld?: boolean; ld?: object[]; ogType?: string; image?: string }
-const { title, description, path = '/', noindex = false, jsonld = false, ld: extra = [], ogType = 'website', image = '/og.png' } = Astro.props;
+interface Props { title: string; description: string; path?: string; noindex?: boolean; jsonld?: boolean; ld?: object[]; ogType?: string; image?: string; theme?: string }
+const { title, description, path = '/', noindex = false, jsonld = false, ld: extra = [], ogType = 'website', image = '/og.png', theme } = Astro.props;
 const url = new URL(path, site.url).href;
 const orgId = `${site.url}/#organization`;
 const org = { '@type': 'Organization', '@id': orgId, name: brand.name, url: `${site.url}/`, logo: `${site.url}/logo.png`, sameAs: [brand.telegram, brand.vk], ...(brand.email ? { email: brand.email } : {}),
@@ -23,7 +23,7 @@ const ld = noindex ? null : {
 };
 ---
 <!doctype html>
-<html lang={site.lang} data-works={works.shape}>
+<html lang={site.lang} data-works={works.shape} data-theme={theme}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />

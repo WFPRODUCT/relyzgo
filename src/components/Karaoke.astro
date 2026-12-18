@@ -7,7 +7,8 @@ import SkipBack from '@lucide/astro/icons/skip-back';
 import SkipForward from '@lucide/astro/icons/skip-forward';
 import Pause from '@lucide/astro/icons/pause';
 import Logo from './Logo.astro';
-import { karaoke } from '../site';
+import { karaoke as base } from '../site';
+const karaoke = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
 // [file, left %, top %, size px, rotation, front (sharp), float delay]
 const emoji: [string, number, number, number, number, boolean, number][] = [
   ['red-heart_2764-fe0f', 58, 58, 230, -12, false, 0],

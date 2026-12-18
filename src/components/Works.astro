@@ -12,7 +12,10 @@ import TelegramShowcase from './showcase/Telegram.astro';
 import VkShowcase from './showcase/Vk.astro';
 import GridShowcase from './showcase/Grid.astro';
 import MusicShowcase from './showcase/Music.astro';
-import { brand, works, copy } from '../site';
+import { brand, works as base, copy as baseCopy } from '../site';
+// a landing page may retitle the block and the promo card; the releases stay the same
+const works = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
+const copy = { ...baseCopy, promo: { ...baseCopy.promo, ...(Astro.props.promo ?? {}) } } as typeof baseCopy;
 // device mock on the promo card, chosen per site in works.showcase
 const Showcase = ({ telegram: TelegramShowcase, vk: VkShowcase, grid: GridShowcase, music: MusicShowcase } as Record<string, typeof TelegramShowcase>)[works.showcase];
 // Emoji in glass tiles on the blue card: [file, left %, top %, size px, rotation, front?, float delay]

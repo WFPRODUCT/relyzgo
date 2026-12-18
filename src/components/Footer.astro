@@ -2,7 +2,9 @@
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import SocialIcon from './SocialIcon.astro';
 import Mail from '@lucide/astro/icons/mail';
-import { brand, footer, nav, copy } from '../site';
+import { brand, footer as base, nav, copy } from '../site';
+import { landings } from '../landings';
+const footer = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
 const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
 ---
 <footer class="footer">
@@ -37,7 +39,8 @@ const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
           <div>
             <div class="link-head">Услуги</div>
             <ul>
-              {copy.services.map((s) => <li><span>{s}</span></li>)}
+              {/* the landing pages: linked from every page, so none is left without links */}
+              {[['Дистрибуция музыки', '/'], ['Выпуск трека на площадки', '/order/'], ...landings.map((l) => [l.service, `/${l.slug}/`])].map(([label, href]) => <li><a href={href}>{label}</a></li>)}
             </ul>
           </div>
         </div>

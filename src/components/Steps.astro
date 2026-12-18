@@ -1,5 +1,6 @@
 ---
-import { steps } from '../site';
+import { steps as base } from '../site';
+const steps = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
 // Apple emoji from trace-logos.ru, one per step
 const stepEmoji = ['speech-balloon_1f4ac', 'light-bulb_1f4a1', 'artist-palette_1f3a8', 'party-popper_1f389'];
 ---
