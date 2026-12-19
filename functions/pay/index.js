@@ -3,8 +3,8 @@
  * relyzgo payments: one Yandex Cloud Function, public over HTTPS.
  *
  *   POST ?r=order  — the order form on /order/. Checks the fields, creates a lava.top invoice
- *                    for the fixed price (СБП through PAY2ME or a Russian card through SMART_GLOCAL,
- *                    as the buyer chose), emails the release data with the
+ *                    for the fixed price (СБП through PAY2ME or a Russian card through SMART_GLOCAL in roubles,
+ *                    or Apple Pay through UNLIMINT in dollars for foreign cards, as the buyer chose), emails the release data with the
  *                    invoice id and answers { url, order } — the lava payment page and the short order number.
  *   POST ?r=lava   — lava.top webhook. Accepts only requests with our X-Api-Key, only for relyzgo
  *                    invoices; on payment.success sends «оплачено», on payment.failed «оплата не прошла»
@@ -33,12 +33,17 @@ const env = (name, fallback = '') => (process.env[name] || fallback).trim();
 const LAVA_BASE = env('LAVA_BASE_URL', 'https://gate.lava.top').replace(/\/$/, '');
 const SITE_URL = env('SITE_URL', 'https://relyzgo.ru').replace(/\/$/, '');
 const PRICE_RUB = Number(env('PRICE_RUB', '1690'));
+// Apple Pay in lava exists only in USD/EUR through UNLIMINT (foreign cards; Russian cards cannot be added to Apple Pay)
+const PRICE_USD = Number(env('PRICE_USD', '19'));
 const MARK = 'relyzgo';
 // how the buyer pays: the form sends `method`; anything else (an older page) is СБП
 const PAY = {
   sbp: { label: 'СБП', paymentProvider: 'PAY2ME', paymentMethod: 'SBP' },
   card: { label: 'Карта', paymentProvider: 'SMART_GLOCAL', paymentMethod: 'CARD' },
+  applepay: { label: 'Apple Pay', paymentProvider: 'UNLIMINT', paymentMethod: 'APPLE_PAY', currency: 'USD' },
 };
+/** What the buyer pays by this way: roubles, or dollars for Apple Pay. */
+const priceOf = (method) => (PAY[method].currency === 'USD' ? { currency: 'USD', amount: PRICE_USD, text: `${PRICE_USD} $` } : { currency: 'RUB', amount: PRICE_RUB, text: `${PRICE_RUB} ₽` });
 const ORIGINS = env('ALLOWED_ORIGINS', SITE_URL).split(',').map((s) => s.trim()).filter(Boolean);
 
 // ---------- http helpers ----------
@@ -98,7 +103,7 @@ function checkOrder(body) {
   for (const [k, max] of Object.entries(LIMITS)) o[k] = text(body[k], max);
   o.explicit = body.explicit === 'Да' ? 'Да' : 'Нет';
   o.ai = body.ai === 'Да' ? 'Да' : 'Нет';
-  o.method = body.method === 'card' ? 'card' : 'sbp';
+  o.method = Object.hasOwn(PAY, body.method) ? body.method : 'sbp';
   if (!o.artist) return { field: 'artist', error: 'Укажите исполнителя' };
   if (!o.release) return { field: 'release', error: 'Укажите название релиза' };
   // track and cover links are optional (they can be sent to the manager later), but a filled one must be a link
@@ -115,11 +120,11 @@ async function createInvoice(o) {
     body: JSON.stringify({
       email: o.email,
       offerId: env('LAVA_OFFER_ID'),
-      currency: 'RUB',
-      amount: PRICE_RUB,
+      currency: priceOf(o.method).currency,
+      amount: priceOf(o.method).amount,
       periodicity: 'ONE_TIME',
       buyerLanguage: 'RU',
-      // СБП or a Russian card (the card form on the lava page works since 19.12.2026)
+      // СБП or a Russian card (the card form on the lava page works since 19.12.2026), or Apple Pay in dollars
       paymentProvider: PAY[o.method].paymentProvider,
       paymentMethod: PAY[o.method].paymentMethod,
       // the mark that tells relyzgo invoices from coverplace ones on the shared product
@@ -167,7 +172,7 @@ const orderNo = (id) => String(id).slice(0, 8).toUpperCase();
 async function sendOrder(o, invoiceId) {
   await mail({
     subject: `Заказ relyzgo № ${orderNo(invoiceId)}: ${o.artist} — ${o.release} (ждёт оплаты)`,
-    note: `Новый заказ, ждёт оплаты ${PRICE_RUB} ₽. Когда покупатель заплатит, придёт письмо «Оплачено» с тем же номером заказа.`,
+    note: `Новый заказ, ждёт оплаты ${priceOf(o.method).text}. Когда покупатель заплатит, придёт письмо «Оплачено» с тем же номером заказа.`,
     replyTo: o.email,
     rows: [
       ['Исполнитель', o.artist], ['Релиз', o.release], ...(o.owner ? [['ФИО правообладателя', o.owner]] : []),
@@ -287,19 +292,19 @@ async function mailBuyer({ to, subject, html, text, key }) {
   throw new Error('mail');
 }
 
-function reminderMail(artist, release) {
+function reminderMail(artist, release, price = `${PRICE_RUB} ₽`) {
   const what = release ? `релиза «${release}»${artist ? ` (${artist})` : ''}` : 'релиза';
   const link = `${SITE_URL}/order/?pay=resume#form`;
   const btn = 'display:inline-block;padding:14px 22px;border-radius:14px;text-decoration:none;font-weight:600';
   const html = `<div style="font:15px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111;max-width:520px">`
     + `<p>Здравствуйте!</p>`
     + `<p>Вы оформили выпуск ${esc(what)} на relyzgo, но оплата не завершилась. Деньги не списаны.</p>`
-    + `<p>Чтобы трек вышел на Яндекс Музыке, VK Музыке, Звуке, Spotify и других площадках, завершите оплату — ${PRICE_RUB} ₽ по СБП. Данные заказа сохранены на сайте, если вы открываете его с того же устройства.</p>`
+    + `<p>Чтобы трек вышел на Яндекс Музыке, VK Музыке, Звуке, Spotify и других площадках, завершите оплату — ${price}. Данные заказа сохранены на сайте, если вы открываете его с того же устройства.</p>`
     + `<p style="margin:24px 0"><a href="${esc(link)}" style="${btn};background:#e8174f;color:#fff">Завершить оплату</a></p>`
     + `<p>Не получается оплатить или остались вопросы? Напишите менеджеру — поможем: <a href="${esc(TELEGRAM_URL)}">${esc(TELEGRAM_URL.replace('https://t.me/', '@'))}</a> в Telegram.</p>`
     + `<p style="color:#777;font-size:13px">Это единственное напоминание о заказе, больше писем не будет.</p></div>`;
   const text = `Здравствуйте!\n\nВы оформили выпуск ${what} на relyzgo, но оплата не завершилась. Деньги не списаны.\n\n`
-    + `Завершить оплату (${PRICE_RUB} ₽ по СБП): ${link}\n\nВопросы — менеджеру в Telegram: ${TELEGRAM_URL}\n\nЭто единственное напоминание о заказе.`;
+    + `Завершить оплату (${price}): ${link}\n\nВопросы — менеджеру в Telegram: ${TELEGRAM_URL}\n\nЭто единственное напоминание о заказе.`;
   return { subject: `Ваш релиз${release ? ` «${release}»` : ''} ждёт оплаты`, html, text };
 }
 
@@ -321,11 +326,13 @@ async function handleRemind(now = Date.now()) {
   }
   const result = { checked: items.length, sent: 0, already: 0, skipped: 0, failed: 0 };
   for (const [email, inv] of newest) {
-    let utm;
-    try { utm = (await lava(`/api/v1/invoices/${encodeURIComponent(inv.id)}`)).clientUtm || {}; } catch { result.failed++; continue; }
+    let utm, full;
+    try { full = await lava(`/api/v1/invoices/${encodeURIComponent(inv.id)}`); utm = full.clientUtm || {}; } catch { result.failed++; continue; }
     if (utm.utm_source !== MARK) { result.skipped++; continue; } // a coverplace order on the shared product
     try {
-      const m = reminderMail(String(utm.utm_term || ''), String(utm.utm_content || ''));
+      // the sum the buyer saw: dollars for an Apple Pay invoice, roubles otherwise
+      const cur = String(inv.amountTotal?.currency || full.amountTotal?.currency || full.receipt?.currency || 'RUB').toUpperCase();
+      const m = reminderMail(String(utm.utm_term || ''), String(utm.utm_content || ''), cur === 'USD' ? `${PRICE_USD} $` : `${PRICE_RUB} ₽`);
       const hash = crypto.createHash('sha256').update(email).digest('hex').slice(0, 24);
       result[await mailBuyer({ to: email, key: `remind-${hash}`, ...m })]++;
     } catch { result.failed++; }

@@ -43,6 +43,14 @@ const json = (r) => JSON.parse(r.body);
   const cardInv = calls.find((c) => c.url.endsWith('/api/v3/invoice')).body;
   assert.deepEqual([cardInv.paymentProvider, cardInv.paymentMethod], ['SMART_GLOCAL', 'CARD']);
   assert.ok(calls.find((c) => c.url.includes('resend')).body.text.includes('Способ оплаты: Карта'));
+  // Apple Pay: dollars through UNLIMINT, the owner's email names the way and the dollar sum
+  calls.length = 0; await post('order', { ...order, method: 'applepay' });
+  const apInv = calls.find((c) => c.url.endsWith('/api/v3/invoice')).body;
+  assert.deepEqual([apInv.amount, apInv.currency, apInv.paymentProvider, apInv.paymentMethod], [19, 'USD', 'UNLIMINT', 'APPLE_PAY']);
+  const apMail = calls.find((c) => c.url.includes('resend')).body.text;
+  assert.ok(apMail.includes('Способ оплаты: Apple Pay') && apMail.includes('ждёт оплаты 19 $'));
+  calls.length = 0; await post('order', { ...order, method: 'toString' });
+  assert.equal(calls.find((c) => c.url.endsWith('/api/v3/invoice')).body.paymentMethod, 'SBP');
   calls.length = 0; await post('order', { ...order, method: 'bitcoin' });
   assert.equal(calls.find((c) => c.url.endsWith('/api/v3/invoice')).body.paymentMethod, 'SBP');
   const m = calls.find((c) => c.url.includes('resend')).body;
@@ -144,6 +152,7 @@ const json = (r) => JSON.parse(r.body);
   assert.deepEqual([rm.body.to, rm.body.bcc], [['fan@mail.ru'], ['owner@example.com']]);
   assert.ok(rm.body.subject.includes('Ночной <город>') && rm.body.html.includes('Ночной &lt;город&gt;') && !rm.body.html.includes('<город>'));
   assert.ok(rm.body.html.includes('https://relyzgo.ru/order/?pay=resume#form') && rm.body.html.includes('t.me/wf_product'));
+  assert.ok(rm.body.html.includes('завершите оплату — 1690 ₽.'));
   assert.ok(rm.headers['Idempotency-Key'].startsWith('remind-') && !rm.headers['Idempotency-Key'].includes('fan@'));
   assert.ok(calls.some((c) => c.url.includes('beginDate=') && c.url.includes('invoiceStatuses=COMPLETED')));
   // Resend says the key was used today → counted as already reminded, not an error

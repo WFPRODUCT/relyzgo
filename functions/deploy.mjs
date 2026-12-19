@@ -99,7 +99,7 @@ if (!process.argv.includes('--url')) {
   const dir = join(dirname(fileURLToPath(import.meta.url)), 'pay');
   const files = readdirSync(dir).filter((f) => f !== 'test.js').map((f) => [f, readFileSync(join(dir, f))]);
   const environment = {
-    SITE_URL, ALLOWED_ORIGINS, PRICE_RUB: '1690', LAVA_OFFER_ID, LAVA_PRODUCT_ID,
+    SITE_URL, ALLOWED_ORIGINS, PRICE_RUB: '1690', PRICE_USD: '19', LAVA_OFFER_ID, LAVA_PRODUCT_ID,
     LAVA_API_KEY: need('LAVA_API_KEY'),
     LAVA_WEBHOOK_KEY: need('RELYZGO_LAVA_WEBHOOK_KEY'),
     RESEND_API_KEY: need('RESEND_AUDIT_API_KEY'),
