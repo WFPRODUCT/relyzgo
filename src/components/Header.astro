@@ -23,12 +23,12 @@ const inGroup = (items: MenuLink[]) => items.some((i) => isCurrent(i.href));
         <a class="brand" href="/" aria-label={`${brand.name} — на главную`}><Logo />{brand.name}</a>
         <nav class="menu" aria-label="Разделы">
           {menu.map((m, n) => m.items ? (
-            <div class:list={['menu-item', m.items.length > 4 && 'is-wide']} data-sub>
+            <div class="menu-item" data-sub>
               <button class:list={['menu-top', inGroup(m.items) && 'is-current']} type="button" aria-expanded="false" aria-controls={`menu-${n}`}>{m.label}<ChevronDown size={16} aria-hidden="true" /></button>
               <div class="menu-drop" id={`menu-${n}`}>
                 <ul>
                   {m.items.map((i) => { const Icon = i.icon ? icons[i.icon] : null; return (
-                    <li><a href={i.href} aria-current={isCurrent(i.href) ? 'page' : undefined}>
+                    <li style={`--c:${i.color}`}><a href={i.href} aria-current={isCurrent(i.href) ? 'page' : undefined}>
                       <span class="menu-icon" aria-hidden="true">{Icon ? <Icon size={20} stroke-width={1.75} /> : <img src={`/logos/${i.logo}.svg`} width="24" height="24" alt="" loading="lazy" decoding="async" />}</span>
                       <span class="menu-text"><b>{i.label}</b> <small>{i.text}</small></span>
                     </a></li>
