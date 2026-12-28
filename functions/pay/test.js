@@ -63,17 +63,17 @@ const json = (r) => JSON.parse(r.body);
 
   // 3. bad fields are named, nothing is created
   calls.length = 0;
-  for (const [field, patch] of [['artist', { artist: ' ' }], ['audio', { audio: 'не ссылка' }], ['email', { email: 'nope' }]]) {
+  for (const [field, patch] of [['artist', { artist: ' ' }], ['audio', { audio: '' }], ['cover', { cover: '' }], ['audio', { audio: 'не ссылка' }], ['cover', { cover: 'не ссылка' }], ['email', { email: 'nope' }]]) {
     r = await post('order', { ...order, ...patch });
     assert.equal(r.statusCode, 400); assert.equal(json(r).field, field);
   }
   assert.equal((await post('order', 'not json')).statusCode, 400);
   assert.equal(calls.length, 0, 'no invoice for a bad order');
-  // links are optional: an order without them goes through and the email asks to get them from the buyer
+  // the track and the cover links are required: an order without them is refused and nothing is created
   calls.length = 0;
   r = await post('order', { ...order, audio: '', cover: '' });
-  assert.equal(r.statusCode, 200);
-  assert.ok(calls.find((c) => c.url.includes('resend')).body.html.includes('не указан — запросить у покупателя'));
+  assert.equal(r.statusCode, 400); assert.equal(json(r).field, 'audio');
+  assert.equal(calls.length, 0);
 
   // 4. lava refuses → 502, no email; email down → 502, no payment link
   lava.invoice = { status: 400, body: { error: 'Invalid input fields' } }; calls.length = 0;

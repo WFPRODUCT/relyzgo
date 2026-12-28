@@ -106,9 +106,11 @@ function checkOrder(body) {
   o.method = Object.hasOwn(PAY, body.method) ? body.method : 'sbp';
   if (!o.artist) return { field: 'artist', error: 'Укажите исполнителя' };
   if (!o.release) return { field: 'release', error: 'Укажите название релиза' };
-  // track and cover links are optional (they can be sent to the manager later), but a filled one must be a link
-  if (o.audio && !isLink(o.audio)) return { field: 'audio', error: 'Проверьте ссылку на трек' };
-  if (o.cover && !isLink(o.cover)) return { field: 'cover', error: 'Проверьте ссылку на обложку' };
+  // track and cover links are required: the release cannot go out without them
+  if (!o.audio) return { field: 'audio', error: 'Добавьте ссылку на трек' };
+  if (!o.cover) return { field: 'cover', error: 'Добавьте ссылку на обложку' };
+  if (!isLink(o.audio)) return { field: 'audio', error: 'Проверьте ссылку на трек' };
+  if (!isLink(o.cover)) return { field: 'cover', error: 'Проверьте ссылку на обложку' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) return { field: 'email', error: 'Проверьте почту' };
   return { order: o };
 }
@@ -176,7 +178,7 @@ async function sendOrder(o, invoiceId) {
     replyTo: o.email,
     rows: [
       ['Исполнитель', o.artist], ['Релиз', o.release], ...(o.owner ? [['ФИО правообладателя', o.owner]] : []),
-      ['Трек', o.audio || 'не указан — запросить у покупателя'], ['Обложка', o.cover || 'не указана — запросить у покупателя'], ['Ненормативная лексика', o.explicit], ['Сделан с ИИ', o.ai],
+      ['Трек', o.audio], ['Обложка', o.cover], ['Ненормативная лексика', o.explicit], ['Сделан с ИИ', o.ai],
       ['Почта', o.email], ['Способ оплаты', PAY[o.method].label], ['Счёт lava', invoiceId], ...(o.lyrics ? [['Текст песни', o.lyrics]] : []),
     ],
   });

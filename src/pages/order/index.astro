@@ -82,13 +82,13 @@ const ld = [
             </div>
             <div class="field-row">
               <div class="field">
-                <label for="audio">Ссылка на трек <span class="opt">необязательно</span></label>
-                <input id="audio" name="audio" type="url" inputmode="url" placeholder="disk.yandex.ru/…" />
+                <label for="audio">Ссылка на трек<span class="req" aria-hidden="true">*</span></label>
+                <input id="audio" name="audio" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
                 <small>WAV или MP3</small>
               </div>
               <div class="field">
-                <label for="cover">Ссылка на обложку <span class="opt">необязательно</span></label>
-                <input id="cover" name="cover" type="url" inputmode="url" placeholder="disk.yandex.ru/…" />
+                <label for="cover">Ссылка на обложку<span class="req" aria-hidden="true">*</span></label>
+                <input id="cover" name="cover" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
                 <small>3000×3000 px</small>
               </div>
             </div>
@@ -463,7 +463,8 @@ const ld = [
   .form-head h2 { margin: 0; font: 600 22px/28px var(--sans); }
   .form-head p { margin: 6px 0 0; font: 400 14px/20px var(--sans); color: rgba(255, 255, 255, .5); }
   /* fields as on calm, expensive services: clear label, filled field a step lighter than the card, short hint below */
-  .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+  /* every field on its own line, on desktop too */
+  .field-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .field { display: flex; flex-direction: column; min-width: 0; }
   .field label { margin-bottom: 8px; font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .92); }
   /* required mark: a small red star right after the label */
@@ -544,7 +545,6 @@ const ld = [
     .product-cover { border-radius: var(--radius-lg); }
     .product-inc { margin-top: 24px; }
   }
-  @media (max-width: 559px) { .field-row { grid-template-columns: minmax(0, 1fr); } }
   /* phones and tablets: the product part is centred — tags, title, price, and «Что входит» as centred tiles (icon above the text) */
   @media (max-width: 1023px) {
     .product-tags { justify-content: center; }
