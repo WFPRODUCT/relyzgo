@@ -34,8 +34,7 @@ const inGroup = (items: MenuLink[]) => items.some((i) => isCurrent(i.href));
                 <ul>
                   {m.items.map((i) => { const Icon = icons[i.icon]; return (
                     <li><a href={i.href} aria-current={isCurrent(i.href) ? 'page' : undefined}>
-                      <span class="menu-icon" aria-hidden="true">{Icon ? <Icon size={20} stroke-width={1.75} /> : <svg class={`mark-${i.icon}`} viewBox="0 0 32 32" width="24" height="24" fill="currentColor"><path d={marks[i.icon]} /></svg>}</span>
-                      <span class="menu-text"><b>{i.label}</b> <small>{i.text}</small></span>
+                      <b>{Icon ? <Icon size={20} stroke-width={1.75} aria-hidden="true" /> : <svg class={`mark-${i.icon}`} viewBox="0 0 32 32" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={marks[i.icon]} /></svg>}{i.label}</b> <small>{i.text}</small>
                     </a></li>
                   ); })}
                 </ul>

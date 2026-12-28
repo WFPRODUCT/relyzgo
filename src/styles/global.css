@@ -152,24 +152,21 @@ img, svg { display: block; }
 .menu .menu-top[aria-expanded='true'] { opacity: 1; filter: none; }
 .menu a.menu-top:hover, .menu a.menu-top:focus-visible { opacity: 1; filter: none; color: transparent; background: linear-gradient(120deg, #fff 30%, rgba(255, 255, 255, .45), #fff 70%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; animation: shine 2s linear infinite; }
 @keyframes shine { to { background-position: 200% 0; } }
-/* Submenu: a compact two-column list in the middle of the bar, strictly neutral: one-colour icons, no logos or coloured tiles
-   (the user's wish: small and expensive-looking).
+/* Submenu: a long low panel in the middle of the bar, three columns by two rows, like «Обложки» on coverplace.ru (the user's reference).
+   The icon stands in the line of the title, the note starts under it from the same left edge; no icon tiles, no logos.
    .menu-item is as tall as the bar and the top padding of .menu-drop covers the gap, so the mouse never leaves the item on its way down.
    The panel is solid: .nav-panel has its own backdrop-filter, a blur nested in it would not see the page */
 .menu-item { display: flex; align-items: center; align-self: stretch; }
-.menu-drop { position: absolute; z-index: 10; top: 100%; left: 0; right: 0; width: 640px; margin-inline: auto; padding-top: 12px; visibility: hidden; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .25s var(--ease), visibility 0s .25s; }
+.menu-drop { position: absolute; z-index: 10; top: 100%; left: 0; right: 0; width: max-content; margin-inline: auto; padding-top: 8px; visibility: hidden; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .25s var(--ease), visibility 0s .25s; }
 .menu-item.is-open .menu-drop { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
-.menu-drop ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 12px; border-radius: var(--radius-lg); background: linear-gradient(#131313, #0b0b0b); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .08), 0 30px 70px -20px rgba(0, 0, 0, .9); }
-.menu-drop a { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 12px; border-radius: 14px; transition: background-color .2s; }
-.menu-drop a:hover, .menu-drop a:focus-visible, .menu-drop a[aria-current] { background: rgba(255, 255, 255, .05); }
-/* the tile looks like the step icons on the home page; on hover it turns white like the order button */
-.menu-icon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: rgba(255, 255, 255, .92); background: linear-gradient(145deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .02)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 1px rgba(255, 255, 255, .06); transition: background-color .2s, color .2s; }
-.menu-drop a:hover .menu-icon, .menu-drop a:focus-visible .menu-icon { color: #000; background-color: #fff; }
-.menu-icon .mark-yandex { width: 22px; height: 22px; }
-.menu-icon .mark-vk { width: 28px; height: 28px; }
-.menu-text { display: grid; gap: 2px; min-width: 0; }
-.menu-text b { font-weight: 600; font-size: 15px; line-height: 20px; white-space: nowrap; }
-.menu-text small { font: 300 12px/16px var(--mono); color: var(--muted); white-space: nowrap; }
+.menu-drop ul { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; padding: 8px; border-radius: 24px; background: #0f0d0e; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 24px 60px -20px rgba(0, 0, 0, .9); }
+.menu-drop a { display: grid; gap: 4px; height: 100%; padding: 12px 18px 12px 14px; border-radius: 16px; white-space: nowrap; transition: background-color .2s; }
+.menu-drop a:hover, .menu-drop a:focus-visible, .menu-drop a[aria-current] { background: rgba(255, 255, 255, .06); }
+.menu-drop b { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; line-height: 20px; color: #fff; }
+.menu-drop svg { flex: none; color: color-mix(in srgb, var(--accent) 45%, #fff); }
+/* the VK mark is wide and low in its square: scaled to look as big as the others */
+.menu-drop .mark-vk { transform: scale(1.3); }
+.menu-drop small { font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); }
 @media (prefers-reduced-motion: reduce) { .menu-drop { transform: none; transition: none; } .menu-top svg { transition: none; } }
 .nav-end { display: flex; align-items: center; gap: 8px; flex: none; }
 .social { display: flex; align-items: center; gap: 4px; }
