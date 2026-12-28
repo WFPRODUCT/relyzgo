@@ -22,11 +22,12 @@ export const site = {
   lang: 'ru',
   // Yandex Metrika counter (account ilyarachkovskij); goals: order_open, form_start, pay_start, ym-purchase, pay_fail, contact. 0 = no counter
   metrika: 115191351,
-  // home targets «дистрибьютор музыки» (15 500/month) and «дистрибуция музыки»; «выпустить трек» belongs to /order/,
+  // home targets «дистрибьютор музыки» (14 960/month), «дистрибуция музыки» (17 269) and «… на яндекс музыку» (4 865);
+  // «выложить / выпустить трек на все площадки» belongs to /order/, «выложить / выпустить песню» to /kak-vypustit-pesnyu/,
   // AI tracks to /distribuciya-ii-muzyki/ (one query — one page)
-  title: 'Дистрибьютор музыки relyzgo: дистрибуция на все площадки',
+  title: 'Дистрибьютор музыки: дистрибуция на Яндекс Музыку, VK, Spotify',
   description:
-    'Официальный дистрибьютор музыки relyzgo: выпустим ваш трек в Яндекс Музыке, VK Музыке, Звуке и Spotify через Zvonko Digital. 1690 ₽, 100% роялти артисту.',
+    'Музыкальный дистрибьютор relyzgo: выпустим трек в Яндекс Музыке, VK Музыке, Звуке и Spotify через Zvonko Digital. 1690 ₽ за трек, 100% роялти артисту.',
   h1: 'Дистрибуция музыки на все площадки',
   // Hero heading parts: text before the capsule, after it, and the gradient tail.
   h1Parts: ['Дистрибуция', 'музыки на все', 'площадки'],
@@ -254,9 +255,9 @@ export const reviews = {
 export const order = {
   endpoint: 'https://functions.yandexcloud.net/d4e0932h1lu1qe6m40g6?r=order',
   updated: '2026-12-29',
-  title: 'Выпустить трек на все площадки за 1690 ₽ — relyzgo',
-  description: 'Выпустите трек на Яндекс Музыку, VK Музыку, Звук, Spotify и Apple Music: заполните форму, а мы проверим релиз и выгрузим его через Zvonko Digital.',
-  h1: 'Выпуск трека на все площадки',
+  title: 'Выложить трек на все площадки за 1690 ₽ — relyzgo',
+  description: 'Выложите свой трек на Яндекс Музыку, VK Музыку, Звук, Spotify и Apple Music: заполните форму, а мы проверим релиз и загрузим его через Zvonko Digital.',
+  h1: 'Выпустить трек на все площадки',
   crumb: 'Выпуск трека',
   // shown after a successful payment, next to the Telegram button
   contactEmail: 'wfdesignprod@gmail.com',
