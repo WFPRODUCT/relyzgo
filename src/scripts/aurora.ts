@@ -1,7 +1,7 @@
 // Procedural aurora (simplex noise curtain) adapted from the nestjs.com hero on 21st.dev Sites.
 // Pauses when off screen; draws a single still frame when the user prefers reduced motion.
 const FRAG = `precision highp float;
-uniform vec2 resolution;uniform vec2 mouse;uniform float time;uniform float narrow;uniform float blue;
+uniform vec2 resolution;uniform vec2 mouse;uniform float time;uniform float narrow;uniform vec3 cA;uniform vec3 cB;uniform vec3 cN;uniform vec3 cC;uniform vec3 cG;uniform float punch;
 vec3 permute(vec3 x){return mod(((x*34.)+1.)*x,289.);}
 float noise(vec2 v){
  const vec4 C=vec4(.211324865405187,.366025403784439,-.577350269189626,.024390243902439);
@@ -13,14 +13,28 @@ float noise(vec2 v){
  return 130.*dot(m,vec3(a.x*x0.x+h.x*x0.y,a.y*x12.x+h.y*x12.y,a.z*x12.z+h.z*x12.w));
 }
 void main(){vec2 uv=gl_FragCoord.xy/resolution;
- vec3 a=mix(vec3(120.,15.,32.),vec3(24.,96.,255.),blue)/255.,b=mix(mix(vec3(5.,3.,3.),vec3(81.,7.,18.),narrow),mix(vec3(2.,3.,8.),vec3(14.,62.,210.),narrow),blue)/255.,c=mix(vec3(90.,11.,24.),vec3(18.,80.,235.),blue)/255.;
- vec3 ramp=uv.x<.5?mix(a,b,uv.x*2.):mix(b,c,(uv.x-.5)*2.);
+ vec3 a=cA,b=mix(cB,cN,narrow),c=cC;
+ float side=abs(uv.x-.5)*2.;side=mix(side,side*side,punch);
+ vec3 ramp=mix(b,uv.x<.5?a:c,side);
  float height=exp(noise(vec2(uv.x*2.+time*.1,time*.25))*.5);
  float intensity=.6*(uv.y*3.5-height+.2);
  float alpha=smoothstep(-.05,.45,intensity);
  float glow=1.-smoothstep(0.,.6,distance(uv,mouse));
- gl_FragColor=vec4(mix(intensity*ramp,mix(vec3(224.,35.,78.),vec3(42.,171.,238.),blue)/255.,glow*.3)*max(alpha,glow*.5),max(alpha,glow*.5));
+ gl_FragColor=vec4(mix(intensity*ramp*mix(1.,clamp(intensity,0.,1.),punch),cG,glow*.3)*max(alpha,glow*.5),max(alpha,glow*.5));
 }`;
+
+type Rgb = [number, number, number];
+const RED: Rgb[] = [[120, 15, 32], [5, 3, 3], [81, 7, 18], [90, 11, 24], [224, 35, 78]];
+const BLUE: Rgb[] = [[24, 96, 255], [2, 3, 8], [14, 62, 210], [18, 80, 235], [42, 171, 238]];
+// Landing themes (html[data-theme]) give the aurora their own colours: --aurora for the page, --aurora-tone for the brighter promo card
+const palette = (tone: boolean): Rgb[] => {
+  if (!document.documentElement.dataset.theme) return tone ? BLUE : RED;
+  const css = getComputedStyle(document.documentElement);
+  const rgb = (name: string) => css.getPropertyValue(name).split(',').map(Number) as Rgb;
+  const times = (c: Rgb, k: number) => c.map((v) => v * k) as Rgb;
+  const base = rgb(tone ? '--aurora-tone' : '--aurora');
+  return [base, times(base, 0.04), times(base, css.getPropertyValue('--aurora-punch') ? 0.1 : 0.68), times(base, 0.75), rgb('--accent-rgb')];
+};
 
 export function aurora(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
@@ -34,8 +48,10 @@ export function aurora(canvas: HTMLCanvasElement) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n: string) => gl.getUniformLocation(prog, n);
-  const uRes = u('resolution'), uMouse = u('mouse'), uTime = u('time'), uNarrow = u('narrow'), uBlue = u('blue');
-  const isBlue = canvas.dataset.tone === 'blue' ? 1 : 0;
+  const uRes = u('resolution'), uMouse = u('mouse'), uTime = u('time'), uNarrow = u('narrow');
+  palette(canvas.dataset.tone === 'blue').forEach((c, i) => gl.uniform3f(u(['cA', 'cB', 'cN', 'cC', 'cG'][i]), c[0] / 255, c[1] / 255, c[2] / 255));
+  // yellow turns to swamp green in the half-tones: the acid theme stays bright at the edges and fades to black under the text (--aurora-punch: 1)
+  gl.uniform1f(u('punch'), Number(getComputedStyle(document.documentElement).getPropertyValue('--aurora-punch')) || 0);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const target = [-2, -2], cur = [-2, -2];
   let raf = 0, visible = false;
@@ -52,7 +68,7 @@ export function aurora(canvas: HTMLCanvasElement) {
   const draw = (t: number) => {
     cur[0] += (target[0] - cur[0]) * 0.08; cur[1] += (target[1] - cur[1]) * 0.08;
     gl.uniform2f(uRes, canvas.width, canvas.height); gl.uniform2f(uMouse, cur[0], cur[1]);
-    gl.uniform1f(uTime, t * 0.001); gl.uniform1f(uNarrow, innerWidth <= 1024 ? 1 : 0); gl.uniform1f(uBlue, isBlue);
+    gl.uniform1f(uTime, t * 0.001); gl.uniform1f(uNarrow, innerWidth <= 1024 ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const loop = (t: number) => { if (!coarse || t - lastDraw > 32) { draw(t); lastDraw = t; } raf = requestAnimationFrame(loop); };

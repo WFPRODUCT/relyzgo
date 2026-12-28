@@ -10,7 +10,7 @@ export type Block = 'features' | 'steps' | 'works' | 'reviews' | 'karaoke' | 'ab
 export interface Landing {
   slug: string;
   updated: string;
-  theme: 'violet' | 'blue' | 'green' | 'orange' | 'teal' | 'gold' | 'sky';
+  theme: 'violet' | 'blue' | 'green' | 'orange' | 'teal' | 'acid' | 'sky';
   // the link text in the footer «Услуги» and the last breadcrumb
   service: string;
   cluster: string[]; // the queries this page is written for (not shown on the page)
@@ -37,7 +37,7 @@ export const landings: Landing[] = [
   {
     slug: 'distribuciya-yandeks-muzyka',
     updated: '2026-12-29',
-    theme: 'gold',
+    theme: 'acid',
     service: 'Дистрибуция на Яндекс Музыку',
     cluster: ['дистрибуция музыки на яндекс музыку (4865)', 'дистрибьютор для яндекс музыки (1126)', 'музыкальный дистрибьютор для яндекс музыки (620)', 'выпустить трек на яндекс музыку (257)', 'дистрибуция трека на яндекс музыку (87)'],
     title: 'Дистрибуция музыки на Яндекс Музыку: дистрибьютор relyzgo',

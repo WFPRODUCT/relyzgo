@@ -58,7 +58,7 @@ const len = (i: number) => { const t = 151 + ((i * 47) % 74); return `${Math.flo
 <style>
   .music-screen { display: flex; flex-direction: column; background: #0f0f10; text-align: left; }
   .m-head { display: flex; align-items: center; gap: 10px; padding: 2px 14px 10px; color: #fff; }
-  .m-logo { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-deep)); }
+  .m-logo { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-deep)); color: var(--on-accent); }
   .m-logo :global(svg) { width: 20px; height: 20px; }
   .m-head b { display: block; font: 700 15px/1.2 var(--sans); letter-spacing: -.01em; }
   .m-head small { display: block; margin-top: 2px; font: 400 11px/1.2 var(--sans); color: rgba(255, 255, 255, .5); }
