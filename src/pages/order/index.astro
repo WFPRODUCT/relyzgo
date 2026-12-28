@@ -9,6 +9,7 @@ import PageHero from '../../components/PageHero.astro';
 import Footer from '../../components/Footer.astro';
 import Faq from '../../components/Faq.astro';
 import Reviews from '../../components/Reviews.astro';
+import RoyaltyCalc from '../../components/RoyaltyCalc.astro';
 import MusicShowcase from '../../components/showcase/Music.astro';
 import Logo from '../../components/Logo.astro';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
@@ -128,6 +129,12 @@ const ld = [
             </div>
           </div>
         </form>
+      </div>
+    </section>
+    <!-- under the form: the buyer can see what the track earns on each platform before paying -->
+    <section class="order-calc" aria-label="Калькулятор">
+      <div class="container">
+        <RoyaltyCalc id="order-calc" />
       </div>
     </section>
     <!-- «Оплатить»: a small window to choose how to pay; the chosen way shows the wait until the lava page opens -->
@@ -427,6 +434,8 @@ const ld = [
 
 <style>
   .order { padding: 48px 0 0; }
+  /* the calculator block under the form: the same gap as between the other sections */
+  .order-calc { padding-top: 128px; }
   .order [hidden] { display: none; }
   .order-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 32px; align-items: start; }
 
@@ -538,6 +547,7 @@ const ld = [
   }
   @media (max-width: 767px) {
     .order { padding-top: 32px; }
+    .order-calc { padding-top: 96px; }
     .product-cover { display: none; }
     .product-tags { margin-top: 32px; }
     .order-form { padding: 20px; border-radius: var(--radius-lg); }

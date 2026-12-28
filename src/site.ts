@@ -92,6 +92,7 @@ export const nav = [
   ['Что входит', '/#features'],
   ['О нас', '/#about'],
   ['Отзывы', '/#reviews'],
+  ['Калькулятор', '/kalkulyator-royalti/'],
   ['Блог', '/blog/'],
 ] as const;
 
@@ -249,7 +250,7 @@ export const reviews = {
 // (1690 ₽ by СБП or card, or 19 $ by Apple Pay) and answers with the payment page; the order data goes to the owner by email.
 export const order = {
   endpoint: 'https://functions.yandexcloud.net/d4e0932h1lu1qe6m40g6?r=order',
-  updated: '2026-12-17',
+  updated: '2026-12-28',
   title: 'Выпустить трек на все площадки за 1690 ₽ — relyzgo',
   description: 'Выпустите трек на Яндекс Музыку, VK Музыку, Звук, Spotify и Apple Music: заполните форму, а мы проверим релиз и выгрузим его через Zvonko Digital.',
   h1: 'Выпуск трека на все площадки',
