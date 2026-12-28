@@ -13,8 +13,9 @@ import VkShowcase from './showcase/Vk.astro';
 import GridShowcase from './showcase/Grid.astro';
 import MusicShowcase from './showcase/Music.astro';
 import { brand, works as base, copy as baseCopy } from '../site';
-// a landing page may retitle the block and the promo card; the releases stay the same
-const works = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
+// a landing page may retitle the block and the promo card and show its own eight releases (Astro.props.items) with a link to the full list
+const own = Astro.props.items as (typeof base.items)[number][] | undefined;
+const works = { ...base, ...(Astro.props.c ?? {}), ...(own ? { items: own } : {}) } as typeof base;
 const copy = { ...baseCopy, promo: { ...baseCopy.promo, ...(Astro.props.promo ?? {}) } } as typeof baseCopy;
 // device mock on the promo card, chosen per site in works.showcase
 const Showcase = ({ telegram: TelegramShowcase, vk: VkShowcase, grid: GridShowcase, music: MusicShowcase } as Record<string, typeof TelegramShowcase>)[works.showcase];
@@ -75,7 +76,11 @@ const time = (i: number) => {
         </li>
       ))}
     </ul>
-    {more > 0 && (
+    {own ? (
+      <div class="works-more">
+        <a class="works-more-btn" href="/#works">Все релизы<ArrowUpRight size={16} aria-hidden="true" /></a>
+      </div>
+    ) : more > 0 && (
       <div class="works-more">
         <button type="button" class="works-more-btn" data-works-more>Показать все<ArrowUpRight size={16} aria-hidden="true" /></button>
       </div>
@@ -96,7 +101,7 @@ const time = (i: number) => {
         <p>{copy.promo.text}</p>
         <a class="btn btn-light preview-cta" href="/order/#form" data-glow>{copy.ctaSame}<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
       </div>
-      <Showcase />
+      <Showcase items={own} />
     </div>
   </div>
 

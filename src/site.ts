@@ -14,6 +14,17 @@ export const brand = {
   vk: 'https://vk.ru/design_vladwf',
 };
 
+// Facts about the company (from the user, 2026-12-29): shown in the texts and repeated in the markup, llms.txt and articles.
+// Change them here and in the texts together: search engines and AI assistants compare the numbers between pages.
+export const facts = {
+  since: 2018,
+  releases: 36000,
+  partner: 'Zvonko Digital',
+  // Organization description in JSON-LD
+  about: 'Музыкальный дистрибьютор, работает с 2018 года. Официальный партнёр Zvonko Digital. Выпустил больше 36 000 релизов на стриминговых площадках, артист получает 100% роялти.',
+  knowsAbout: ['Дистрибуция музыки', 'Выпуск треков, EP и альбомов', 'Дистрибуция ИИ-музыки', 'Роялти стриминговых площадок', 'Метаданные музыкальных релизов', 'Модерация релизов в Яндекс Музыке и VK Музыке'],
+};
+
 export const site = {
   // Real domain: set SITE_URL or change here (also public/CNAME). The domain is not bought yet (2026-12-17).
   url: process.env.SITE_URL || 'https://relyzgo.ru',
@@ -28,12 +39,12 @@ export const site = {
   // AI tracks to /distribuciya-ii-muzyki/ (one query — one page)
   title: 'Дистрибьютор музыки relyzgo: дистрибуция на все площадки',
   description:
-    'Музыкальный дистрибьютор relyzgo: выпустим трек в Яндекс Музыке, VK Музыке, Звуке и Spotify через Zvonko Digital. 1690 ₽ за трек, 100% роялти артисту.',
+    'Музыкальный дистрибьютор с 2018 года: 36 000+ релизов в Яндекс Музыке, VK Музыке и Spotify. Партнёр Zvonko Digital, 1690 ₽ за трек, 100% роялти.',
   h1: 'Дистрибуция музыки на все площадки',
   // Hero heading parts: text before the capsule, after it, and the gradient tail.
   h1Parts: ['Дистрибуция', 'музыки на все', 'площадки'],
   intro:
-    'Официальный дистрибьютор музыки: выпустим ваш трек на всех площадках через агрегатора Zvonko. Все роялти остаются у вас.',
+    'Официальный дистрибьютор музыки с 2018 года и партнёр Zvonko Digital: выпустим ваш трек на всех площадках. Все роялти остаются у вас.',
 };
 
 // Wording about the service that is repeated across the page, the blog and the markup
@@ -41,15 +52,15 @@ export const copy = {
   cta: 'Выпустить трек',
   ctaSame: 'Выпустить трек',
   ctaSimilar: 'Выпустить свой релиз',
-  // released tracks count (from the user, 2026-12-17); a disc badge replaces the stars
-  proof: { count: 2500, label: 'треков выпущено', aria: 'Больше 2500 треков выпущено — смотреть релизы', icon: 'disc' },
+  // releases count (from the user, 2026-12-29); a disc badge replaces the stars
+  proof: { count: 36000, label: 'релизов выпущено', aria: 'Больше 36 000 релизов выпущено — смотреть релизы', icon: 'disc' },
   // hero ticker (from the user, 2026-12-17): replaces the proof line; icon names map to Lucide icons in Hero.astro
   ticker: [
-    { icon: 'disc', text: '2500+ треков выпущено' },
+    { icon: 'disc', text: '36 000+ релизов выпущено' },
     { icon: 'bot', text: 'Загружаем ИИ-треки' },
     { icon: 'percent', text: '100% выплат артистам' },
-    { icon: 'shield', text: 'Официальный дистрибьютор с 2022 года' },
-    { icon: 'users', text: 'С нами больше 700 артистов' },
+    { icon: 'shield', text: 'Официальный партнёр Zvonko Digital' },
+    { icon: 'zap', text: 'Работаем с 2018 года' },
     { icon: 'mic', text: 'Караоке-версия текста' },
   ],
   heroAlt: 'Музыкальные площадки',
@@ -73,10 +84,12 @@ export const copy = {
     barLong: 'Выпуск трека за', barShort: 'Трек за', barPrice: '1690 ₽', barDaysLong: 'выход ', barDays: 'от 1 дня',
   },
   // first paragraph of llms.txt (summary for AI assistants)
-  llms: 'relyzgo — официальная дистрибуция музыки и ИИ-треков на все стриминговые площадки: Яндекс Музыка, VK Музыка, Звук, Spotify, Apple Music, Shazam и другие. Работаем через Zvonko Digital с 2022 года. Цена 1690 ₽ за трек, артист получает 100% роялти, выход на площадки от 1 дня.',
+  llms: 'relyzgo — официальная дистрибуция музыки и ИИ-треков на все стриминговые площадки: Яндекс Музыка, VK Музыка, Звук, Spotify, Apple Music, Shazam и другие. Работаем с 2018 года, официальный партнёр Zvonko Digital, выпустили больше 36 000 релизов. Цена 1690 ₽ за трек, артист получает 100% роялти, выход на площадки от 1 дня.',
   llmsFacts: [
     'Выпускаем ИИ-треки из Suno, Udio и других нейросетей (при наличии прав на трек), а также синглы, EP и альбомы',
-    'Больше 2500 выпущенных треков и больше 700 артистов; выплаты роялти раз в квартал, от 100 $',
+    'Опыт с 2018 года и больше 36 000 релизов за всё время',
+    'Официальный партнёр Zvonko Digital: релизы уходят на 160+ площадок',
+    'Выплаты роялти раз в квартал, от 100 $, на карту и без вычетов с нашей стороны',
     'Проверяем метаданные и обложку перед отправкой, помогаем заполнить релиз и решить вопросы с карточкой артиста',
   ],
 };
@@ -89,6 +102,38 @@ export const blogPage = {
   lead: 'Как выпустить трек и получать роялти, простым языком.',
 };
 
+// Header menu (desktop dropdowns and the groups of the mobile sheet). An entry has either href or items.
+// icon: a Lucide name from the map in Header.astro, logo: a file in public/logos. Keep labels short: they never wrap.
+export interface MenuLink { label: string; href: string; text: string; icon?: string; logo?: string }
+export const menu: { label: string; href?: string; items?: MenuLink[] }[] = [
+  { label: 'Услуги', items: [
+    { label: 'Все площадки', href: '/', text: 'Одна заявка на 160+ сервисов', icon: 'globe' },
+    { label: 'Яндекс Музыка', href: '/distribuciya-yandeks-muzyka/', text: 'Релиз и карточка артиста', logo: 'yandexmusic' },
+    { label: 'VK Музыка', href: '/distribuciya-vk-muzyka/', text: 'Официальный трек, а не файл', logo: 'vkmusic' },
+    { label: 'ИИ-музыка', href: '/distribuciya-ii-muzyki/', text: 'Треки из Suno и Udio', icon: 'bot' },
+    { label: 'Альбом и EP', href: '/vypusk-albuma/', text: 'Все песни одним релизом', icon: 'album' },
+    { label: 'Первый трек', href: '/pervyj-trek/', text: 'Поможем начинающим', icon: 'star' },
+  ] },
+  { label: 'Артистам', items: [
+    { label: 'Как выложить песню', href: '/kak-vypustit-pesnyu/', text: 'Четыре шага до площадок', icon: 'music' },
+    { label: 'Агрегатор музыки', href: '/agregator-muzyki/', text: 'Как он работает и что даёт', icon: 'layers' },
+    { label: 'Выбор дистрибьютора', href: '/blog/luchshie-distribyutory-muzyki/', text: 'Сравнили восемь сервисов', icon: 'scale' },
+    { label: 'Карточка артиста', href: '/blog/kartochka-artista-yandeks-muzyka/', text: 'Кабинет, фото и описание', icon: 'user' },
+    { label: 'Обложка трека', href: '/blog/razmer-oblozhki-dlya-treka/', text: 'Размер и правила', icon: 'image' },
+    { label: 'Продвижение', href: '/blog/prodvizhenie-treka/', text: 'Плейлисты и соцсети', icon: 'trending' },
+  ] },
+  { label: 'Релизы', href: '/#works' },
+  { label: 'Калькулятор', href: '/kalkulyator-royalti/' },
+  { label: 'О нас', items: [
+    { label: 'О сервисе', href: '/#about', text: 'Работаем с 2018 года', icon: 'info' },
+    { label: 'Что входит', href: '/#features', text: 'Всё за 1690 ₽ за трек', icon: 'check' },
+    { label: 'Отзывы', href: '/#reviews', text: 'Что говорят артисты', icon: 'chat' },
+    { label: 'Вопросы', href: '/#faq', text: 'Деньги, права, сроки', icon: 'help' },
+  ] },
+  { label: 'Блог', href: '/blog/' },
+];
+
+// Footer «Разделы»
 export const nav = [
   ['Релизы', '/#works'],
   ['Что входит', '/#features'],
@@ -108,7 +153,7 @@ export const features = {
     { icon: 'globe', color: '#3b82f6', title: 'Все площадки', text: 'Яндекс, VK Музыка, Звук, Spotify, Apple.' },
     { icon: 'zap', color: '#a3e635', title: 'Выход от 1 дня', text: 'Трек появляется на площадках быстро.' },
     { icon: 'bot', color: '#a855f7', title: 'AI-треки', text: 'Выпускаем музыку из нейросетей при наличии прав.' },
-    { icon: 'shield', color: '#22d3ee', title: 'Официально', text: 'Загрузка через агрегатора Zvonko.' },
+    { icon: 'shield', color: '#22d3ee', title: 'Официально', text: 'Партнёр Zvonko Digital, опыт с 2018 года.' },
     { icon: 'headset', color: '#fb7a1c', title: 'Живая поддержка', text: 'Отвечают люди, а не бот.' },
   ],
 };
@@ -122,7 +167,7 @@ export const works = {
   // the device mock on the promo card: 'music' = phone with a music app playlist of the releases (src/components/showcase)
   showcase: 'music',
   // the line under «Релизы relyzgo» in that phone
-  playlistCount: '6200+ треков',
+  playlistCount: '36 000+ релизов',
   // first row of the phone on the order page (still version of the playlist)
   yourTrack: { title: 'Тут будет ваш трек', text: 'Загрузите его через форму' },
   // portfolio tile shape: square covers
@@ -135,7 +180,7 @@ export const works = {
   initial: 8,
   // phones (≤767px) show fewer before «Показать все»
   initialMobile: 6,
-  text: '700+ артистов выпустили с нами 2500+ треков в Яндекс Музыке, VK Музыке, Звуке и Spotify. Следующим может быть ваш — от 1 дня и за 1690 ₽.',
+  text: 'С 2018 года мы выпустили больше 36 000 релизов в Яндекс Музыке, VK Музыке, Звуке и Spotify. Следующим может быть ваш — от 1 дня и за 1690 ₽.',
   // the text from each cover: track title and artist; artist '' = not on the cover, the card says «Сингл»
   items: [
     { file: 'release-01', name: 'Свет не за горой', artist: 'ТИША' },
@@ -174,7 +219,14 @@ export const about = {
   story: [
     'Без сложных кабинетов и сотни настроек: присылаете трек и обложку, остальное берём на себя.',
     'Проверяем метаданные до отправки, чтобы релиз не застрял на модерации и попал в карточку именно вашего артиста.',
-    'Выход от 1 дня и 100% роялти артисту.',
+    'Занимаемся дистрибуцией с 2018 года, поэтому требования площадок знаем на практике.',
+  ],
+  // numbers under the story, home page only
+  facts: [
+    ['2018', 'год начала работы'],
+    ['36 000+', 'релизов выпустили'],
+    ['160+', 'площадок'],
+    ['100%', 'роялти артисту'],
   ],
 };
 
@@ -184,7 +236,7 @@ export const steps = {
   items: [
     { title: 'Заполняете форму', text: 'Укажите имя артиста и название релиза, добавьте ссылки на трек и обложку.' },
     { title: 'Проверка', text: 'Проверяем метаданные и обложку по требованиям площадок и подсказываем, что поправить.' },
-    { title: 'Отправка', text: 'Загружаем релиз через агрегатора Zvonko сразу на все площадки.' },
+    { title: 'Отправка', text: 'Загружаем релиз через Zvonko Digital сразу на все площадки.' },
     { title: 'Выход', text: 'Трек появляется на площадках от 1 дня, а все роялти остаются у вас.' },
   ],
 };
@@ -195,8 +247,8 @@ export const faq = {
   items: [
     // order matters: money first, then AI tracks (most releases), trust, moderation, speed (from the user, 2026-12-17)
     { q: 'Сколько я получаю с прослушиваний?', a: '100% роялти начисляется артисту. Мы не берём процент с вашего дохода: вы платите один раз за выпуск, а все деньги с прослушиваний остаются у вас. Выплаты приходят раз в квартал, от 100 $.' },
-    { q: 'Можно выпустить трек, сделанный нейросетью?', a: 'Да, ИИ-треки — большая часть наших релизов. Выпускаем музыку из Suno, Udio и других сервисов на все площадки под вашим именем. Нужно только, чтобы права на трек были у вас: например, он скачан из Suno на платном тарифе.' },
-    { q: 'Вы официальный дистрибьютор музыки?', a: 'Да. С 2022 года выпускаем музыку как официальный дистрибьютор через Zvonko Digital. За это время вышло больше 2500 треков, с нами работают больше 700 артистов.' },
+    { q: 'Можно выпустить трек, сделанный нейросетью?', a: 'Да, сейчас ИИ-треки — большая часть наших релизов. Выпускаем музыку из Suno, Udio и других сервисов на все площадки под вашим именем. Нужно только, чтобы права на трек были у вас: например, он скачан из Suno на платном тарифе.' },
+    { q: 'Вы официальный дистрибьютор музыки?', a: 'Да. Мы работаем с 2018 года и официально сотрудничаем с Zvonko Digital как партнёр: через него релизы попадают на площадки. За это время выпустили больше 36 000 релизов — от первых синглов до альбомов.' },
     { q: 'Трек пройдёт модерацию площадок?', a: 'Перед отправкой проверяем релиз по требованиям всех музыкальных площадок: звук, обложку, имя артиста, название и метаданные. Если что-то не так, подскажем, как поправить, чтобы релиз не вернули с модерации.' },
     { q: 'Как быстро трек появится на площадках?', a: 'Отправляем релиз в максимально сжатые сроки, выход на площадки — от 1 дня. Точный срок зависит от модерации каждой площадки, поэтому к важной дате лучше оформить релиз заранее.' },
     { q: 'На какие площадки выйдет трек?', a: 'На все основные: Яндекс Музыка, VK Музыка, Звук, Spotify, Apple Music, Shazam и другие сервисы, с которыми работает Zvonko Digital. Одна заявка — и трек выходит везде.' },

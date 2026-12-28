@@ -2,12 +2,11 @@
 // Structure from 21st.dev "Testimonials Marquee" (shadcnspace/marquee-01): two rows moving in opposite directions with faded edges.
 // Restyled to the site; no hover pause, no manual scrolling, it just drifts.
 import { reviews as base } from '../site';
-// a landing page may retitle the block and bring the reviews closest to its topic to the front (by photo name)
-const first: string[] = Astro.props.first ?? [];
-const rank = (r: { photo: string }) => (first.includes(r.photo) ? first.indexOf(r.photo) : first.length);
-const reviews = { ...base, ...(Astro.props.c ?? {}), items: [...base.items].sort((a, b) => rank(a) - rank(b)) } as typeof base;
-const half = Math.ceil(reviews.items.length / 2);
-const rows = [reviews.items.slice(0, half), reviews.items.slice(half)];
+// a landing page may retitle the block and pick its own three reviews (by photo name): a still row on desktop, a drifting one on phones
+const pick: string[] | undefined = Astro.props.pick;
+const reviews = { ...base, ...(Astro.props.c ?? {}), items: pick ? pick.map((p) => base.items.find((r) => r.photo === p)!) : base.items } as typeof base;
+const half = pick ? pick.length : Math.ceil(reviews.items.length / 2);
+const rows = [reviews.items.slice(0, half), reviews.items.slice(half)].filter((r) => r.length);
 // Card looks alternate so the rows don't feel uniform: dark, red glow at a random spot, grey
 const looks = [['dark'], ['red', '85%', '110%'], ['grey'], ['red', '10%', '-20%'], ['dark'], ['red', '100%', '0%'], ['grey'], ['red', '0%', '100%'], ['dark'], ['red', '60%', '-30%']];
 const parts = (t: string) => t.split(/(\{e:[^}]+\})/).filter(Boolean).map((p) => p.startsWith('{e:') ? { e: p.slice(3, -1) } : { t: p });
@@ -18,7 +17,7 @@ const parts = (t: string) => t.split(/(\{e:[^}]+\})/).filter(Boolean).map((p) =>
       <h2 id="reviews-title">{reviews.title}<br /> <span class="red-grad">{reviews.accent}</span></h2>
     </div>
   </div>
-  <div class="reviews-rows reveal">
+  <div class={`reviews-rows reveal${pick ? ' is-own' : ''}`}>
     {rows.map((row, r) => (
       <div class={`reviews-row${r ? ' is-reverse' : ''}`}>
         <div class="reviews-track">

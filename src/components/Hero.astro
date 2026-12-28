@@ -32,7 +32,7 @@ const mid = after.split(' ').map((w) => word(w));
 const end = word(tail, 'w grad');
 // copy.proof: count may be fractional (12.9 → «12,9»), suffix defaults to «+» (e.g. '%')
 const proofSuffix = 'suffix' in copy.proof ? (copy.proof as any).suffix as string : '+';
-const proofNum = String(copy.proof.count).replace('.', ',');
+const proofNum = String(copy.proof.count).replace('.', ',').replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 // copy.proof.logos: names of files in public/logos/*.svg shown as overlapping circles instead of the stars
 const proofLogos: string[] = 'logos' in copy.proof ? (copy.proof as any).logos : [];
 ---

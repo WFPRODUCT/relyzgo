@@ -12,9 +12,11 @@ import Reviews from '../components/Reviews.astro';
 import Faq from '../components/Faq.astro';
 import Footer from '../components/Footer.astro';
 import PostCard from '../components/PostCard.astro';
-import { landings, type Landing } from '../landings';
+import Guide from '../components/Guide.astro';
+import { landings, worksOf, type Landing } from '../landings';
+import { guides } from '../guides';
 import { posts } from '../blog';
-import { site, copy } from '../site';
+import { site, copy, works } from '../site';
 export const getStaticPaths = () => landings.map((l) => ({ params: { landing: l.slug }, props: { l } }));
 const { l } = Astro.props as { l: Landing };
 const path = `/${l.slug}/`;
@@ -36,8 +38,9 @@ const ld = [
     {l.blocks.map((b) => (
       b === 'features' ? <Features c={l.features} />
       : b === 'steps' ? <Steps c={l.steps} />
-      : b === 'works' ? <Works c={l.works} promo={l.promo} />
-      : b === 'reviews' ? <Reviews c={l.reviews} first={l.reviews.first} />
+      : b === 'works' ? <Works c={l.works} promo={l.promo} items={worksOf(l, works.items)} />
+      : b === 'guide' ? <Guide c={guides[l.slug]} />
+      : b === 'reviews' ? <Reviews c={l.reviews} pick={l.reviews.pick} />
       : b === 'karaoke' ? <Karaoke c={l.karaoke} />
       : b === 'about' ? <AboutName c={l.about} />
       : b === 'faq' ? <Faq title={l.faq.title} items={l.faq.items} />

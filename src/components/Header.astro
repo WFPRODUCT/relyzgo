@@ -5,9 +5,27 @@ import Logo from './Logo.astro';
 import SocialIcon from './SocialIcon.astro';
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
-import { brand, nav } from '../site';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import Globe from '@lucide/astro/icons/globe';
+import Bot from '@lucide/astro/icons/bot';
+import DiscAlbum from '@lucide/astro/icons/disc-album';
+import Star from '@lucide/astro/icons/star';
+import Music from '@lucide/astro/icons/list-music';
+import Layers from '@lucide/astro/icons/layers';
+import Scale from '@lucide/astro/icons/scale';
+import UserRound from '@lucide/astro/icons/user-round';
+import ImageIcon from '@lucide/astro/icons/image';
+import TrendingUp from '@lucide/astro/icons/trending-up';
+import Info from '@lucide/astro/icons/info';
+import ListChecks from '@lucide/astro/icons/list-checks';
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import CircleHelp from '@lucide/astro/icons/circle-question-mark';
+import { brand, menu, type MenuLink } from '../site';
+const icons: Record<string, typeof Globe> = { globe: Globe, bot: Bot, album: DiscAlbum, star: Star, music: Music, layers: Layers, scale: Scale, user: UserRound, image: ImageIcon, trending: TrendingUp, info: Info, check: ListChecks, chat: MessageCircle, help: CircleHelp };
 const path = Astro.url.pathname;
-const isCurrent = (href: string) => !href.includes('#') && path.startsWith(href);
+const isCurrent = (href: string) => !href.includes('#') && (href === '/' ? path === '/' : path.startsWith(href));
+// a group is marked when the open page is one of its links; the home page belongs to no group
+const inGroup = (items: MenuLink[]) => path !== '/' && items.some((i) => isCurrent(i.href));
 ---
   <div class="topbar" data-topbar>
   <div class="container">
@@ -15,7 +33,21 @@ const isCurrent = (href: string) => !href.includes('#') && path.startsWith(href)
       <div class="nav-panel">
         <a class="brand" href="/" aria-label={`${brand.name} — на главную`}><Logo />{brand.name}</a>
         <nav class="menu" aria-label="Разделы">
-          {nav.map(([label, href]) => <a href={href} aria-current={isCurrent(href) ? 'page' : undefined}>{label}</a>)}
+          {menu.map((m, n) => m.items ? (
+            <div class:list={['menu-item', m.items.length > 4 && 'is-wide']} data-sub>
+              <button class:list={['menu-top', inGroup(m.items) && 'is-current']} type="button" aria-expanded="false" aria-controls={`menu-${n}`}>{m.label}<ChevronDown size={16} aria-hidden="true" /></button>
+              <div class="menu-drop" id={`menu-${n}`}>
+                <ul>
+                  {m.items.map((i) => { const Icon = i.icon ? icons[i.icon] : null; return (
+                    <li><a href={i.href} aria-current={isCurrent(i.href) ? 'page' : undefined}>
+                      <span class="menu-icon" aria-hidden="true">{Icon ? <Icon size={20} stroke-width={1.75} /> : <img src={`/logos/${i.logo}.svg`} width="24" height="24" alt="" loading="lazy" decoding="async" />}</span>
+                      <span class="menu-text"><b>{i.label}</b> <small>{i.text}</small></span>
+                    </a></li>
+                  ); })}
+                </ul>
+              </div>
+            </div>
+          ) : <a class="menu-top" href={m.href} aria-current={isCurrent(m.href!) ? 'page' : undefined}>{m.label}</a>)}
         </nav>
         <div class="nav-end">
           <a class="nav-cta" href="/order/#form">Выпустить трек<ArrowUpRight size={16} aria-hidden="true" class="btn-arrow" /></a>
@@ -34,7 +66,14 @@ const isCurrent = (href: string) => !href.includes('#') && path.startsWith(href)
     <button class="round" type="button" aria-label="Закрыть меню" data-menu-close><X size={20} /></button>
   </div>
   <nav class="sheet-links" aria-label="Разделы">
-    {nav.map(([label, href], i) => <a href={href} aria-current={isCurrent(href) ? 'page' : undefined} data-menu-close style={`animation-delay:${0.05 + i * 0.07}s`}><span>{label}</span><small>0{i + 1}</small></a>)}
+    {menu.map((m, i) => m.items ? (
+      <div class="sheet-group" style={`animation-delay:${0.05 + i * 0.07}s`}>
+        <button class="sheet-top" type="button" aria-expanded="false" aria-controls={`sheet-${i}`} data-sheet-group><span>{m.label}</span><small>0{i + 1}</small><ChevronDown size={24} aria-hidden="true" /></button>
+        <div class="sheet-sub" id={`sheet-${i}`}><ul>
+          {m.items.map((s) => <li><a href={s.href} aria-current={isCurrent(s.href) ? 'page' : undefined} data-menu-close>{s.label}</a></li>)}
+        </ul></div>
+      </div>
+    ) : <a class="sheet-top" href={m.href} aria-current={isCurrent(m.href!) ? 'page' : undefined} data-menu-close style={`animation-delay:${0.05 + i * 0.07}s`}><span>{m.label}</span><small>0{i + 1}</small></a>)}
   </nav>
   <div class="sheet-foot">
     <a class="btn sheet-order" href="/order/#form"><span class="t-long-xs">Выпустить трек</span><span class="t-short-xs">Заказать</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>

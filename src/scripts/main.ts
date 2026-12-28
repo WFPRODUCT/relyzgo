@@ -45,7 +45,7 @@ if (!reduce) document.querySelectorAll<HTMLElement>('[data-count]').forEach((cou
   counter.textContent = '0';
   setTimeout(() => {
     const t0 = performance.now(), dur = 1400;
-    const step = (t: number) => { const k = Math.min(1, (t - t0) / dur); counter.textContent = (target * (1 - Math.pow(1 - k, 3))).toFixed(dec).replace('.', ','); if (k < 1) requestAnimationFrame(step); };
+    const step = (t: number) => { const k = Math.min(1, (t - t0) / dur); counter.textContent = (target * (1 - Math.pow(1 - k, 3))).toFixed(dec).replace('.', ',').replace(/\B(?=(\d{3})+$)/g, '\u00a0'); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }, 900);
 });
@@ -80,10 +80,41 @@ if (topbar) {
   const links = [...topbar.querySelectorAll<HTMLAnchorElement>('.menu a')];
   const spy = new IntersectionObserver((es) => es.forEach((e) => {
     if (!e.isIntersecting) return;
-    links.forEach((l) => l.classList.toggle('active', l.hash === `#${e.target.id}`));
+    links.forEach((l) => l.classList.toggle('active', l.pathname === location.pathname && l.hash === `#${e.target.id}`));
+    // a group lights up together with its link
+    topbar.querySelectorAll('[data-sub]').forEach((g) => g.querySelector('.menu-top')!.classList.toggle('active', !!g.querySelector('a.active')));
   }), { rootMargin: '-45% 0px -50% 0px' });
   links.forEach((l) => { const t = l.hash && l.pathname === location.pathname ? document.querySelector(l.hash) : null; if (t) spy.observe(t); });
 }
+
+// Desktop submenus: open on hover (mouse), click or Enter; close on leaving, Escape, a click outside or when the focus moves on
+const subs = [...document.querySelectorAll<HTMLElement>('[data-sub]')];
+if (subs.length) {
+  let timer = 0;
+  const set = (item: HTMLElement | null) => {
+    clearTimeout(timer);
+    subs.forEach((s) => { s.classList.toggle('is-open', s === item); s.querySelector('button')!.setAttribute('aria-expanded', String(s === item)); });
+  };
+  subs.forEach((s) => {
+    const btn = s.querySelector('button')!;
+    // a click right after the hover has opened the list must not close it
+    let hovered = false;
+    s.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; hovered = !s.classList.contains('is-open'); set(s); });
+    s.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(timer); timer = window.setTimeout(() => set(null), 180); });
+    btn.addEventListener('click', () => { if (hovered) { hovered = false; return; } set(s.classList.contains('is-open') ? null : s); });
+    s.addEventListener('focusout', (e) => { if (e.relatedTarget && !s.contains(e.relatedTarget as Node)) set(null); });
+    s.addEventListener('keydown', (e) => { if (e.key === 'Escape' && s.classList.contains('is-open')) { set(null); btn.focus(); } });
+    s.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => set(null)));
+  });
+  document.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('[data-sub]')) set(null); });
+}
+
+// Groups of the mobile menu: one is open at a time
+const groups = [...document.querySelectorAll<HTMLButtonElement>('[data-sheet-group]')];
+groups.forEach((b) => b.addEventListener('click', () => {
+  const open = b.getAttribute('aria-expanded') !== 'true';
+  groups.forEach((g) => g.setAttribute('aria-expanded', String(open && g === b)));
+}));
 
 // Hero brand shape drifts a little after the cursor
 const heroMark = document.querySelector<HTMLElement>('[data-hero-mark]');

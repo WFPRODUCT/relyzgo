@@ -4,9 +4,10 @@
 // Covers are lazy in the HTML; main.ts switches every picture in #works (this phone included) to eager ahead of the scroll.
 import Logo from '../Logo.astro';
 import { brand, works } from '../../site';
-const tracks = works.items.filter((w) => 'artist' in w && w.artist).slice(0, 14) as { file: string; name: string; artist: string }[];
+// items: a landing page's own releases
+const { still = false, items } = Astro.props as { still?: boolean; items?: { file: string; name: string; artist?: string }[] };
+const tracks = items ? items.map((w) => ({ ...w, artist: w.artist || 'Сингл' })) : works.items.filter((w) => 'artist' in w && w.artist).slice(0, 14) as { file: string; name: string; artist: string }[];
 // still: the order page version — no scrolling, no equalizer, and the second row is «your track» (black tile with the white logo)
-const { still = false } = Astro.props as { still?: boolean };
 const len = (i: number) => { const t = 151 + ((i * 47) % 74); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 ---
 <div class="phone">

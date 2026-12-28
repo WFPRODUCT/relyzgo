@@ -3,6 +3,8 @@
 // first and last name in huge letters that blur in one by one, an oval portrait over the middle, a lead line and a short story below.
 import { about as base } from '../site';
 const about = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
+// the numbers row belongs to the home page; landings bring their own text (Astro.props.c)
+const facts = Astro.props.c ? [] : base.facts;
 const [first, last] = about.name.split(' ');
 const maxLen = Math.max(first.length, last.length);
 // each letter gets its own blur (--b), rising towards the outer edges of the name: no backdrop layers,
@@ -27,5 +29,6 @@ const tagline = about.tagline.split(' ');
     </div>
     <p class="namehero-tag" data-blur-text>{tagline.map((w, i) => <span class="bl" style={`--d:${0.9 + i * 0.1}s`}>{w}&nbsp;</span>)}</p>
     <div class="namehero-story reveal">{about.story.map((t) => <p>{t}</p>)}</div>
+    {facts.length > 0 && <dl class="namehero-facts reveal">{facts.map(([n, t]) => <div><dt>{t}</dt><dd>{n}</dd></div>)}</dl>}
   </div>
 </section>

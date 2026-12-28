@@ -131,8 +131,8 @@ img, svg { display: block; }
 .topbar.is-fixed .nav-panel { height: 64px; background: rgba(10, 10, 10, .55); backdrop-filter: blur(28px) saturate(1.6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 18px 50px -18px rgba(0, 0, 0, .9); }
 .topbar.is-fixed .nav-cta { min-height: 44px; }
 @keyframes navDown { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
-.menu a.active, .menu a[aria-current] { opacity: 1; filter: none; }
-.topbar.is-fixed .menu a:not(.active):not([aria-current]):not(:hover) { opacity: .6; }
+.menu-top.active, .menu-top.is-current, .menu-top[aria-current] { opacity: 1; filter: none; }
+.topbar.is-fixed .menu-top:not(.active):not(.is-current):not([aria-current]):not([aria-expanded='true']):not(:hover) { opacity: .6; }
 .nav-wrap { position: relative; margin-top: 0; border-radius: var(--radius-xl); animation: rise .9s .1s backwards var(--ease); z-index: 5; }
 .nav-wrap::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at var(--x, -999px) var(--y, 0), rgba(255, 255, 255, .25), transparent 60%); opacity: 0; transition: opacity .15s; pointer-events: none; }
 .nav-wrap:hover::before { opacity: .6; }
@@ -142,13 +142,35 @@ img, svg { display: block; }
 .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; letter-spacing: -.2px; flex: none; min-height: 44px; }
 .brand svg { height: 32px; width: auto; }
 .menu { display: flex; flex: 1; justify-content: center; gap: 8px; font-weight: 500; }
-.menu a { padding: 8px 20px; white-space: nowrap; transition: opacity .3s, filter .3s; }
+.menu-top { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 8px 20px; font: inherit; line-height: 24px; color: inherit; background: none; border: 0; cursor: pointer; white-space: nowrap; transition: opacity .3s, filter .3s; }
+.menu-top svg { flex: none; opacity: .55; transition: transform .25s var(--ease); }
+.menu-top[aria-expanded='true'] svg { transform: rotate(180deg); }
 /* six items: smaller gaps on small laptops, so the links stay on one line and away from the logo and the button */
 @media (max-width: 1240px) { .menu { gap: 4px; } }
-@media (max-width: 1100px) { .menu { gap: 0; } }
-.menu:hover a { opacity: .5; filter: blur(1px); }
-.menu a:hover, .menu a:focus-visible { opacity: 1; filter: none; color: transparent; background: linear-gradient(120deg, #fff 30%, rgba(255, 255, 255, .45), #fff 70%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; animation: shine 2s linear infinite; }
+@media (max-width: 1100px) { .menu { gap: 0; } .menu .menu-top { padding-inline: 6px; } }
+.menu:hover .menu-top { opacity: .5; filter: blur(1px); }
+.menu .menu-top[aria-expanded='true'] { opacity: 1; filter: none; }
+.menu a.menu-top:hover, .menu a.menu-top:focus-visible { opacity: 1; filter: none; color: transparent; background: linear-gradient(120deg, #fff 30%, rgba(255, 255, 255, .45), #fff 70%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; animation: shine 2s linear infinite; }
 @keyframes shine { to { background-position: 200% 0; } }
+/* Submenus. The top padding of .menu-drop bridges the gap between the bar and the card, so the mouse never leaves the item.
+   The card is solid: .nav-panel has its own backdrop-filter, a blur nested in it would not see the page */
+.menu-item { position: relative; }
+.menu-drop { position: absolute; z-index: 10; top: 100%; left: 50%; width: 320px; padding-top: 30px; translate: -50% 0; visibility: hidden; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .25s var(--ease), visibility 0s .25s; }
+.topbar.is-fixed .menu-drop { padding-top: 22px; }
+.menu-item.is-wide .menu-drop { left: -24px; width: 640px; translate: none; }
+.menu-item.is-wide + .menu-item.is-wide .menu-drop { left: -120px; }
+.menu-item.is-open .menu-drop { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+.menu-drop ul { display: grid; gap: 4px; padding: 12px; border-radius: var(--radius-lg); background: #0e0e0e; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 30px 70px -20px rgba(0, 0, 0, .9); }
+.menu-item.is-wide .menu-drop ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.menu-drop a { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; border-radius: 14px; transition: background-color .2s; }
+.menu-drop a:hover, .menu-drop a:focus-visible, .menu-drop a[aria-current] { background: rgba(255, 255, 255, .06); }
+.menu-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #fff; background: rgba(255, 255, 255, .06); transition: background-color .2s, color .2s; }
+.menu-icon img { width: 24px; height: 24px; border-radius: 6px; }
+.menu-drop a:hover .menu-icon, .menu-drop a[aria-current] .menu-icon { background: rgba(var(--accent-rgb), .18); }
+.menu-text { display: grid; gap: 2px; min-width: 0; }
+.menu-text b { font-weight: 600; font-size: 15px; line-height: 20px; white-space: nowrap; }
+.menu-text small { font: 300 12px/16px var(--mono); color: var(--muted); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .menu-drop { transform: none; transition: none; } .menu-top svg { transition: none; } }
 .nav-end { display: flex; align-items: center; gap: 8px; flex: none; }
 .social { display: flex; align-items: center; gap: 4px; }
 .social a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; transition: background-color .2s, opacity .2s; }
@@ -206,12 +228,22 @@ img, svg { display: block; }
 .sheet-mark svg { position: absolute; right: -34%; top: 14%; width: 118%; height: auto; color: #fff; opacity: .035; transform: rotate(-14deg); }
 .menu-open .sheet-mark svg { animation: markIn 1.2s var(--ease) both; }
 @keyframes markIn { from { opacity: 0; transform: rotate(-4deg) scale(.92); } to { opacity: .035; transform: rotate(-14deg); } }
-.sheet-links { margin-top: auto; text-transform: uppercase; font-weight: 600; font-size: 36px; line-height: 44px; }
-.sheet-links a { display: flex; align-items: flex-end; gap: 8px; min-height: 60px; padding: 8px 0; -webkit-tap-highlight-color: transparent; transition: opacity .2s; }
-.sheet-links a:active { opacity: .55; }
+.sheet-links { margin-top: auto; padding-top: 24px; text-transform: uppercase; font-weight: 600; font-size: 36px; line-height: 44px; }
+.sheet-top { display: flex; align-items: flex-end; gap: 8px; width: 100%; min-height: 60px; padding: 8px 0; font: inherit; text-transform: inherit; text-align: left; color: inherit; background: none; border: 0; -webkit-tap-highlight-color: transparent; transition: opacity .2s; }
+.sheet-top:active, .sheet-sub a:active { opacity: .55; }
+.sheet-top svg { flex: none; align-self: center; margin-left: auto; opacity: .55; transition: transform .3s var(--ease); }
+.sheet-top[aria-expanded='true'] svg { transform: rotate(180deg); }
+/* a group opens smoothly to its own height; closed links are out of the tab order */
+.sheet-sub { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows .3s var(--ease), margin .3s var(--ease), opacity .25s, visibility 0s .3s; }
+.sheet-top[aria-expanded='true'] + .sheet-sub { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition-delay: 0s; }
+.sheet-top[aria-expanded='true'] + .sheet-sub { margin-block: 4px 12px; }
+.sheet-sub ul { min-height: 0; overflow: hidden; padding-left: 16px; box-shadow: inset 1px 0 0 rgba(255, 255, 255, .12); }
+.sheet-sub a { display: flex; align-items: center; min-height: 44px; font-size: 17px; line-height: 24px; font-weight: 500; text-transform: none; color: rgba(255, 255, 255, .75); -webkit-tap-highlight-color: transparent; transition: opacity .2s; }
+.sheet-sub a[aria-current] { color: #fff; }
+@media (prefers-reduced-motion: reduce) { .sheet-sub, .sheet-top svg { transition: none; } }
 
 .sheet-links small { font: 400 14px/20px var(--mono); color: var(--btn-1); margin-bottom: 6px; }
-.menu-open .sheet-links a { animation: menu-in .5s both var(--ease); }
+.menu-open .sheet-links > * { animation: menu-in .5s both var(--ease); }
 .sheet-foot { display: flex; flex-direction: column; gap: 12px; margin-top: 32px; }
 .sheet-foot .btn { width: 100%; }
 /* «Выпустить трек» in the menu: the same red as the pay button on the order page */
@@ -421,7 +453,8 @@ img, svg { display: block; }
   .hero { height: auto; max-height: none; }
   .hero h1 { font-size: 76px; }
   :root { --nav-gap: 40px; }
-  .menu a { padding: 8px 10px; }
+  .menu-top { padding: 8px 10px; }
+  .nav-panel { gap: 16px; }
   .big-text { font-size: 96px; }
   .footer-lower { grid-template-columns: 1fr 1fr; }
   .footer-cta, .footer-links { padding: 48px 40px; }
@@ -669,6 +702,15 @@ img, svg { display: block; }
   .is-reverse .reviews-track { animation-duration: 62s; }
 }
 @media (prefers-reduced-motion: reduce) { .reviews-track { animation-duration: 240s; } }
+/* landing pages: three reviews of their own stand still in a row; below 1024px they drift like on the home page */
+@media (min-width: 1024px) {
+  .reviews-rows.is-own { max-width: calc(var(--container) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); -webkit-mask-image: none; mask-image: none; }
+  .is-own .reviews-track { flex: 1; animation: none; }
+  .is-own .reviews-set { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-right: 0; }
+  .is-own .reviews-set[aria-hidden] { display: none; }
+  .is-own .review { width: auto; }
+  .is-own .review p { display: block; -webkit-line-clamp: none; line-clamp: none; max-height: none; }
+}
 @keyframes skel { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 .ava, .chat img { background: #151515 linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .06) 50%, transparent 70%) 0 0 / 200% 100%; animation: skel 1.4s linear infinite; }
 .ava img, .chat img { transition: opacity .45s var(--ease); }
@@ -714,6 +756,11 @@ img, svg { display: block; }
 .namehero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 35%; }
 .namehero-tag { max-width: 680px; margin-top: 48px; font: 500 24px/34px var(--sans); letter-spacing: -.3px; color: #fff; text-wrap: balance; }
 .namehero-story { display: grid; gap: 16px; max-width: 600px; margin-top: 40px; }
+/* dt comes first in the HTML («релизов выпустили: 36 000+»), the number is shown above it */
+.namehero-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 960px; margin-top: 64px; }
+.namehero-facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 8px; padding: 24px 12px; border-radius: var(--radius-lg); background: #111; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); }
+.namehero-facts dd { margin: 0; font: 600 36px/44px var(--sans); letter-spacing: -.8px; color: #fff; white-space: nowrap; }
+.namehero-facts dt { font: 300 13px/18px var(--mono); color: var(--muted); }
 .namehero-story p { font: 300 14px/19px var(--mono); color: rgba(255, 255, 255, .5); text-wrap: pretty; }
 [data-blur-text] .bl { display: inline-block; }
 [data-blur-text].armed .bl { opacity: 0; filter: blur(10px); transform: translateY(-20px); }
@@ -722,6 +769,9 @@ img, svg { display: block; }
   .namehero-stage { font-size: 22vw; margin-top: 16px; }
   .namehero-tag { margin-top: 32px; font-size: 19px; line-height: 27px; }
   .namehero-story { gap: 12px; margin-top: 28px; }
+  .namehero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 40px; }
+  .namehero-facts div { padding: 20px 8px; border-radius: var(--radius-md); gap: 4px; }
+  .namehero-facts dd { font-size: 28px; line-height: 36px; }
 }
 
 /* ---------- Blog ---------- */
@@ -1051,7 +1101,7 @@ img, svg { display: block; }
 @media (max-width: 360px) { :is([data-works="portrait"], [data-works="card"]) .work { width: calc((100% - 10px) / 2); } }
 /* Short one-line labels never wrap (rule for all sites): buttons, codes, captions, names, menu links stay on one line.
    On narrow phones they switch to shorter wording (.t-long / .t-short) and tighter spacing instead of breaking. */
-.btn, .work-name, .post-works figcaption, .lightbox-title b, .lightbox-title span, .gift-code b, .gift-code-label, .sheet-links a, .notch-text, .err-btn { white-space: nowrap; }
+.btn, .work-name, .post-works figcaption, .lightbox-title b, .lightbox-title span, .gift-code b, .gift-code-label, .sheet-top, .sheet-sub a, .notch-text, .err-btn { white-space: nowrap; }
 .t-short, .t-short-xs { display: none; }
 @media (max-width: 379px) {
   .t-long { display: none; }
