@@ -158,7 +158,6 @@ img, svg { display: block; }
 .menu-drop { position: absolute; z-index: 10; top: 100%; left: 50%; width: 320px; padding-top: 30px; translate: -50% 0; visibility: hidden; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .25s var(--ease), visibility 0s .25s; }
 .topbar.is-fixed .menu-drop { padding-top: 22px; }
 .menu-item.is-wide .menu-drop { left: -24px; width: 640px; translate: none; }
-.menu-item.is-wide + .menu-item.is-wide .menu-drop { left: -120px; }
 .menu-item.is-open .menu-drop { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
 .menu-drop ul { display: grid; gap: 4px; padding: 12px; border-radius: var(--radius-lg); background: #0e0e0e; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 30px 70px -20px rgba(0, 0, 0, .9); }
 .menu-item.is-wide .menu-drop ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -81,8 +81,6 @@ if (topbar) {
   const spy = new IntersectionObserver((es) => es.forEach((e) => {
     if (!e.isIntersecting) return;
     links.forEach((l) => l.classList.toggle('active', l.pathname === location.pathname && l.hash === `#${e.target.id}`));
-    // a group lights up together with its link
-    topbar.querySelectorAll('[data-sub]').forEach((g) => g.querySelector('.menu-top')!.classList.toggle('active', !!g.querySelector('a.active')));
   }), { rootMargin: '-45% 0px -50% 0px' });
   links.forEach((l) => { const t = l.hash && l.pathname === location.pathname ? document.querySelector(l.hash) : null; if (t) spy.observe(t); });
 }

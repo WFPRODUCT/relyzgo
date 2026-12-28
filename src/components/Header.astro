@@ -6,26 +6,15 @@ import SocialIcon from './SocialIcon.astro';
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import ChevronDown from '@lucide/astro/icons/chevron-down';
-import Globe from '@lucide/astro/icons/globe';
 import Bot from '@lucide/astro/icons/bot';
 import DiscAlbum from '@lucide/astro/icons/disc-album';
 import Star from '@lucide/astro/icons/star';
 import Music from '@lucide/astro/icons/list-music';
-import Layers from '@lucide/astro/icons/layers';
-import Scale from '@lucide/astro/icons/scale';
-import UserRound from '@lucide/astro/icons/user-round';
-import ImageIcon from '@lucide/astro/icons/image';
-import TrendingUp from '@lucide/astro/icons/trending-up';
-import Info from '@lucide/astro/icons/info';
-import ListChecks from '@lucide/astro/icons/list-checks';
-import MessageCircle from '@lucide/astro/icons/message-circle';
-import CircleHelp from '@lucide/astro/icons/circle-question-mark';
 import { brand, menu, type MenuLink } from '../site';
-const icons: Record<string, typeof Globe> = { globe: Globe, bot: Bot, album: DiscAlbum, star: Star, music: Music, layers: Layers, scale: Scale, user: UserRound, image: ImageIcon, trending: TrendingUp, info: Info, check: ListChecks, chat: MessageCircle, help: CircleHelp };
+const icons: Record<string, typeof Bot> = { bot: Bot, album: DiscAlbum, star: Star, music: Music };
 const path = Astro.url.pathname;
-const isCurrent = (href: string) => !href.includes('#') && (href === '/' ? path === '/' : path.startsWith(href));
-// a group is marked when the open page is one of its links; the home page belongs to no group
-const inGroup = (items: MenuLink[]) => path !== '/' && items.some((i) => isCurrent(i.href));
+const isCurrent = (href: string) => path.startsWith(href); // an article lights up «Блог»
+const inGroup = (items: MenuLink[]) => items.some((i) => isCurrent(i.href));
 ---
   <div class="topbar" data-topbar>
   <div class="container">

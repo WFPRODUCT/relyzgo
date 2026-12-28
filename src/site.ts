@@ -103,33 +103,20 @@ export const blogPage = {
 };
 
 // Header menu (desktop dropdowns and the groups of the mobile sheet). An entry has either href or items.
+// Only the essentials (the user's wish, 2026-12-29): three entries, separate pages only, no links to sections of the home page
+// (those are in the footer «Разделы»). A new page goes inside «Услуги» or the blog, not to the top level.
 // icon: a Lucide name from the map in Header.astro, logo: a file in public/logos. Keep labels short: they never wrap.
 export interface MenuLink { label: string; href: string; text: string; icon?: string; logo?: string }
 export const menu: { label: string; href?: string; items?: MenuLink[] }[] = [
   { label: 'Услуги', items: [
-    { label: 'Все площадки', href: '/', text: 'Одна заявка на 160+ сервисов', icon: 'globe' },
     { label: 'Яндекс Музыка', href: '/distribuciya-yandeks-muzyka/', text: 'Релиз и карточка артиста', logo: 'yandexmusic' },
     { label: 'VK Музыка', href: '/distribuciya-vk-muzyka/', text: 'Официальный трек, а не файл', logo: 'vkmusic' },
     { label: 'ИИ-музыка', href: '/distribuciya-ii-muzyki/', text: 'Треки из Suno и Udio', icon: 'bot' },
     { label: 'Альбом и EP', href: '/vypusk-albuma/', text: 'Все песни одним релизом', icon: 'album' },
     { label: 'Первый трек', href: '/pervyj-trek/', text: 'Поможем начинающим', icon: 'star' },
-  ] },
-  { label: 'Артистам', items: [
     { label: 'Как выложить песню', href: '/kak-vypustit-pesnyu/', text: 'Четыре шага до площадок', icon: 'music' },
-    { label: 'Агрегатор музыки', href: '/agregator-muzyki/', text: 'Как он работает и что даёт', icon: 'layers' },
-    { label: 'Выбор дистрибьютора', href: '/blog/luchshie-distribyutory-muzyki/', text: 'Сравнили восемь сервисов', icon: 'scale' },
-    { label: 'Карточка артиста', href: '/blog/kartochka-artista-yandeks-muzyka/', text: 'Кабинет, фото и описание', icon: 'user' },
-    { label: 'Обложка трека', href: '/blog/razmer-oblozhki-dlya-treka/', text: 'Размер и правила', icon: 'image' },
-    { label: 'Продвижение', href: '/blog/prodvizhenie-treka/', text: 'Плейлисты и соцсети', icon: 'trending' },
   ] },
-  { label: 'Релизы', href: '/#works' },
   { label: 'Калькулятор', href: '/kalkulyator-royalti/' },
-  { label: 'О нас', items: [
-    { label: 'О сервисе', href: '/#about', text: 'Работаем с 2018 года', icon: 'info' },
-    { label: 'Что входит', href: '/#features', text: 'Всё за 1690 ₽ за трек', icon: 'check' },
-    { label: 'Отзывы', href: '/#reviews', text: 'Что говорят артисты', icon: 'chat' },
-    { label: 'Вопросы', href: '/#faq', text: 'Деньги, права, сроки', icon: 'help' },
-  ] },
   { label: 'Блог', href: '/blog/' },
 ];
 
