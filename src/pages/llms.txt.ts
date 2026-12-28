@@ -20,6 +20,7 @@ ${copy.llmsFacts.map((f) => `- ${f}`).join('\n')}
 - [Главная: примеры работ, что входит, отзывы, вопросы](${site.url}/)
 - [Заказ выпуска трека: форма, цена 1690 ₽, что входит, отзывы](${site.url}/order/)
 - [Сколько платят площадки за прослушивание: калькулятор роялти для Яндекс Музыки, VK Музыки, Звука и Spotify](${site.url}/kalkulyator-royalti/)
+${landings.map((l) => `- [${l.h1}](${site.url}/${l.slug}/): ${l.description}`).join('\n')}
 - [${blogPage.h1}](${site.url}/blog/)
 
 ## Статьи

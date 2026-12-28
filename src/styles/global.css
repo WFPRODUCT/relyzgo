@@ -460,7 +460,7 @@ img, svg { display: block; }
   .fan-track { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
   .card .card-icon { color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 55%, #222), color-mix(in srgb, var(--c) 25%, #000)); }
     .work { width: calc((100% - 3 * 24px) / 4); }
-  .preview { grid-template-columns: 1fr; gap: 0; padding: 0 40px; justify-items: center; text-align: center; }
+  .preview { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 40px; justify-items: center; text-align: center; }
   .preview-text { display: flex; flex-direction: column; align-items: center; padding: 64px 0 0; }
     .phone { justify-self: center; max-width: 340px; margin: 48px 0 0; }
 }
@@ -1170,3 +1170,9 @@ img, svg { display: block; }
 :root[data-theme='teal'] { --accent: #14b8c4; --accent-deep: #0a4a52; --accent-rgb: 20, 184, 196; --accent-light: #67e8f9; --accent-dark: #0e7490; --accent-pale: #a5f3fc; --accent-hot: #0891b2; --accent-bright: #22d3ee;
   --btn-1: #2dd4e0; --btn-2: #14b8c4; --btn-3: #0e7490; --btn-rgb: 20, 184, 196; --btn-ring-rgb: 103, 232, 249;
   --h1-grad: linear-gradient(100deg, #fff 0%, #cffafe 30%, #22d3ee 55%, #67e8f9 80%, #fff 100%); --aurora-hue: 200deg; }
+:root[data-theme='gold'] { --accent: #dd9f05; --accent-deep: #5c4003; --accent-rgb: 221, 159, 5; --accent-light: #fde047; --accent-dark: #a16207; --accent-pale: #fef08a; --accent-hot: #ca8a04; --accent-bright: #facc15;
+  --btn-1: #eab308; --btn-2: #ca8a04; --btn-3: #a16207; --btn-rgb: 221, 159, 5; --btn-ring-rgb: 253, 224, 71;
+  --h1-grad: linear-gradient(100deg, #fff 0%, #fef9c3 30%, #facc15 55%, #fde047 80%, #fff 100%); --aurora-hue: 70deg; }
+:root[data-theme='sky'] { --accent: #0ea5e9; --accent-deep: #084a6b; --accent-rgb: 14, 165, 233; --accent-light: #7dd3fc; --accent-dark: #0369a1; --accent-pale: #bae6fd; --accent-hot: #0284c7; --accent-bright: #38bdf8;
+  --btn-1: #38bdf8; --btn-2: #0ea5e9; --btn-3: #0369a1; --btn-rgb: 14, 165, 233; --btn-ring-rgb: 125, 211, 252;
+  --h1-grad: linear-gradient(100deg, #fff 0%, #e0f2fe 30%, #38bdf8 55%, #7dd3fc 80%, #fff 100%); --aurora-hue: -148deg; }

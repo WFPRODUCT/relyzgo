@@ -10,10 +10,12 @@ import Globe from '@lucide/astro/icons/globe';
 import Zap from '@lucide/astro/icons/zap';
 import Bot from '@lucide/astro/icons/bot';
 import Shield from '@lucide/astro/icons/shield-check';
+import Users from '@lucide/astro/icons/users';
+import Disc from '@lucide/astro/icons/disc-3';
 import Headset from '@lucide/astro/icons/headset';
 import { features as base } from '../site';
 const features = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
-const icons = { eye: Eye, circle: Circle, palette: Palette, pen: Pen, chats: Chats, file: File, percent: Percent, globe: Globe, zap: Zap, bot: Bot, shield: Shield, headset: Headset } as const;
+const icons = { eye: Eye, circle: Circle, palette: Palette, pen: Pen, chats: Chats, file: File, percent: Percent, globe: Globe, zap: Zap, bot: Bot, shield: Shield, headset: Headset, users: Users, disc: Disc } as const;
 ---
 <section class="section features" id="features" aria-labelledby="features-title">
   <div class="container head reveal">

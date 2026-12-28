@@ -22,10 +22,11 @@ export const site = {
   lang: 'ru',
   // Yandex Metrika counter (account ilyarachkovskij); goals: order_open, form_start, pay_start, ym-purchase, pay_fail, contact. 0 = no counter
   metrika: 115191351,
-  // home targets «дистрибьютор музыки» (14 960/month), «дистрибуция музыки» (17 269) and «… на яндекс музыку» (4 865);
+  // home targets «дистрибьютор музыки» (14 960/month), «дистрибуция музыки» (17 269);
+  // «… на яндекс музыку» (4 865) belongs to /distribuciya-yandeks-muzyka/, «… в vk музыку» (893) to /distribuciya-vk-muzyka/,
   // «выложить / выпустить трек на все площадки» belongs to /order/, «выложить / выпустить песню» to /kak-vypustit-pesnyu/,
   // AI tracks to /distribuciya-ii-muzyki/ (one query — one page)
-  title: 'Дистрибьютор музыки: дистрибуция на Яндекс Музыку, VK, Spotify',
+  title: 'Дистрибьютор музыки relyzgo: дистрибуция на все площадки',
   description:
     'Музыкальный дистрибьютор relyzgo: выпустим трек в Яндекс Музыке, VK Музыке, Звуке и Spotify через Zvonko Digital. 1690 ₽ за трек, 100% роялти артисту.',
   h1: 'Дистрибуция музыки на все площадки',
