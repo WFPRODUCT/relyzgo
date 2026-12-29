@@ -1098,6 +1098,11 @@ img, svg { display: block; }
 /* «Показать все работы» under the first batch of works (works.initial in site.ts) */
 .gallery .work[hidden] { display: none; }
 .works-more { display: flex; justify-content: center; margin-top: 48px; }
+/* the calculator between the releases and the promo card: a block of its own, so it gets the full section gap above */
+.works-calc { padding-top: var(--section); }
+.works-calc .head { margin-bottom: 64px; }
+.works-calc + .preview { margin-top: 48px; }
+@media (max-width: 767px) { .works-calc .head { margin-bottom: 40px; } .works-calc + .preview { margin-top: 24px; } }
 .works-more-btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px 10px 18px; border: 0; border-radius: 12px; background: #1c1c1c; color: rgba(255, 255, 255, .9); font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; transition: background-color .2s, color .2s; }
 .works-more-btn:hover { background: #262626; color: #fff; }
 .works-more-btn svg { transition: transform .25s var(--ease); }

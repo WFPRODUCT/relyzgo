@@ -12,9 +12,12 @@ import TelegramShowcase from './showcase/Telegram.astro';
 import VkShowcase from './showcase/Vk.astro';
 import GridShowcase from './showcase/Grid.astro';
 import MusicShowcase from './showcase/Music.astro';
-import { brand, works as base, copy as baseCopy } from '../site';
+import RoyaltyCalc from './RoyaltyCalc.astro';
+import { brand, works as base, copy as baseCopy, calcBlock } from '../site';
 // a landing page may retitle the block and the promo card and show its own eight releases (Astro.props.items) with a link to the full list
 const own = Astro.props.items as (typeof base.items)[number][] | undefined;
+// the calculator under the releases: every page has its own heading, text and first platform
+const calc = { ...calcBlock, ...(Astro.props.calc ?? {}) } as typeof calcBlock;
 const works = { ...base, ...(Astro.props.c ?? {}), ...(own ? { items: own } : {}) } as typeof base;
 const copy = { ...baseCopy, promo: { ...baseCopy.promo, ...(Astro.props.promo ?? {}) } } as typeof baseCopy;
 // device mock on the promo card, chosen per site in works.showcase
@@ -85,6 +88,14 @@ const time = (i: number) => {
         <button type="button" class="works-more-btn" data-works-more>Показать все<ArrowUpRight size={16} aria-hidden="true" /></button>
       </div>
     )}
+
+    <section class="works-calc" id="calc" aria-labelledby="works-calc-title">
+      <div class="head reveal">
+        <div><h2 id="works-calc-title">{calc.title.replace(calc.accent, '').trimEnd()} <span class="red-grad">{calc.accent}</span></h2></div>
+        <p>{calc.text}</p>
+      </div>
+      <div class="reveal"><RoyaltyCalc id="works-calc" platform={calc.platform} head={false} /></div>
+    </section>
 
     <div class="preview reveal">
       <div class="preview-bg" aria-hidden="true">

@@ -24,6 +24,7 @@ export interface Landing {
   features: { eyebrow: string; title: string; accent: string; text: string; items: { icon: string; color: string; title: string; text: string }[] };
   steps: { title: string; items: { title: string; text: string }[] };
   works: { title: string; accent: string; text: string; from: number }; // eight releases starting from this one
+  calc: { title: string; accent: string; text: string; platform: 'yandex' | 'vk' | 'zvuk' | 'spotify' }; // the calculator under the releases
   promo: { before: string; strong: string; after: string; text: string };
   reviews: { title: string; accent: string; pick: string[] }; // three reviews by photo name: every page shows its own set
   karaoke: { before: string; strong: string; text: string };
@@ -76,6 +77,12 @@ export const landings: Landing[] = [
         { title: 'Отправка', text: 'Передаём релиз площадке через Zvonko Digital. Загружать что-то в Яндекс самому не нужно.' },
         { title: 'Выход', text: 'Трек появляется в Яндекс Музыке от 1 дня, а в поиске находится ваша карточка артиста.' },
       ],
+    },
+    calc: {
+      title: 'Доход с релиза в\u00a0Яндекс Музыке',
+      accent: 'в\u00a0Яндекс Музыке',
+      text: 'Введите число прослушиваний и увидите вилку за релиз. Рядом можно сравнить VK Музыку, Звук и Spotify.',
+      platform: 'yandex',
     },
     works: {
       title: 'Эти релизы уже есть в Яндекс Музыке',
@@ -153,6 +160,12 @@ export const landings: Landing[] = [
         { title: 'Делитесь', text: 'Трек выходит от 1 дня. Закрепите его в сообществе и добавьте в сторис и клипы.' },
       ],
     },
+    calc: {
+      title: 'Прикиньте доход в\u00a0VK Музыке',
+      accent: 'в\u00a0VK Музыке',
+      text: 'Передвиньте ползунок, и калькулятор посчитает роялти по средней ставке VK. Доля артиста у нас 100%.',
+      platform: 'vk',
+    },
     works: {
       title: 'Релизы, которые слушают ВКонтакте',
       accent: 'слушают ВКонтакте',
@@ -228,6 +241,12 @@ export const landings: Landing[] = [
         { title: 'Проверка', text: 'Проверяем права, звук и метаданные по требованиям площадок и подсказываем, что поправить.' },
         { title: 'Выход', text: 'Отправляем релиз через Zvonko Digital, и трек появляется на площадках от 1 дня.' },
       ],
+    },
+    calc: {
+      title: 'Сколько заработает ИИ-трек',
+      accent: 'ИИ-трек',
+      text: 'Задайте площадку и прослушивания, чтобы прикинуть сумму. Себе мы не оставляем ни процента.',
+      platform: 'yandex',
     },
     works: {
       title: 'Релизы наших артистов уже на площадках',
@@ -309,6 +328,12 @@ export const landings: Landing[] = [
         { title: 'Выход', text: 'Отправляем альбом через Zvonko Digital, и он выходит на всех площадках одним релизом.' },
       ],
     },
+    calc: {
+      title: 'Посчитайте доход с\u00a0альбома',
+      accent: 'с\u00a0альбома',
+      text: 'Сложите прослушивания всех треков и введите общее число. Получите примерную сумму за весь релиз.',
+      platform: 'yandex',
+    },
     works: {
       title: 'Синглы и альбомы наших артистов',
       accent: 'наших артистов',
@@ -382,6 +407,12 @@ export const landings: Landing[] = [
         { title: 'Проверка', text: 'Проверяем звук, обложку и метаданные по требованиям площадок и подсказываем, что поправить.' },
         { title: 'Выход', text: 'Отправляем песню через Zvonko Digital, и она появляется на площадках от 1 дня.' },
       ],
+    },
+    calc: {
+      title: 'Доход песни после релиза',
+      accent: 'после релиза',
+      text: 'Три шага: площадка, прослушивания и ваша доля. Сумма меняется сразу.',
+      platform: 'yandex',
     },
     works: {
       title: 'Песни, которые уже вышли на площадках',
@@ -458,6 +489,12 @@ export const landings: Landing[] = [
         { title: 'Выход', text: 'Трек выходит на площадках от 1 дня, а у вас появляется карточка артиста.' },
       ],
     },
+    calc: {
+      title: 'Сколько принесёт первый трек',
+      accent: 'первый трек',
+      text: 'Начните с небольших чисел, например с 10 тысяч прослушиваний, и сравните площадки между собой.',
+      platform: 'yandex',
+    },
     works: {
       title: 'Здесь может быть ваш первый трек',
       accent: 'ваш первый трек',
@@ -531,6 +568,12 @@ export const landings: Landing[] = [
         { title: 'Проверка', text: 'Проверяем звук, обложку и метаданные по требованиям площадок.' },
         { title: 'Выход и выплаты', text: 'Трек выходит от 1 дня, роялти приходят раз в квартал от 100 $.' },
       ],
+    },
+    calc: {
+      title: 'Сравните доход с разной долей роялти',
+      accent: 'долей роялти',
+      text: 'Переключите долю: увидите, сколько забирает агрегатор с процентом и сколько остаётся вам при 100%.',
+      platform: 'yandex',
     },
     works: {
       title: 'Каталог агрегатора: 36 000+ релизов',

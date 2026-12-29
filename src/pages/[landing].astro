@@ -38,7 +38,7 @@ const ld = [
     {l.blocks.map((b) => (
       b === 'features' ? <Features c={l.features} />
       : b === 'steps' ? <Steps c={l.steps} />
-      : b === 'works' ? <Works c={l.works} promo={l.promo} items={worksOf(l, works.items)} />
+      : b === 'works' ? <Works c={l.works} calc={l.calc} promo={l.promo} items={worksOf(l, works.items)} />
       : b === 'guide' ? <Guide c={guides[l.slug]} />
       : b === 'reviews' ? <Reviews c={l.reviews} pick={l.reviews.pick} />
       : b === 'karaoke' ? <Karaoke c={l.karaoke} />

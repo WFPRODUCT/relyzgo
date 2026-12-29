@@ -148,6 +148,15 @@ export const features = {
 
 // Portfolio: images live in public/works (built by scripts/relyz-works.mjs).
 // Real relyzgo releases (covers from the owner, 2026-12-17).
+// The royalty calculator under the releases (Works.astro): the home page texts, landings bring their own `calc`.
+// The query «сколько платят за прослушивание» belongs to /kalkulyator-royalti/, so it is not used here
+export const calcBlock = {
+  title: 'Посчитайте свой доход',
+  accent: 'доход',
+  text: 'Выберите площадку и число прослушиваний, калькулятор покажет примерную сумму.',
+  platform: 'yandex' as 'yandex' | 'vk' | 'zvuk' | 'spotify', // chosen when the page opens
+};
+
 export const works = {
   eyebrow: 'Релизы',
   title: 'Треки, которые уже слушают',
