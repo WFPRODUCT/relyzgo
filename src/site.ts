@@ -210,6 +210,7 @@ export const about = {
     'Занимаемся дистрибуцией с 2018 года, поэтому требования площадок знаем на практике.',
   ],
   // numbers under the story, home page only
+  factAccent: '36 000+', // the one number shown in the page's accent colour
   facts: [
     ['2018', 'год\u00a0начала работы'],
     ['36 000+', 'релизов выпустили'],
