@@ -105,16 +105,16 @@ export const blogPage = {
 // Header menu (desktop dropdowns and the groups of the mobile sheet). An entry has either href or items.
 // Only the essentials (the user's wish, 2026-12-29): three entries, separate pages only, no links to sections of the home page
 // (those are in the footer «Разделы»). A new page goes inside «Услуги» or the blog, not to the top level.
-// icon: a name from the maps in Header.astro (Lucide icons and one-colour platform marks). Keep labels short: they never wrap.
+// icon: a name from the map in Header.astro (Tabler filled icons). Keep labels short: they never wrap.
 export interface MenuLink { label: string; href: string; text: string; icon: string }
 export const menu: { label: string; href?: string; items?: MenuLink[] }[] = [
   { label: 'Услуги', items: [
-    { label: 'Яндекс Музыка', href: '/distribuciya-yandeks-muzyka/', text: 'Релиз и карточка артиста', icon: 'yandex' },
-    { label: 'VK Музыка', href: '/distribuciya-vk-muzyka/', text: 'Официальный трек, а не файл', icon: 'vk' },
-    { label: 'ИИ-музыка', href: '/distribuciya-ii-muzyki/', text: 'Треки из Suno и Udio', icon: 'bot' },
-    { label: 'Альбом и EP', href: '/vypusk-albuma/', text: 'Все песни одним релизом', icon: 'album' },
-    { label: 'Первый трек', href: '/pervyj-trek/', text: 'Поможем начинающим', icon: 'star' },
-    { label: 'Как выложить песню', href: '/kak-vypustit-pesnyu/', text: 'Четыре шага до площадок', icon: 'music' },
+    { label: 'Яндекс Музыка', href: '/distribuciya-yandeks-muzyka/', text: 'Релиз и карточка артиста', icon: 'headphones' },
+    { label: 'VK Музыка', href: '/distribuciya-vk-muzyka/', text: 'Официальный трек, а не файл', icon: 'brand-vk' },
+    { label: 'ИИ-музыка', href: '/distribuciya-ii-muzyki/', text: 'Треки из Suno и Udio', icon: 'sparkles' },
+    { label: 'Альбом и EP', href: '/vypusk-albuma/', text: 'Все песни одним релизом', icon: 'disc' },
+    { label: 'Первый трек', href: '/pervyj-trek/', text: 'Поможем начинающим', icon: 'microphone' },
+    { label: 'Как выложить песню', href: '/kak-vypustit-pesnyu/', text: 'Четыре шага до площадок', icon: 'circle-arrow-up' },
   ] },
   { label: 'Калькулятор', href: '/kalkulyator-royalti/' },
   { label: 'Блог', href: '/blog/' },
