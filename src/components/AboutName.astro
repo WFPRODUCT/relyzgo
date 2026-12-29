@@ -5,13 +5,6 @@ import { about as base } from '../site';
 const about = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
 // the numbers row belongs to the home page; landings bring their own text (Astro.props.c)
 const facts = Astro.props.c ? [] : base.facts;
-// huge faint icons behind the numbers, in the order of facts: Tabler filled (tabler.io/icons, MIT), viewBox 24×24
-const factMarks = [
-  'M16 2a1 1 0 0 1 .993 .883l.007 .117v1h1a3 3 0 0 1 2.995 2.824l.005 .176v12a3 3 0 0 1 -2.824 2.995l-.176 .005h-12a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-12a3 3 0 0 1 2.824 -2.995l.176 -.005h1v-1a1 1 0 0 1 1.993 -.117l.007 .117v1h6v-1a1 1 0 0 1 1 -1m3 8h-14v8.625c0 .705 .386 1.286 .883 1.366l.117 .009h12c.513 0 .936 -.53 .993 -1.215l.007 -.16zm-9 4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z', // calendar-event
-  'M17 3.34a10 10 0 1 1 -15 8.66l.005 -.324a10 10 0 0 1 14.995 -8.336m0 7.66a1 1 0 0 0 -1 1a4 4 0 0 1 -4 4a1 1 0 0 0 0 2a6 6 0 0 0 6 -6a1 1 0 0 0 -1 -1m-5 -1a2 2 0 0 0 -1.995 1.85l-.005 .15a2 2 0 1 0 2 -2m0 -4a6 6 0 0 0 -6 6a1 1 0 0 0 2 0a4 4 0 0 1 4 -4a1 1 0 0 0 0 -2', // disc
-  'M21 18a3 3 0 0 1 -2.824 2.995l-.176 .005h-1a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-3a3 3 0 0 1 2.824 -2.995l.176 -.005h1c.351 0 .688 .06 1 .171v-.171a7 7 0 0 0 -13.996 -.24l-.004 .24v.17c.25 -.088 .516 -.144 .791 -.163l.209 -.007h1a3 3 0 0 1 2.995 2.824l.005 .176v3a3 3 0 0 1 -2.824 2.995l-.176 .005h-1a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-6a9 9 0 0 1 17.996 -.265l.004 .265v6z', // headphones
-  'M12 2c5.523 0 10 4.477 10 10a10 10 0 0 1 -20 0l.004 -.28c.148 -5.393 4.566 -9.72 9.996 -9.72m3 12.12a1 1 0 0 0 -1 1v.015a1 1 0 0 0 2 0v-.015a1 1 0 0 0 -1 -1m.707 -5.752a1 1 0 0 0 -1.414 0l-6 6a1 1 0 0 0 1.414 1.414l6 -6a1 1 0 0 0 0 -1.414m-6.707 -.263a1 1 0 0 0 -1 1v.015a1 1 0 1 0 2 0v-.015a1 1 0 0 0 -1 -1', // circle-percentage
-];
 const [first, last] = about.name.split(' ');
 const maxLen = Math.max(first.length, last.length);
 // each letter gets its own blur (--b), rising towards the outer edges of the name: no backdrop layers,
@@ -36,6 +29,6 @@ const tagline = about.tagline.split(' ');
     </div>
     <p class="namehero-tag" data-blur-text>{tagline.map((w, i) => <span class="bl" style={`--d:${0.9 + i * 0.1}s`}>{w}&nbsp;</span>)}</p>
     <div class="namehero-story reveal">{about.story.map((t) => <p>{t}</p>)}</div>
-    {facts.length > 0 && <dl class="namehero-facts reveal">{facts.map(([n, t], i) => <div><dt>{t}<span class="fact-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d={factMarks[i % factMarks.length]} /></svg></span></dt><dd data-roll>{n}</dd></div>)}</dl>}
+    {facts.length > 0 && <dl class="namehero-facts reveal">{facts.map(([n, t]) => { const [, num, sign] = n.match(/^(.*?)([+%]?)$/)!; return <div><dt>{t}</dt><dd><span data-roll>{num}</span>{sign && <i>{sign}</i>}</dd></div>; })}</dl>}
   </div>
 </section>

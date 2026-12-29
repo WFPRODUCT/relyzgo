@@ -407,7 +407,7 @@ if (!reduce) {
 
 // Chat-list mock: a new chat rises to the top every few seconds, like a live Telegram feed
 const feed = document.querySelector<HTMLElement>('[data-feed]');
-if (feed && !reduce) {
+if (feed?.querySelector('time') && !reduce) { // the music list has data-feed too, but no chat times: it runs its own script
   // runs by itself in a loop; no pause on hover or tap (a tap on phones used to freeze it)
   let visible = false;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(feed);
