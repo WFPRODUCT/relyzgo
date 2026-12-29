@@ -103,7 +103,7 @@ export const blogPage = {
 };
 
 // Header menu (desktop dropdowns and the groups of the mobile sheet). An entry has either href or items.
-// Only the essentials (the user's wish, 2026-12-29): three entries, separate pages only, no links to sections of the home page
+// Only the essentials (the user's wish, 2026-12-29): four entries (three looked too few), separate pages only, no links to sections of the home page
 // (those are in the footer «Разделы»). A new page goes inside «Услуги» or the blog, not to the top level.
 // icon: a name from the map in Header.astro (Tabler filled icons). Keep labels short: they never wrap.
 export interface MenuLink { label: string; href: string; text: string; icon: string }
@@ -112,10 +112,11 @@ export const menu: { label: string; href?: string; items?: MenuLink[] }[] = [
     { label: 'Яндекс Музыка', href: '/distribuciya-yandeks-muzyka/', text: 'Релиз и карточка артиста', icon: 'headphones' },
     { label: 'VK Музыка', href: '/distribuciya-vk-muzyka/', text: 'Официальный трек, а не файл', icon: 'brand-vk' },
     { label: 'ИИ-музыка', href: '/distribuciya-ii-muzyki/', text: 'Треки из Suno и Udio', icon: 'message-chatbot' },
+    { label: 'Сингл', href: '/order/', text: 'Один трек на все площадки', icon: 'player-play' },
     { label: 'Альбом и EP', href: '/vypusk-albuma/', text: 'Все песни одним релизом', icon: 'disc' },
     { label: 'Первый трек', href: '/pervyj-trek/', text: 'Поможем начинающим', icon: 'microphone' },
-    { label: 'Как выложить песню', href: '/kak-vypustit-pesnyu/', text: 'Четыре шага до площадок', icon: 'circle-arrow-up' },
   ] },
+  { label: 'Как выложить', href: '/kak-vypustit-pesnyu/' },
   { label: 'Калькулятор', href: '/kalkulyator-royalti/' },
   { label: 'Блог', href: '/blog/' },
 ];
@@ -210,7 +211,7 @@ export const about = {
   ],
   // numbers under the story, home page only
   facts: [
-    ['2018', 'год начала работы'],
+    ['2018', 'год\u00a0начала работы'],
     ['36 000+', 'релизов выпустили'],
     ['160+', 'площадок'],
     ['100%', 'роялти артисту'],

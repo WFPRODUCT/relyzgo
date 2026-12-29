@@ -164,7 +164,7 @@ img, svg { display: block; }
 .menu-drop a { display: grid; gap: 8px; height: 100%; padding: 16px 32px 16px 18px; border-radius: 18px; white-space: nowrap; transition: background-color .2s; }
 .menu-drop a:hover, .menu-drop a:focus-visible, .menu-drop a[aria-current] { background: rgba(255, 255, 255, .06); }
 .menu-drop b { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; line-height: 20px; color: #fff; }
-.menu-icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: #fff; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.menu-icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: #fff; background: rgba(255, 255, 255, .1); }
 .menu-drop small { font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); }
 @media (prefers-reduced-motion: reduce) { .menu-drop { transform: none; transition: none; } .menu-top svg { transition: none; } }
 .nav-end { display: flex; align-items: center; gap: 8px; flex: none; }
@@ -752,14 +752,18 @@ img, svg { display: block; }
 .namehero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 35%; }
 .namehero-tag { max-width: 680px; margin-top: 48px; font: 500 24px/34px var(--sans); letter-spacing: -.3px; color: #fff; text-wrap: balance; }
 .namehero-story { display: grid; gap: 16px; max-width: 600px; margin-top: 40px; }
-/* Numbers in a plain row: no tiles (the user's wish, there are enough cards around), thin melting lines between them.
-   dt comes first in the HTML («релизов выпустили: 36 000+»), the number is shown above it */
-.namehero-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; max-width: 1040px; margin-top: 72px; }
-.namehero-facts div { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 12px; padding: 8px 4px; }
-.namehero-facts div + div::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: linear-gradient(transparent, rgba(255, 255, 255, .18), transparent); }
-.namehero-facts dd { margin: 0; font: 600 clamp(38px, 5.2vw, 56px)/1.15 var(--sans); letter-spacing: -.03em; color: #fff; white-space: nowrap; }
-.namehero-facts dd i { font-style: normal; color: var(--accent); }
-.namehero-facts dt { font: 300 13px/18px var(--mono); color: var(--muted); }
+/* Numbers as one quiet strip between two melting lines: no tiles, no big stacked figures, no list (all rejected by the user).
+   Number and caption stand side by side; on phones the same strip runs in a loop like the hero ticker.
+   dt comes first in the HTML («релизов выпустили: 36 000+»), the number is shown before it */
+.namehero-facts { --line: linear-gradient(90deg, transparent, rgba(255, 255, 255, .14) 20%, rgba(255, 255, 255, .14) 80%, transparent); width: 100%; max-width: 880px; margin-top: 56px; padding: 24px 16px; background: var(--line) top / 100% 1px no-repeat, var(--line) bottom / 100% 1px no-repeat; }
+.namehero-facts dl { display: flex; justify-content: space-between; gap: 24px; margin: 0; }
+.namehero-facts dl + dl { display: none; }
+.namehero-facts dl div { display: flex; flex: none; flex-direction: row-reverse; align-items: center; gap: 12px; }
+.namehero-facts dd { margin: 0; font: 600 32px/40px var(--sans); letter-spacing: -.02em; color: #fff; white-space: nowrap; }
+.namehero-facts dd i { font-style: normal; color: rgba(255, 255, 255, .45); }
+.namehero-facts dt { width: min-content; font: 300 12px/16px var(--mono); color: var(--muted); text-align: left; }
+@media (max-width: 1023px) { .namehero-facts { padding-inline: 0; } .namehero-facts dl { gap: 12px; } .namehero-facts dl div { gap: 8px; } .namehero-facts dd { font-size: 26px; line-height: 32px; } }
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) { .namehero-facts { overflow-x: auto; } .namehero-facts .facts-track { animation: none; } .namehero-facts dl + dl { display: none !important; } }
 /* rolling digits (main.ts): a hidden final digit keeps the width, the strip of digits runs over it */
 .roll { position: relative; display: inline-block; margin-inline: -.15em; padding-inline: .15em; overflow: clip; -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
 .roll > i { visibility: hidden; font-style: normal; }
@@ -772,10 +776,11 @@ img, svg { display: block; }
   .namehero-stage { font-size: 22vw; margin-top: 16px; }
   .namehero-tag { margin-top: 32px; font-size: 19px; line-height: 27px; }
   .namehero-story { gap: 12px; margin-top: 28px; }
-  .namehero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; margin-top: 48px; }
-  .namehero-facts div { padding: 4px; gap: 6px; }
-  .namehero-facts div:nth-child(odd)::before { content: none; }
-  .namehero-facts dd { font-size: clamp(24px, 9.4vw, 40px); }
+  .namehero-facts { width: calc(100% + var(--gutter) * 2); max-width: none; margin-top: 32px; padding: 16px 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .facts-track { display: flex; width: max-content; animation: ticker 26s linear infinite; }
+  .namehero-facts dl, .namehero-facts dl + dl { display: flex; flex: none; justify-content: space-around; gap: 40px; min-width: 100vw; padding-right: 40px; }
+  .namehero-facts dl div { gap: 10px; }
+  .namehero-facts dd { font-size: 26px; line-height: 32px; }
 }
 
 /* ---------- Blog ---------- */
@@ -902,6 +907,7 @@ img, svg { display: block; }
 /* the price never gets cut: fewer covers on narrow phones, none below 360px */
 @media (max-width: 399px) { .cta-bar .ava-stack img:nth-child(n+3) { display: none; } }
 @media (max-width: 359px) { .cta-bar .ava-stack { display: none; } }
+@media (max-width: 299px) { .sheet .sheet-links { font-size: 24px; line-height: 32px; } }
 @media (prefers-reduced-motion: reduce) { .cta-bar { transition: none; } }
 .related { padding-top: 120px; }
 .related-title { margin-bottom: 40px; text-align: center; font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -.5px; }

@@ -29,6 +29,7 @@ const tagline = about.tagline.split(' ');
     </div>
     <p class="namehero-tag" data-blur-text>{tagline.map((w, i) => <span class="bl" style={`--d:${0.9 + i * 0.1}s`}>{w}&nbsp;</span>)}</p>
     <div class="namehero-story reveal">{about.story.map((t) => <p>{t}</p>)}</div>
-    {facts.length > 0 && <dl class="namehero-facts reveal">{facts.map(([n, t]) => { const [, num, sign] = n.match(/^(.*?)([+%]?)$/)!; return <div><dt>{t}</dt><dd><span data-roll>{num}</span>{sign && <i>{sign}</i>}</dd></div>; })}</dl>}
+    {/* one strip of numbers; on phones it runs like the hero ticker, the second copy closes the loop */}
+    {facts.length > 0 && <div class="namehero-facts reveal"><div class="facts-track">{[0, 1].map((copy) => <dl aria-hidden={copy ? 'true' : undefined}>{facts.map(([n, t]) => { const [, num, sign] = n.match(/^(.*?)([+%]?)$/)!; return <div><dt>{t}</dt><dd><span data-roll>{num}</span>{sign && <i>{sign}</i>}</dd></div>; })}</dl>)}</div></div>}
   </div>
 </section>
