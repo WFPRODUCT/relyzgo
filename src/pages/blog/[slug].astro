@@ -28,7 +28,7 @@ const ld = [
 ];
 ---
 <Base title={post.title} description={post.description} path={`/blog/${post.slug}/`} ld={ld} ogType="article">
-  <PageHero crumbs={[['Главная', '/'], ['Блог', '/blog/'], [post.h1]]} left h1={post.h1} lead={post.lead} meta={{ date: post.date.split('-').reverse().join('.'), iso: post.date, minutes: post.minutes, author: about.fullName }} />
+  <PageHero crumbs={[['Главная', '/'], ['Блог', '/blog/'], [post.h1]]} h1={post.h1} lead={post.lead} meta={{ date: post.date.split('-').reverse().join('.'), iso: post.date, minutes: post.minutes, author: about.fullName }} />
   <main>
     <div class="container post-layout">
       <div class="post-main">

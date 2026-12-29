@@ -6,13 +6,13 @@ import Clock from '@lucide/astro/icons/clock';
 import User from '@lucide/astro/icons/user';
 // breakAfter: on tablets and phones the H1 breaks into two lines after this opening phrase (desktop keeps one line)
 // platforms: optional strip of pills (logo + name) running left to right under the lead
-interface Props { crumbs: [string, string?][]; h1: string; lead?: string; meta?: { date: string; iso: string; minutes: number; author: string }; left?: boolean; compact?: boolean; breakAfter?: string; platforms?: { name: string; logo: string }[] }
-const { crumbs, h1, lead, meta, left = false, compact = false, breakAfter, platforms } = Astro.props;
+interface Props { crumbs: [string, string?][]; h1: string; lead?: string; meta?: { date: string; iso: string; minutes: number; author: string }; compact?: boolean; breakAfter?: string; platforms?: { name: string; logo: string }[] }
+const { crumbs, h1, lead, meta, compact = false, breakAfter, platforms } = Astro.props;
 const split = breakAfter && h1.startsWith(`${breakAfter} `) ? [breakAfter, h1.slice(breakAfter.length + 1)] : null;
 ---
 <header class="hero-wrap">
   <Header />
-  <div class={`hero page-hero${left ? ' is-left' : ''}${compact ? ' is-compact' : ''}`} data-page-hero>
+  <div class={`hero page-hero${compact ? ' is-compact' : ''}`} data-page-hero>
     <canvas class="aurora" data-aurora="hero" aria-hidden="true"></canvas>
     <div class="grain" aria-hidden="true"></div>
     <div class="nav-space" aria-hidden="true"></div>

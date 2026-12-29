@@ -17,7 +17,7 @@ const ld = [
 const others = Object.values(legalPages).filter((p) => p.path !== path);
 ---
 <Base title={title} description={description} path={path} noindex={noindex} ld={ld}>
-  <PageHero crumbs={[['Главная', '/'], [h1]]} left h1={h1} lead={lead} />
+  <PageHero crumbs={[['Главная', '/'], [h1]]} h1={h1} lead={lead} />
   <main>
     <div class="container legal">
       <article class="prose">
