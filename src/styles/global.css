@@ -1100,7 +1100,7 @@ img, svg { display: block; }
 .gallery .work[hidden] { display: none; }
 .works-more { display: flex; justify-content: center; margin-top: 48px; }
 /* the calculator between the releases and the promo card: a block of its own, so it gets the full section gap above */
-.works-calc { padding-top: var(--section); }
+.works-releases { padding-top: var(--section); }
 .works-calc .head { margin-bottom: 64px; }
 .works-calc + .preview { margin-top: 48px; }
 @media (max-width: 767px) { .works-calc .head { margin-bottom: 40px; } .works-calc + .preview { margin-top: 24px; } }

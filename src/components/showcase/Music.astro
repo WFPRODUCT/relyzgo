@@ -1,7 +1,7 @@
 ---
 // Showcase for a music site: a phone with a music app — a playlist of the releases scrolling up in an endless loop
 // (cover, title, artist, length). The list holds the tracks twice, so the loop has no seam.
-// Covers are lazy in the HTML; main.ts switches every picture in #works (this phone included) to eager ahead of the scroll.
+// Covers are lazy in the HTML; main.ts switches every picture in [data-works-block] (this phone included) to eager ahead of the scroll.
 import Logo from '../Logo.astro';
 import { brand, works } from '../../site';
 // items: a landing page's own releases

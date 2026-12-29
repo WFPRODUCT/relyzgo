@@ -16,7 +16,7 @@ import RoyaltyCalc from './RoyaltyCalc.astro';
 import { brand, works as base, copy as baseCopy, calcBlock } from '../site';
 // a landing page may retitle the block and the promo card and show its own eight releases (Astro.props.items) with a link to the full list
 const own = Astro.props.items as (typeof base.items)[number][] | undefined;
-// the calculator under the releases: every page has its own heading, text and first platform
+// order: the calculator, the promo card with the phone, then the releases. The calculator: every page has its own heading, text and first platform
 const calc = { ...calcBlock, ...(Astro.props.calc ?? {}) } as typeof calcBlock;
 const works = { ...base, ...(Astro.props.c ?? {}), ...(own ? { items: own } : {}) } as typeof base;
 const copy = { ...baseCopy, promo: { ...baseCopy.promo, ...(Astro.props.promo ?? {}) } } as typeof baseCopy;
@@ -48,47 +48,8 @@ const time = (i: number) => {
   return { pct, now: mmss(now), total: mmss(total) };
 };
 ---
-<section class="section works" id="works" aria-labelledby="works-title">
-  <div class="container head reveal">
-    <div>
-      <Eyebrow text={works.eyebrow} />
-      <h2 id="works-title">{titleHead.trimEnd()}<br /> <span class="tg-grad">{works.accent}</span>{titleTail}</h2>
-    </div>
-    <p>{works.text}</p>
-  </div>
+<div class="section works" data-works-block>
   <div class="container">
-    <ul class="gallery" data-gallery>
-      {works.items.map((w, i) => (
-        <li class={`work reveal${i >= initialMobile && i < initial ? ' mob-more' : ''}`} style={`transition-delay:${(i % 6) * 0.05}s`} hidden={i >= initial}>
-          <button type="button" class="ava" data-tilt data-src={`/works/${w.file}-lg.webp`} data-name={w.name} data-artist={'artist' in w && w.artist ? w.artist : undefined} aria-label={`Открыть релиз ${w.name}${'artist' in w && w.artist ? `, ${w.artist}` : ''}`}>
-            <img src={`/works/${w.file}.webp`} srcset={wide ? `/works/${w.file}-md.webp 480w, /works/${w.file}.webp 800w` : `/works/${w.file}-md.webp 240w, /works/${w.file}.webp 400w`} sizes={works.shape === 'circle' ? '(max-width: 767px) 31vw, (max-width: 1024px) 23vw, 200px' : wide ? '(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 380px' : '(max-width: 1023px) 46vw, 290px'} width={wide ? 800 : 400} height={wide ? 450 : works.shape === 'portrait' ? 500 : works.shape === 'card' ? 533 : 400} alt={altFor(w.name, i)} loading="lazy" decoding="async" />
-          </button>
-          {'artist' in w ? (
-            <>
-              {/* a quiet music player: the cover blurred far behind, title and artist, a thin progress line with times, prev / play / next */}
-              <img class="player-bg" src={`/works/${w.file}-sm.webp`} width="96" height="96" alt="" loading="lazy" decoding="async" aria-hidden="true" />
-              <div class="player" aria-hidden="true">
-                <b class="player-title">{w.name}</b>
-                <span class="player-artist">{w.artist || 'Сингл'}</span>
-                <span class="player-bar"><i style={`width:${time(i).pct}%`}></i></span>
-                <span class="player-time"><span>{time(i).now}</span><span>{time(i).total}</span></span>
-                <span class="player-ctrl"><SkipBack size={18} fill="currentColor" stroke-width={1.5} /><span class="player-play"><Play size={18} fill="currentColor" stroke-width={0} /></span><SkipForward size={18} fill="currentColor" stroke-width={1.5} /></span>
-              </div>
-            </>
-          ) : <span class="work-name">{w.name}</span>}
-        </li>
-      ))}
-    </ul>
-    {own ? (
-      <div class="works-more">
-        <a class="works-more-btn" href="/#works">Все релизы<ArrowUpRight size={16} aria-hidden="true" /></a>
-      </div>
-    ) : more > 0 && (
-      <div class="works-more">
-        <button type="button" class="works-more-btn" data-works-more>Показать все<ArrowUpRight size={16} aria-hidden="true" /></button>
-      </div>
-    )}
-
     <section class="works-calc" id="calc" aria-labelledby="works-calc-title">
       <div class="head reveal">
         <div><h2 id="works-calc-title">{calc.title.replace(calc.accent, '').trimEnd()} <span class="red-grad">{calc.accent}</span></h2></div>
@@ -116,6 +77,49 @@ const time = (i: number) => {
     </div>
   </div>
 
+  <section class="works-releases" id="works" aria-labelledby="works-title">
+    <div class="container head reveal">
+      <div>
+        <Eyebrow text={works.eyebrow} />
+        <h2 id="works-title">{titleHead.trimEnd()}<br /> <span class="tg-grad">{works.accent}</span>{titleTail}</h2>
+      </div>
+      <p>{works.text}</p>
+    </div>
+    <div class="container">
+      <ul class="gallery" data-gallery>
+        {works.items.map((w, i) => (
+          <li class={`work reveal${i >= initialMobile && i < initial ? ' mob-more' : ''}`} style={`transition-delay:${(i % 6) * 0.05}s`} hidden={i >= initial}>
+            <button type="button" class="ava" data-tilt data-src={`/works/${w.file}-lg.webp`} data-name={w.name} data-artist={'artist' in w && w.artist ? w.artist : undefined} aria-label={`Открыть релиз ${w.name}${'artist' in w && w.artist ? `, ${w.artist}` : ''}`}>
+              <img src={`/works/${w.file}.webp`} srcset={wide ? `/works/${w.file}-md.webp 480w, /works/${w.file}.webp 800w` : `/works/${w.file}-md.webp 240w, /works/${w.file}.webp 400w`} sizes={works.shape === 'circle' ? '(max-width: 767px) 31vw, (max-width: 1024px) 23vw, 200px' : wide ? '(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 380px' : '(max-width: 1023px) 46vw, 290px'} width={wide ? 800 : 400} height={wide ? 450 : works.shape === 'portrait' ? 500 : works.shape === 'card' ? 533 : 400} alt={altFor(w.name, i)} loading="lazy" decoding="async" />
+            </button>
+            {'artist' in w ? (
+              <>
+                {/* a quiet music player: the cover blurred far behind, title and artist, a thin progress line with times, prev / play / next */}
+                <img class="player-bg" src={`/works/${w.file}-sm.webp`} width="96" height="96" alt="" loading="lazy" decoding="async" aria-hidden="true" />
+                <div class="player" aria-hidden="true">
+                  <b class="player-title">{w.name}</b>
+                  <span class="player-artist">{w.artist || 'Сингл'}</span>
+                  <span class="player-bar"><i style={`width:${time(i).pct}%`}></i></span>
+                  <span class="player-time"><span>{time(i).now}</span><span>{time(i).total}</span></span>
+                  <span class="player-ctrl"><SkipBack size={18} fill="currentColor" stroke-width={1.5} /><span class="player-play"><Play size={18} fill="currentColor" stroke-width={0} /></span><SkipForward size={18} fill="currentColor" stroke-width={1.5} /></span>
+                </div>
+              </>
+            ) : <span class="work-name">{w.name}</span>}
+          </li>
+        ))}
+      </ul>
+      {own ? (
+        <div class="works-more">
+          <a class="works-more-btn" href="/#works">Все релизы<ArrowUpRight size={16} aria-hidden="true" /></a>
+        </div>
+      ) : more > 0 && (
+        <div class="works-more">
+          <button type="button" class="works-more-btn" data-works-more>Показать все<ArrowUpRight size={16} aria-hidden="true" /></button>
+        </div>
+      )}
+    </div>
+  </section>
+
   <dialog class="lightbox" aria-label="Просмотр релиза" data-lightbox data-alt={copy.workAlts[3]}>
     <div class="lightbox-card" tabindex="-1" autofocus>
       <div class="lightbox-media"><img width="1200" height="1200" alt="" /><p class="lightbox-error" data-text="Не удалось загрузить обложку. Проверьте интернет и листайте дальше."></p>{works.released && (
@@ -132,4 +136,4 @@ const time = (i: number) => {
       <a class="btn btn-light lightbox-cta" href="/order/#form" data-glow><span class="t-long">{copy.ctaSimilar}</span><span class="t-short">{copy.ctaSame}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
     </div>
   </dialog>
-</section>
+</div>

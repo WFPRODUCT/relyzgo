@@ -2,7 +2,7 @@
 // Showcase for any portfolio: a phone with a Pinterest-style feed of works that scrolls up in an endless loop.
 // Two columns with tiles of different heights; each column holds its works twice, so the loop has no seam.
 // Images are lazy in the HTML, so they never compete with the first screen; main.ts switches every
-// picture in #works (this phone included) to eager ~1.5 screens ahead, so clipped tiles still load.
+// picture in [data-works-block] (this phone included) to eager ~1.5 screens ahead, so clipped tiles still load.
 import Logo from '../Logo.astro';
 import { brand, works } from '../../site';
 const pool = works.items.filter((w) => !('hideInHero' in w && w.hideInHero)).slice(0, 20);

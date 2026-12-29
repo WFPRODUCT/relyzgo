@@ -54,7 +54,7 @@ export const landings: Landing[] = [
       { icon: 'mic', text: 'Текст песни в плеере' },
       { icon: 'bot', text: 'Принимаем ИИ-треки' },
     ],
-    blocks: ['features', 'works', 'guide', 'steps', 'faq', 'reviews', 'about', 'karaoke', 'related'],
+    blocks: ['works', 'features', 'guide', 'steps', 'faq', 'reviews', 'about', 'karaoke', 'related'],
     features: {
       eyebrow: 'Что вы получаете',
       title: 'Ваш трек в Яндекс Музыке официально',
@@ -136,7 +136,7 @@ export const landings: Landing[] = [
       { icon: 'mic', text: 'Текст песни в плеере' },
       { icon: 'shield', text: 'Через Zvonko Digital' },
     ],
-    blocks: ['steps', 'features', 'guide', 'reviews', 'works', 'about', 'faq', 'karaoke', 'related'],
+    blocks: ['works', 'steps', 'features', 'guide', 'reviews', 'about', 'faq', 'karaoke', 'related'],
     features: {
       eyebrow: 'Чем лучше загрузки файла',
       title: 'Официальный релиз вместо файла в аудиозаписях',
@@ -218,7 +218,7 @@ export const landings: Landing[] = [
       { icon: 'zap', text: 'Выход от 1 дня' },
       { icon: 'disc', text: 'Выпустили 36 000+ релизов' },
     ],
-    blocks: ['features', 'steps', 'guide', 'works', 'reviews', 'faq', 'karaoke', 'about', 'related'],
+    blocks: ['works', 'features', 'steps', 'guide', 'reviews', 'faq', 'karaoke', 'about', 'related'],
     features: {
       eyebrow: 'Что входит',
       title: 'ИИ-трек на площадках под вашим именем',
@@ -304,7 +304,7 @@ export const landings: Landing[] = [
       { icon: 'disc', text: '36 000+ релизов с 2018 года' },
       { icon: 'mic', text: 'Караоке-версия текстов' },
     ],
-    blocks: ['steps', 'features', 'guide', 'reviews', 'works', 'faq', 'about', 'karaoke', 'related'],
+    blocks: ['works', 'steps', 'features', 'guide', 'reviews', 'faq', 'about', 'karaoke', 'related'],
     features: {
       eyebrow: 'Что входит',
       title: 'Весь альбом выходит одним релизом',
@@ -384,7 +384,7 @@ export const landings: Landing[] = [
       { icon: 'disc', text: 'Уже выпустили 36 000+ релизов' },
       { icon: 'mic', text: 'Текст песни в караоке' },
     ],
-    blocks: ['steps', 'guide', 'works', 'features', 'faq', 'reviews', 'karaoke', 'about', 'related'],
+    blocks: ['works', 'steps', 'guide', 'features', 'faq', 'reviews', 'karaoke', 'about', 'related'],
     features: {
       eyebrow: 'Что входит',
       title: 'Выпускаем песню официально и без подписок',
@@ -465,7 +465,7 @@ export const landings: Landing[] = [
       { icon: 'zap', text: 'Выход от 1 дня' },
       { icon: 'disc', text: 'Все площадки сразу' },
     ],
-    blocks: ['features', 'guide', 'reviews', 'steps', 'faq', 'works', 'about', 'karaoke', 'related'],
+    blocks: ['works', 'features', 'guide', 'reviews', 'steps', 'faq', 'about', 'karaoke', 'related'],
     features: {
       eyebrow: 'Что входит',
       title: 'Первый релиз без лишних ошибок',

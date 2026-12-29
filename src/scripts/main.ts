@@ -178,7 +178,7 @@ if (toc) {
 }
 
 // Portfolio and phone-mock pictures start loading ~1.5 screens before the section, so fast scrolling never meets empty circles
-const worksSec = document.getElementById('works');
+const worksSec = document.querySelector('[data-works-block]');
 if (worksSec) new IntersectionObserver(([e], ob) => {
   if (!e.isIntersecting) return;
   worksSec.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; });
