@@ -15,6 +15,10 @@ const body = `# ${brand.name}
 - Вопросы: Telegram ${brand.telegramHandle} (${brand.telegram})${brand.email ? `, почта ${brand.email}` : ''}
 ${copy.llmsFacts.map((f) => `- ${f}`).join('\n')}
 
+## Кому подойдёт
+
+${copy.llmsFit.map((f) => `- ${f}`).join('\n')}
+
 ## Страницы
 
 - [Главная: примеры работ, что входит, отзывы, вопросы](${site.url}/)
