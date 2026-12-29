@@ -1,0 +1,32 @@
+---
+import LegalPage from '../components/LegalPage.astro';
+import { legalPages, seller } from '../legal';
+import { brand, order } from '../site';
+---
+<LegalPage {...legalPages.rekvizity} type="ContactPage">
+  <h2>Исполнитель</h2>
+  <dl class="legal-facts">
+    <div><dt>ФИО</dt><dd>{seller.name}</dd></div>
+    <div><dt>Статус</dt><dd>{seller.status}</dd></div>
+    <div><dt>ИНН</dt><dd>{seller.inn}</dd></div>
+    <div><dt>Сервис</dt><dd>{brand.name}, дистрибуция музыки</dd></div>
+  </dl>
+  <p>Статус самозанятого можно проверить по ИНН на сайте налоговой: <a href="https://npd.nalog.ru/check-status/" target="_blank" rel="noopener">npd.nalog.ru</a>.</p>
+
+  <h2>Как связаться</h2>
+  <dl class="legal-facts">
+    <div><dt>Почта</dt><dd><a href={`mailto:${seller.email}`}>{seller.email}</a></dd></div>
+    <div><dt>Telegram</dt><dd><a href={brand.telegram} target="_blank" rel="noopener">{brand.telegramHandle}</a></dd></div>
+  </dl>
+  <p>Если вопрос о заказе, укажите его номер: он есть на странице «Заказ оплачен».</p>
+
+  <h2>Оплата и чек</h2>
+  <ul>
+    <li>Выпуск одного трека стоит {order.price}. Подписок, ежегодных сборов и процента с роялти нет.</li>
+    <li>Оплатить можно через СБП, картой или через Apple Pay. Платёж проходит на странице сервиса lava.top, данные карты к нам не попадают.</li>
+    <li>Чек приходит на почту, указанную в заказе.</li>
+  </ul>
+
+  <h2>Возврат денег</h2>
+  <p>Пока релиз не отправлен на площадки, вернём всю сумму. Напишите на почту или в Telegram и укажите номер заказа. Подробные условия — в <a href="/oferta/#vozvrat">оферте</a>.</p>
+</LegalPage>

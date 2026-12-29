@@ -4,6 +4,7 @@ import SocialIcon from './SocialIcon.astro';
 import Mail from '@lucide/astro/icons/mail';
 import { brand, footer as base, nav, copy } from '../site';
 import { landings } from '../landings';
+import { legalPages } from '../legal';
 const footer = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
 const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
 ---
@@ -44,6 +45,7 @@ const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
             </ul>
           </div>
         </div>
+        <ul class="legal-links">{Object.values(legalPages).map((p) => <li><a href={p.path}>{p.label}</a></li>)}</ul>
         <div class="credits">
           <p>© {year} {brand.name}</p>
           <p>{copy.tagline}</p>

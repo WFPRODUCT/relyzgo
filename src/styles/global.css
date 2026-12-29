@@ -441,6 +441,10 @@ img, svg { display: block; }
 .link-groups a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .link-groups li span { color: var(--dim); font-weight: 600; }
 .link-groups svg { width: 16px; height: 16px; fill: currentColor; }
+/* the documents: a quiet row above the copyright, shown at every width */
+.legal-links { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: -16px; font-size: 13px; line-height: 18px; }
+.legal-links a { display: inline-block; padding: 8px 0; color: rgba(255, 255, 255, .6); white-space: nowrap; }
+.legal-links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .credits { display: flex; justify-content: space-between; gap: 16px; font: 400 12px/16px var(--mono); text-transform: uppercase; color: var(--dim); }
 
 /* ---------- Responsive ---------- */
@@ -1281,3 +1285,21 @@ img, svg { display: block; }
 :root[data-theme='sky'] { --accent: #0ea5e9; --accent-deep: #084a6b; --accent-rgb: 14, 165, 233; --accent-light: #7dd3fc; --accent-dark: #0369a1; --accent-pale: #bae6fd; --accent-hot: #0284c7; --accent-bright: #38bdf8;
   --btn-1: #38bdf8; --btn-2: #0ea5e9; --btn-3: #0369a1; --btn-rgb: 14, 165, 233; --btn-ring-rgb: 125, 211, 252;
   --h1-grad: linear-gradient(100deg, #fff 0%, #e0f2fe 30%, #38bdf8 55%, #7dd3fc 80%, #fff 100%); --aurora: 8, 74, 107; --aurora-tone: 10, 118, 172; }
+
+/* ---------- documents (/rekvizity/, /oferta/, /politika/, /soglasie/) ---------- */
+.legal { max-width: calc(860px + var(--gutter) * 2); margin-top: 64px; }
+.legal .prose > h2 { margin-top: 48px; font-size: 24px; line-height: 32px; scroll-margin-top: 110px; }
+.legal .prose > h2:first-child { margin-top: 0; }
+.legal .prose a { overflow-wrap: anywhere; }
+.legal-facts { margin: 0; }
+.legal-facts div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.legal-facts div:last-child { border-bottom: 0; }
+.legal-facts dt { color: rgba(255, 255, 255, .5); }
+.legal-facts dd { margin: 0; color: #fff; overflow-wrap: anywhere; }
+@media (max-width: 1023px) { .legal-links { justify-content: center; } }
+@media (max-width: 767px) {
+  .legal { margin-top: 32px; }
+  .legal .prose > h2 { margin-top: 40px; font-size: 21px; line-height: 28px; }
+  .legal-facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 0; }
+  .legal-facts dt { font-size: 14px; line-height: 20px; }
+}

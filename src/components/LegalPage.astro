@@ -1,0 +1,31 @@
+---
+// A plain text page for documents: the inner-page hero, one column of article text and links to the other documents.
+import Base from '../layouts/Base.astro';
+import PageHero from './PageHero.astro';
+import Footer from './Footer.astro';
+import { legalPages } from '../legal';
+import { site } from '../site';
+interface Props { title: string; description: string; path: string; h1: string; lead: string; noindex?: boolean; type?: string }
+const { title, description, path, h1, lead, noindex = false, type = 'WebPage' } = Astro.props;
+const url = `${site.url}${path}`;
+const ld = [
+  { '@type': type, '@id': `${url}#page`, url, name: h1, description, inLanguage: 'ru', about: { '@id': `${site.url}/#organization` } },
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Главная', item: `${site.url}/` },
+    { '@type': 'ListItem', position: 2, name: h1, item: url } ] },
+];
+const others = Object.values(legalPages).filter((p) => p.path !== path);
+---
+<Base title={title} description={description} path={path} noindex={noindex} ld={ld}>
+  <PageHero crumbs={[['Главная', '/'], [h1]]} left h1={h1} lead={lead} />
+  <main>
+    <div class="container legal">
+      <article class="prose">
+        <slot />
+        <h2>Другие документы</h2>
+        <ul>{others.map((p) => <li><a href={p.path}>{p.h1}</a></li>)}</ul>
+      </article>
+    </div>
+  </main>
+  <Footer />
+</Base>

@@ -10,7 +10,7 @@ export const brand = {
   telegram: 'https://t.me/wf_product',
   telegramHandle: '@wf_product',
   // public contact email: shown in the footer «Связь», Organization JSON-LD and llms.txt; empty = not shown anywhere
-  email: '',
+  email: 'coverartplace@gmail.com',
   vk: 'https://vk.ru/design_vladwf',
 };
 
@@ -319,7 +319,7 @@ export const order = {
   h1: 'Выпустить трек на все площадки',
   crumb: 'Выпуск трека',
   // shown after a successful payment, next to the Telegram button
-  contactEmail: 'wfdesignprod@gmail.com',
+  contactEmail: brand.email,
   productTitle: 'Дистрибуция одного трека',
   // questions under the order form (their own set: the home FAQ is about the service in general)
   faqTitle: 'Вопросы перед оплатой',

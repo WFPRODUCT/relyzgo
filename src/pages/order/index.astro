@@ -79,23 +79,23 @@ const ld = [
             </div>
             <div class="field">
               <label for="owner">ФИО правообладателя <span class="opt">необязательно</span></label>
-              <input id="owner" name="owner" type="text" autocomplete="name" placeholder="Иванов Иван Иванович" maxlength="160" />
+              <input id="owner" class="ym-disable-keys" name="owner" type="text" autocomplete="name" placeholder="Иванов Иван Иванович" maxlength="160" />
             </div>
             <div class="field-row">
               <div class="field">
                 <label for="audio">Ссылка на трек<span class="req" aria-hidden="true">*</span></label>
-                <input id="audio" name="audio" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
+                <input id="audio" class="ym-disable-keys" name="audio" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
                 <small>WAV или MP3</small>
               </div>
               <div class="field">
                 <label for="cover">Ссылка на обложку<span class="req" aria-hidden="true">*</span></label>
-                <input id="cover" name="cover" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
+                <input id="cover" class="ym-disable-keys" name="cover" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
                 <small>3000×3000 px</small>
               </div>
             </div>
             <div class="field">
               <label for="lyrics">Текст трека <span class="opt">необязательно</span></label>
-              <textarea id="lyrics" name="lyrics" rows="4" maxlength="10000" placeholder="Слова песни"></textarea>
+              <textarea id="lyrics" class="ym-disable-keys" name="lyrics" rows="4" maxlength="10000" placeholder="Слова песни"></textarea>
               <small>Для караоке-версии</small>
             </div>
             <div class="toggles">
@@ -125,7 +125,7 @@ const ld = [
               <div class="sum-total"><span>Итого</span><b>{order.price}</b></div>
               <p class="order-error" role="alert" data-order-error hidden></p>
               <button class="btn order-submit" type="button" data-order-submit><span data-pay-label data-label>Оплатить {order.price}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /><i class="pay-shine" aria-hidden="true"></i></button>
-              <p class="order-note">Нажимая «Оплатить», вы соглашаетесь на обработку персональных данных.</p>
+              <p class="order-note">Нажимая «Оплатить», вы принимаете <a href="/oferta/" target="_blank">оферту</a> и даёте <a href="/soglasie/" target="_blank">согласие на обработку персональных данных</a>. <a href="/politika/" target="_blank">Политика данных</a>.</p>
             </div>
           </div>
         </form>
@@ -531,6 +531,8 @@ const ld = [
   .is-busy .btn-arrow { display: none; }
   .is-busy .btn-spin { display: block; animation: btn-spin .8s linear infinite; }
   @keyframes btn-spin { to { transform: rotate(360deg); } }
+  .order-note a { color: rgba(255, 255, 255, .7); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .3); }
+  .order-note a:hover { color: #fff; }
   .order-note { margin: 0; text-align: center; font: 300 11px/15px var(--mono); color: var(--dim); }
   .order-error { margin: 0; padding: 14px 16px; border-radius: 14px; background: rgba(255, 77, 109, .1); font: 300 13px/18px var(--mono); color: #ffb3c1; animation: rise .3s both var(--ease); }
 

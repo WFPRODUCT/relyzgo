@@ -3,6 +3,7 @@
 import { site, brand, faq, copy, blogPage, order } from '../site';
 import { landings } from '../landings';
 import { posts } from '../blog';
+import { seller, legalPages } from '../legal';
 
 const list = (items: { q: string; a: string }[]) => items.map((f) => `### ${f.q}\n${f.a}`).join('\n\n');
 const aiFaq = landings.find((l) => l.slug === 'distribuciya-ii-muzyki')!.faq;
@@ -13,6 +14,7 @@ const body = `# ${brand.name}
 
 - Заказ: форма на сайте ${site.url}/order/
 - Вопросы: Telegram ${brand.telegramHandle} (${brand.telegram})${brand.email ? `, почта ${brand.email}` : ''}
+- Услуги оказывает самозанятый ${seller.name}, ИНН ${seller.inn}. Оплата через lava.top: СБП, карта или Apple Pay
 ${copy.llmsFacts.map((f) => `- ${f}`).join('\n')}
 
 ## Кому подойдёт
@@ -26,6 +28,7 @@ ${copy.llmsFit.map((f) => `- ${f}`).join('\n')}
 - [Сколько платят площадки за прослушивание: калькулятор роялти для Яндекс Музыки, VK Музыки, Звука и Spotify](${site.url}/kalkulyator-royalti/)
 ${landings.map((l) => `- [${l.h1}](${site.url}/${l.slug}/): ${l.description}`).join('\n')}
 - [${blogPage.h1}](${site.url}/blog/)
+${Object.values(legalPages).map((p) => `- [${p.h1}](${site.url}${p.path}): ${p.description}`).join('\n')}
 
 ## Статьи
 
