@@ -126,9 +126,33 @@ if (heroMark && heroBox && !reduce) {
   });
 }
 
+// Numbers on the home page roll like a mechanical counter when their row appears. The HTML always holds the final text;
+// it is swapped for digit strips only while they run, then put back
+function roll(el: HTMLElement, tile: number) {
+  const text = el.textContent ?? '';
+  const runs: Animation[] = [];
+  let k = 0;
+  el.replaceChildren(...[...text].map((ch) => {
+    if (!/\d/.test(ch)) return ch;
+    const box = document.createElement('span');
+    const keep = document.createElement('i');
+    const strip = document.createElement('span');
+    const last = 10 * (k % 2 + 1) + Number(ch); // one or two full turns, then the digit itself
+    box.className = 'roll';
+    keep.textContent = ch;
+    strip.ariaHidden = 'true';
+    strip.append(...Array.from({ length: last + 1 }, (_, n) => { const b = document.createElement('span'); b.textContent = String(n % 10); return b; }));
+    box.append(keep, strip);
+    runs.push(strip.animate([{ transform: 'none' }, { transform: `translateY(${-100 * last / (last + 1)}%)` }], { duration: 1500 + k * 180, delay: 150 + tile * 120, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' }));
+    k++;
+    return box;
+  }));
+  Promise.allSettled(runs.map((a) => a.finished)).then(() => { el.textContent = text; });
+}
+
 // Reveal on scroll
 const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-  if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); if (!reduce) e.target.querySelectorAll<HTMLElement>('[data-roll]').forEach(roll); }
 }), { rootMargin: '0px 0px -10% 0px' });
 document.querySelectorAll('.reveal, [data-fan]').forEach((el) => io.observe(el));
 
