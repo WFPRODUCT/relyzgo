@@ -1,7 +1,6 @@
 ---
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import SocialIcon from './SocialIcon.astro';
-import Mail from '@lucide/astro/icons/mail';
 import { brand, footer as base, nav, copy } from '../site';
 import { landings } from '../landings';
 import { legalPages } from '../legal';
@@ -34,7 +33,7 @@ const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
             <div class="link-head">Связь</div>
             <ul>
               <li><a href={brand.telegram} target="_blank" rel="noopener"><SocialIcon name="telegram" />Telegram</a></li>
-              {brand.email && <li><a href={`mailto:${brand.email}`}><Mail size={16} aria-hidden="true" />{brand.email}</a></li>}
+              {brand.email && <li><a href={`mailto:${brand.email}`}><SocialIcon name="mail" />{brand.email}</a></li>}
             </ul>
           </div>
           <div>
