@@ -1341,3 +1341,16 @@ img, svg { display: block; }
   .legal-facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 0; }
   .legal-facts dt { font-size: 14px; line-height: 20px; }
 }
+
+/* iPhone and iPad: Safari cuts a layer that it draws on its own (a canvas, an animated element) by the straight edges of the parent, so square
+   corners stick out of a rounded block. A clip-path of the same shape cuts such layers right. The shape must repeat the block's border-radius.
+   A new rounded block with a canvas or an animation inside goes to this list. */
+@supports (-webkit-touch-callout: none) {
+  .hero, .preview, .footer-panel, .places-box, .cmp { clip-path: inset(0 round var(--radius-xl)); }
+  .tile, .pack:nth-child(2) { clip-path: inset(0 round var(--radius-lg)); }
+  .work:has(.player) { clip-path: inset(0 round 18px); }
+  .phone-in { clip-path: inset(0 round 43px 43px 0 0); }
+  .order .product-cover { clip-path: inset(0 round var(--radius-xl)); }
+  @media (min-width: 768px) { .tile { clip-path: inset(0 round var(--radius-xl)); } .work:has(.player) { clip-path: inset(0 round 24px); } }
+  @media (max-width: 1023px) { .order .product-cover.is-lit { clip-path: inset(0 round 0 0 var(--radius-xl) var(--radius-xl)); } }
+}

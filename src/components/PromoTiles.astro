@@ -52,7 +52,8 @@ const tiles = promos.filter((p) => c.names[p.slug]).map((p) => ({
   .tile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   @media (hover: hover) { .tile:hover .tile-light { opacity: 1; } .tile:hover .tile-go { translate: 3px -3px; } }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) { .tile:hover img { rotate: -2deg; scale: 1.02; } }
-  @media (prefers-reduced-motion: no-preference) { .tile-light { animation: tile-light 9s ease-in-out infinite alternate; } }
+  /* the light moves only with a mouse: on touch screens iOS Safari cut the moving layer as a square, not by the card's round corners */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { .tile-light { animation: tile-light 9s ease-in-out infinite alternate; } }
   @keyframes tile-light { from { transform: translate(-3%, -2%); } to { transform: translate(5%, 5%) scale(1.06); } }
   @media (max-width: 1199px) { img { bottom: 28%; } h3 { font-size: 16px; line-height: 22px; left: 16px; right: 16px; bottom: 14px; } .tile-go { right: 16px; bottom: auto; top: 16px; } }
   @media (max-width: 1023px) {
