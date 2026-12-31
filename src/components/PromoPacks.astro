@@ -1,5 +1,6 @@
 ---
 // Three packs of promotion work (src/promo.ts → packs). «Выбрать» opens the order page with this pack chosen.
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Check from '@lucide/astro/icons/check';
 import Bookmark from '@lucide/astro/icons/bookmark';
 import PromoRange from './PromoRange.astro';
@@ -27,7 +28,7 @@ const [before, after] = c.title.split(c.accent);
             </span>
           </div>
           <ul>{p.items.map((t) => <li><Check size={18} aria-hidden="true" />{t}</li>)}</ul>
-          <a class={i === 1 ? 'btn btn-light btn-sm' : 'btn btn-ghost btn-sm'} href={promoOrderHref(page, p.id)} aria-label={`Выбрать: ${p.name}`}>Выбрать</a>
+          <a class={i === 1 ? 'btn btn-light btn-sm' : 'btn btn-ghost btn-sm'} href={promoOrderHref(page, p.id)} aria-label={`Выбрать: ${p.name}`}>Выбрать<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
         </article>
       ))}
     </div>

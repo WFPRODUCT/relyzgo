@@ -1,5 +1,5 @@
 ---
-// A music promotion page (src/promo.ts): what we do, how it works, prices, why not fake plays. The order itself is on /order/prodvizhenie/.
+// A music promotion page (src/promo.ts): prices right under the banner, what we do, how it works, why not fake plays. The order itself is on /order/prodvizhenie/.
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import Features from '../components/Features.astro';
@@ -36,10 +36,10 @@ const ld = [
 <Base title={p.title} description={p.description} path={path} ld={ld} theme={p.theme}>
   <Hero h1Parts={p.h1Parts} intro={p.intro} ticker={p.ticker} crumbs={[['Главная', '/'], [p.service]]} cta={cta} ghost={{ label: 'Посмотреть цены', href: '#packs' }} logos={promoTargets.map((t) => t.logo).filter(Boolean)} />
   <main>
+    <PromoPacks c={p.packs} page={p.slug} packs={packsOf(p)} />
     <Features c={p.features} />
     <Guide c={p.guide} />
     <Steps c={p.steps} />
-    <PromoPacks c={p.packs} page={p.slug} packs={packsOf(p)} />
     <PromoCompare c={p.compare} />
     <Faq title={p.faq.title} items={p.faq.items} />
     {related.length > 0 && (

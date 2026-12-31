@@ -1,6 +1,7 @@
 ---
 // Under the price cards of a promotion page: any other quantity. The slider goes over the same price rows as on the order page,
 // the button brings the chosen row there (promoOrderHref).
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import '../styles/range.css';
 import { reachRows, reachMarks, reachPos, promoOrderHref, money, type ReachKind } from '../promo';
 interface Props { page: string; kind: ReachKind }
@@ -22,7 +23,7 @@ const at = rows.findIndex((r) => r.qty === start), now = rows[at];
   </div>
   <div class="own-buy">
     <b data-own-price>{now.price}</b>
-    <a class="btn btn-ghost btn-sm" href={promoOrderHref(page, now.id)}>Заказать</a>
+    <a class="btn btn-ghost btn-sm" href={promoOrderHref(page, now.id)}>Заказать<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
   </div>
 </div>
 
@@ -53,9 +54,11 @@ const at = rows.findIndex((r) => r.qty === start), now = rows[at];
   .own-buy .btn { min-width: 140px; }
   @media (max-width: 1023px) {
     .own { grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 560px; margin-inline: auto; }
-    .own-buy { justify-content: space-between; gap: 16px; }
+    /* as in the cards: the price, then the button across the whole width, here in the page's colour */
+    .own-buy { flex-direction: column; align-items: stretch; gap: 20px; }
     .own-buy b { min-width: 0; text-align: left; }
+    .own-buy .btn { color: var(--on-accent); background: linear-gradient(135deg, var(--btn-1) 0%, var(--btn-2) 50%, var(--btn-3) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 1px rgba(var(--btn-ring-rgb), .25); }
   }
   @media (max-width: 767px) { .own { margin-top: 12px; padding: 24px 20px; } }
-  @media (max-width: 359px) { .own-num p, .own-buy b { font-size: 21px; } .own-buy .btn { min-width: 112px; } }
+  @media (max-width: 359px) { .own-num p, .own-buy b { font-size: 21px; } }
 </style>

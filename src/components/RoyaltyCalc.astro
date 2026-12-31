@@ -4,6 +4,7 @@
 // The first result is rendered on the server, so the card never shows an empty sum; the script recounts on input.
 // Layout follows the card's own width (container queries), so the same markup works on the page and in an article.
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import '../styles/range.css';
 import { rates, platformOrder, shares, range, type PlatformKey } from '../royalty';
 interface Props { platform?: PlatformKey; id?: string; head?: boolean }
 const { platform = 'yandex', id = 'calc', head = true } = Astro.props;
@@ -41,7 +42,7 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
       <div class="calc-step">
         <label class="calc-legend" for={`${id}-streams`}><span class="calc-n">2</span>Сколько прослушиваний</label>
         <input class="calc-streams" id={`${id}-streams`} type="text" inputmode="numeric" autocomplete="off" maxlength="14" value={start.toLocaleString('ru-RU')} data-streams />
-        <input class="calc-range" type="range" min="0" max="1000" step="1" value={toSlider(start)} aria-label="Прослушиваний, ползунок" style={`--p:${toSlider(start) / 10}%`} data-range />
+        <input class="rp-range" type="range" min="0" max="1000" step="1" value={toSlider(start)} aria-label="Прослушиваний, ползунок" style={`--p:${toSlider(start) / 10}`} data-range />
         <div class="calc-scale">
           {scale.map(([n, label], i) => <button type="button" data-preset={n} class={i % 2 ? 'is-mid' : undefined}>{label}</button>)}
         </div>
@@ -91,7 +92,7 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
     let used = false;
 
     const streams = () => Math.min(Number(input.value.replace(/\D/g, '')) || 0, 9_999_999_999);
-    const setSlider = (v: number) => { slider.value = String(v); slider.style.setProperty('--p', `${v / 10}%`); };
+    const setSlider = (v: number) => { slider.value = String(v); slider.style.setProperty('--p', String(v / 10)); };
     const update = () => {
       const r = rates[$<HTMLInputElement>('input[name$="-platform"]:checked').value];
       const share = Number($<HTMLInputElement>('input[name$="-share"]:checked').value) / 100;
@@ -162,14 +163,6 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
   .calc-streams { width: 100%; height: 64px; padding: 0 18px; border: 0; border-radius: 16px; background: #17171a; font: 600 28px/34px var(--sans); letter-spacing: -.01em; color: #fff; color-scheme: dark; outline: none; transition: box-shadow .2s, background-color .2s; }
   .calc-streams:hover { background: #1c1c20; }
   .calc-streams:focus { background: #222226; }
-  .calc-range { --p: 50%; width: 100%; height: 28px; margin: 18px 0 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
-  .calc-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--p), rgba(255, 255, 255, .12) var(--p)); }
-  .calc-range::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--p), rgba(255, 255, 255, .12) var(--p)); }
-  .calc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(255, 255, 255, .12), 0 4px 12px rgba(0, 0, 0, .5); transition: box-shadow .2s; }
-  .calc-range::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(255, 255, 255, .12), 0 4px 12px rgba(0, 0, 0, .5); }
-  .calc-range:hover::-webkit-slider-thumb, .calc-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 9px rgba(255, 255, 255, .16), 0 4px 12px rgba(0, 0, 0, .5); }
-  .calc-range:focus { outline: none; }
-  .calc-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
   /* quick values under the slider */
   .calc-scale { display: flex; justify-content: space-between; margin: 6px -2px 0; }
   .calc-scale button { min-width: 0; height: 32px; padding: 0 2px; border: 0; background: none; font: 500 13px/18px var(--sans); color: rgba(255, 255, 255, .45); white-space: nowrap; cursor: pointer; transition: color .2s; }
