@@ -3,7 +3,7 @@
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Check from '@lucide/astro/icons/check';
 import PromoRange from './PromoRange.astro';
-import { promoOrderHref, targetsOf, type Pack, type Promo } from '../promo';
+import { artOf, promoOrderHref, targetsOf, type Pack, type Promo } from '../promo';
 interface Props { c: Promo['packs']; page: string; packs: Pack[] }
 const { c, page, packs } = Astro.props;
 const targets = targetsOf(page);
@@ -18,6 +18,8 @@ const [before, after] = c.title.split(c.accent);
     <div class="packs">
       {packs.map((p, i) => (
         <article class="pack reveal" style={`transition-delay:${i * 0.08}s`}>
+          {/* the page's keychain behind the chosen pack: a colourless, hardly visible watermark */}
+          {i === 1 && <img class="pack-mark" src={`/renders/${artOf(page)}-md.webp`} width="720" height="973" alt="" aria-hidden="true" loading="lazy" decoding="async" />}
           <h3>{p.name}</h3>
           <p class="pack-text">{p.text}</p>
           <div class="pack-row">
@@ -39,6 +41,8 @@ const [before, after] = c.title.split(c.accent);
   .packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 80px; }
   .pack { display: flex; flex-direction: column; min-width: 0; padding: 32px; border-radius: var(--radius-lg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
   .pack:nth-child(2) { background: radial-gradient(120% 70% at 50% 0%, rgba(var(--accent-rgb), .2), transparent 70%), var(--panel); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .45); }
+  .pack:nth-child(2) { position: relative; overflow: hidden; isolation: isolate; }
+  .pack-mark { position: absolute; z-index: -1; top: 50%; right: -72px; width: 400px; max-width: none; height: auto; translate: 0 -50%; rotate: 14deg; filter: grayscale(1) brightness(1.5); opacity: .05; pointer-events: none; }
   .pack h3 { font-size: 24px; line-height: 32px; font-weight: 600; }
   .pack-text { margin-top: 8px; font: 300 14px/20px var(--mono); color: var(--muted); }
   .pack-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
