@@ -20,9 +20,9 @@ import CalendarDays from '@lucide/astro/icons/calendar-days';
 import Eye from '@lucide/astro/icons/eye';
 import Bot from '@lucide/astro/icons/bot';
 import Megaphone from '@lucide/astro/icons/megaphone';
-import type { Promo } from '../promo';
+import { artAlt, type Promo } from '../promo';
 interface Props { c: Promo['compare']; art: string }
-const { c, art } = Astro.props;
+const { c, art, service } = Astro.props;
 const icons = { headphones: Headphones, bag: ShoppingBag, repeat: Repeat, risk: ShieldExclamationPoint, wave: AudioLines, heart: Heart, wallet: Wallet, users: Users, chart: ChartColumn, disc: Disc3, growth: TrendingUp, album: DiscAlbum, list: ListMusic, pointer: Pointer, calendar: CalendarDays, eye: Eye } as const;
 const [before, after] = c.title.split(c.accent);
 ---
@@ -53,7 +53,7 @@ const [before, after] = c.title.split(c.accent);
       {/* the same three layers as in PromoPlaces: comes in, turns a little on hover, floats */}
       <div class="cmp-pic" aria-hidden="true">
         <div class="cmp-in reveal">
-          <div class="cmp-art"><img src={`/renders/${art}.webp`} srcset={`/renders/${art}-md.webp 720w, /renders/${art}.webp 1280w`} sizes="(max-width: 767px) 72vw, 400px" width="1280" height="1730" alt="" loading="lazy" decoding="async" /></div>
+          <div class="cmp-art"><img src={`/renders/${art}.webp`} srcset={`/renders/${art}-md.webp 720w, /renders/${art}.webp 1280w`} sizes="(max-width: 767px) 72vw, 400px" width="1280" height="1730" alt={`${service} без накрутки: ${artAlt[art].charAt(0).toLowerCase()}${artAlt[art].slice(1)}`} loading="lazy" decoding="async" /></div>
         </div>
       </div>
     </div>

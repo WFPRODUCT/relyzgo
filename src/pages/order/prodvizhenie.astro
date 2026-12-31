@@ -29,7 +29,7 @@ const ld = [
   <PageHero crumbs={[['Главная', '/'], [parent.service, promoPath(parent)], [c.crumb]]} h1={c.h1} breakAfter="Заказать" lead={c.lead} compact glow={{ rgb: promoTargets[0].glow, punch: promoTargets[0].punch }} />
   <main>
     <OrderShell store="promo" endpoint={order.endpoint.replace('r=order', 'r=promo')} title="Продвижение трека" price={first.price} usd={`${first.usd} $`} tags={['Без накрутки', 'Отчёт с цифрами']}
-      cover={{ glow: promoTargets[0].glow, punch: promoTargets[0].punch, arts: promoTargets.filter((t) => t.art).map((t) => ({ name: t.name, file: t.art! })) }}
+      cover={{ glow: promoTargets[0].glow, punch: promoTargets[0].punch, arts: promoTargets.filter((t) => t.art).map((t) => ({ name: t.name, file: t.art!, alt: `Заказать продвижение ${t.what}` })) }}
       included={c.included} formTitle="Соберите заказ" formText="Выберите одну площадку и число слушателей.">
       <ReachPicker start={first.qty} />
       <p class="step-head"><span>3</span>Трек и контакты</p>

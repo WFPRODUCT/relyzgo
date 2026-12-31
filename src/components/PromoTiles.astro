@@ -5,12 +5,12 @@
 // canvas: four more WebGL scenes would be too heavy for phones.
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Logo from './Logo.astro';
-import { artOf, promoPath, promos, targetsOf, type Promo } from '../promo';
+import { artAlt, artOf, promoPath, promos, targetsOf, type Promo } from '../promo';
 interface Props { c: NonNullable<Promo['tiles']> }
 const { c } = Astro.props;
 const [before, after] = c.title.split(c.accent);
 const tiles = promos.filter((p) => c.names[p.slug]).map((p) => ({
-  path: promoPath(p), art: artOf(p.slug), glow: targetsOf(p.slug)[0].glow, name: c.names[p.slug],
+  path: promoPath(p), art: artOf(p.slug), alt: artAlt[artOf(p.slug)], glow: targetsOf(p.slug)[0].glow, name: c.names[p.slug],
 }));
 ---
 <section class="section" aria-labelledby="tiles-title">
@@ -26,7 +26,7 @@ const tiles = promos.filter((p) => c.names[p.slug]).map((p) => ({
             <span class="tile-light" aria-hidden="true"></span>
             <span class="tile-mark" aria-hidden="true"><Logo /></span>
             <span class="grain" aria-hidden="true"></span>
-            <img src={`/renders/${t.art}-md.webp`} width="720" height="973" alt="" loading="lazy" decoding="async" />
+            <img src={`/renders/${t.art}-md.webp`} width="720" height="973" alt={t.alt} loading="lazy" decoding="async" />
             <h3><span>Продвижение <i>{t.name[0]}</i></span> {t.name[1]}</h3>
             <ArrowUpRight size={20} aria-hidden="true" class="tile-go" />
           </a>

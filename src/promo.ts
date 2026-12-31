@@ -43,6 +43,11 @@ export const promoReady = prices.approved;
 const pageTarget: Record<string, string> = { 'yandeks-muzyka': 'Яндекс Музыка', 'vk-muzyka': 'VK Музыка', spotify: 'Spotify', bandlink: 'Пресейв BandLink' };
 /** The render of a promotion page: its platform's keychain; the general page has one of three platforms. */
 export const artOf = (page: string) => promoTargets.find((t) => t.name === pageTarget[page])?.art ?? 'promo';
+/** What a render shows, for its alt: the platform in plain words, different on every page. */
+export const artAlt: Record<string, string> = {
+  promo: 'Брелок с логотипами Яндекс Музыки, VK Музыки и BandLink', yandex: 'Брелок с логотипами Яндекс Музыки', vk: 'Брелок с логотипами VK Музыки',
+  spotify: 'Брелок с логотипами Spotify', bandlink: 'Брелок с логотипами BandLink',
+};
 export const targetsOf = (page: string) => promoTargets.filter((t) => (pageTarget[page] ? t.name === pageTarget[page] : !t.presave));
 
 /** The order page of promotion: /order/prodvizhenie/ (src/pages/order/prodvizhenie.astro). Its query: «заказать продвижение трека».
