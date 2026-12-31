@@ -89,6 +89,7 @@ if (pick) {
   if (r) pack.value = r.id;
   const page = $<HTMLInputElement>('[name="page"]');
   if (pick.page) page.value = pick.page;
-  if (pick.page === 'vk-muzyka') [...form.querySelectorAll<HTMLInputElement>('[name="platform"]')].forEach((x) => { x.checked = x.value === 'VK Музыка'; });
+  const tile = ({ 'yandeks-muzyka': 'Яндекс Музыка', 'vk-muzyka': 'VK Музыка', spotify: 'Spotify', bandlink: 'Пресейв BandLink' } as Record<string, string>)[pick.page];
+  if (tile) form.querySelectorAll<HTMLInputElement>('[name="platform"]').forEach((x) => { x.checked = x.value === tile; });
 }
 target(); // a browser may keep the chosen values after a reload

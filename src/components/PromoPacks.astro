@@ -1,9 +1,9 @@
 ---
 // Three packs of promotion work (src/promo.ts → packs). «Выбрать» opens the order page with this pack chosen.
 import Check from '@lucide/astro/icons/check';
-import { packs, promoOrderHref, type Promo } from '../promo';
-interface Props { c: Promo['packs']; page: string }
-const { c, page } = Astro.props;
+import { promoOrderHref, type Pack, type Promo } from '../promo';
+interface Props { c: Promo['packs']; page: string; packs: Pack[] }
+const { c, page, packs } = Astro.props;
 const [before, after] = c.title.split(c.accent);
 ---
 <section class="section" id="packs" aria-labelledby="packs-title">

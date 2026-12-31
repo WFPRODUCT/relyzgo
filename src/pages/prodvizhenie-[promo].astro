@@ -10,7 +10,7 @@ import PromoCompare from '../components/PromoCompare.astro';
 import Faq from '../components/Faq.astro';
 import PostCard from '../components/PostCard.astro';
 import Footer from '../components/Footer.astro';
-import { promos, packs, promoPath, promoOrderHref, promoReady, type Promo } from '../promo';
+import { promos, packsOf, promoPath, promoOrderHref, promoReady, type Promo } from '../promo';
 import { posts } from '../blog';
 import { site } from '../site';
 export const getStaticPaths = () => {
@@ -22,8 +22,8 @@ const { p } = Astro.props as { p: Promo };
 const path = promoPath(p);
 const url = `${site.url}${path}`;
 const related = p.related.posts.map((s) => posts.find((x) => x.slug === s)).filter((x): x is NonNullable<typeof x> => !!x);
-const cta = { label: 'Продвинуть трек', short: 'Продвинуть', href: promoOrderHref(p.slug) };
-const prices = packs.map((x) => x.rub);
+const cta = { label: p.kind === 'presave' ? 'Продвинуть пресейв' : 'Продвинуть трек', short: 'Продвинуть', href: promoOrderHref(p.slug) };
+const prices = packsOf(p).map((x) => x.rub);
 const ld = [
   { '@type': 'Service', name: p.h1, serviceType: p.service, description: p.description, url, areaServed: 'RU', provider: { '@id': `${site.url}/#organization` },
     offers: { '@type': 'AggregateOffer', url: `${url}#packs`, priceCurrency: 'RUB', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length } },
@@ -39,7 +39,7 @@ const ld = [
     <Features c={p.features} />
     <Guide c={p.guide} />
     <Steps c={p.steps} />
-    <PromoPacks c={p.packs} page={p.slug} />
+    <PromoPacks c={p.packs} page={p.slug} packs={packsOf(p)} />
     <PromoCompare c={p.compare} />
     <Faq title={p.faq.title} items={p.faq.items} />
     {related.length > 0 && (

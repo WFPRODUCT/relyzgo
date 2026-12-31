@@ -126,6 +126,8 @@ export const menu: { label: string; href?: string; items?: MenuLink[] }[] = [
     { label: 'Продвижение', href: '/prodvizhenie-muzyki/', text: 'Рассылка живым слушателям', icon: 'bolt' },
     { label: 'Моя волна', href: '/prodvizhenie-yandeks-muzyka/', text: 'Слушатели в Яндекс Музыке', icon: 'heart' },
     { label: 'Музыка в VK', href: '/prodvizhenie-vk-muzyka/', text: 'Слушатели ВКонтакте', icon: 'thumb-up' },
+    { label: 'Spotify', href: '/prodvizhenie-spotify/', text: 'Продвижение трека', icon: 'brand-spotify' },
+    { label: 'BandLink', href: '/prodvizhenie-bandlink/', text: 'Продвижение пресейва', icon: 'bookmark' },
   ] },
   { label: 'Как выложить', href: '/kak-vypustit-pesnyu/' },
   { label: 'Калькулятор', href: '/kalkulyator-royalti/' },

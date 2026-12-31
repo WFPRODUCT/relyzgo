@@ -210,7 +210,7 @@ async function handleOrder(event) {
 // The numbers of listeners (people who receive the track, never plays) and their prices: one file for the site (src/promo.ts) and for this function, so the page and the invoice
 // cannot show different sums. Orders are not taken until the owner approves the prices ("approved": true).
 const PROMO = require('./promo-prices.json');
-const PROMO_PAGES = ['muzyki', 'yandeks-muzyka', 'vk-muzyka'];
+const PROMO_PAGES = ['muzyki', 'yandeks-muzyka', 'vk-muzyka', 'spotify', 'bandlink'];
 const PROMO_PRESAVE = 'Пресейв BandLink';
 const PROMO_PLATFORMS = ['Яндекс Музыка', 'VK Музыка', 'Spotify', PROMO_PRESAVE];
 const promoOpen = () => PROMO.approved === true || env('PROMO_OPEN') === '1';
