@@ -140,14 +140,14 @@
   .order .is-lit .aurora, .order .is-lit .grain { display: none; }
   .order .is-lit .pc-mark { top: 14%; right: -8%; width: 34%; }
   /* turned on its side: the carabiner runs out of the banner on the right, the balls at the bottom; nothing is cut under the text */
-  .order .is-lit .pc-art { left: 81%; top: 56%; bottom: auto; width: 39%; translate: -50% -50%; rotate: 68deg; }
+  .order .is-lit .pc-art { left: 77%; top: 76%; bottom: auto; width: 50%; translate: -50% -50%; rotate: 90deg; }
   .order .is-lit .phone { top: 8%; bottom: auto; }
   .order .product:has(.is-lit) + .order-form { scroll-margin-top: calc((100vw - var(--frame) * 2) * var(--ratio) + var(--frame) + var(--order-top)); }
 }
 @media (max-width: 767px) {
   body:has(.product-cover.is-lit) { --ratio: .56; --order-top: 32px; }
   .order .is-lit .pc-mark { width: 44%; }
-  .order .is-lit .pc-art { left: 72%; top: 57%; width: 58%; }
+  .order .is-lit .pc-art { left: 64%; width: 76%; }
   .order .is-lit .phone { transform: translateX(-50%) scale(.76); transform-origin: 50% 0; }
 }
 /* phones and tablets: the product part is centred — tags, title, price, and «Что входит» as centred tiles (icon above the text) */

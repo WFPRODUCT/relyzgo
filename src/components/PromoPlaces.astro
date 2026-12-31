@@ -1,6 +1,6 @@
 ---
 // The second block of the general promotion page: the platforms we work for as a running line of pills, a button to the order form,
-// the glass capsule on the right, cut by the edge of the screen. No card around it: it stands on the page itself.
+// in a low banner of the grid's width; the glass capsule on the right is cut by its edges. On phones and tablets the capsule is on top, cut at the bottom.
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Bookmark from '@lucide/astro/icons/bookmark';
 import { promoOrderHref, promoTargets, type Promo } from '../promo';
@@ -9,7 +9,8 @@ const { c, page } = Astro.props;
 const [before, after] = c.title.split(c.accent);
 ---
 <section class="section places" aria-labelledby="places-title">
-  <div class="container places-grid">
+  <div class="container">
+    <div class="places-box">
     <div class="places-copy">
       <h2 id="places-title" class="reveal">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
       <p class="places-text reveal">{c.text}</p>
@@ -24,39 +25,41 @@ const [before, after] = c.title.split(c.accent);
       </div>
       <a class="btn places-btn" href={promoOrderHref(page)}>{c.cta}<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
     </div>
-    <img class="places-art" src="/renders/capsule.webp" srcset="/renders/capsule-md.webp 720w, /renders/capsule.webp 1280w" sizes="(max-width: 1023px) 86vw, 760px" width="1280" height="1307" alt="" loading="lazy" decoding="async" />
+    <div class="places-pic" aria-hidden="true"><img class="places-art" src="/renders/capsule.webp" srcset="/renders/capsule-md.webp 720w, /renders/capsule.webp 1280w" sizes="(max-width: 1023px) 92vw, 620px" width="1280" height="1307" alt="" loading="lazy" decoding="async" /></div>
+    </div>
   </div>
 </section>
 
 <style>
-  .places { overflow: hidden; overflow: clip; }
-  .places-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
-  .places-copy { min-width: 0; }
-  h2 { font-size: 56px; line-height: 1.08; font-weight: 500; letter-spacing: -1.2px; }
-  .places-text { max-width: 520px; margin-top: 24px; font: 300 16px/26px var(--mono); color: var(--muted); }
-  .places-run { margin-top: 36px; animation: none; }
+  .places-box { position: relative; overflow: hidden; isolation: isolate; display: grid; align-items: center; min-height: 440px; padding: 48px 56px; border-radius: var(--radius-xl);
+    background: radial-gradient(55% 110% at 84% 60%, rgba(var(--accent-rgb), .34), rgba(var(--accent-rgb), .1) 50%, transparent 78%), #0b0809; box-shadow: inset 0 0 0 1px var(--line); }
+  .places-copy { position: relative; z-index: 1; width: 53%; min-width: 0; }
+  h2 { font-size: 44px; line-height: 50px; font-weight: 500; letter-spacing: -.8px; text-wrap: balance; }
+  .places-text { max-width: 500px; margin-top: 18px; font: 300 15px/24px var(--mono); color: var(--muted); }
+  .places-run { margin-top: 28px; animation: none; }
   .pill-ico { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #7c3aed; color: #fff; }
-  .places-btn { margin-top: 36px; color: var(--on-accent); background: linear-gradient(135deg, var(--btn-1) 0%, var(--btn-2) 50%, var(--btn-3) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 1px rgba(var(--btn-ring-rgb), .25); }
+  .places-btn { margin-top: 28px; color: var(--on-accent); background: linear-gradient(135deg, var(--btn-1) 0%, var(--btn-2) 50%, var(--btn-3) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 1px rgba(var(--btn-ring-rgb), .25); }
   @media (hover: hover) { .places-btn:hover { filter: brightness(1.08); } }
-  /* bigger than its column: the glass runs past the edge of the screen */
-  .places-art { --w: min(50vw + 24px, 860px); display: block; width: var(--w); max-width: none; height: auto; margin-left: clamp(0px, 50vw + 24px - var(--w), 200px); }
-  /* phones and tablets: one centred column, the capsule between the text and the pills */
+  .places-pic { position: absolute; top: 50%; right: -36px; width: 48%; translate: 0 -50%; pointer-events: none; }
+  .places-art { display: block; width: 100%; height: auto; }
+  /* phones and tablets: the capsule on top, its lower part melts into the banner; every text is under it, centred */
   @media (max-width: 1023px) {
-    .places-grid { display: flex; flex-direction: column; align-items: center; gap: 0; }
-    .places-copy { display: contents; }
-    h2, .places-text { text-align: center; }
-    h2 { font-size: 44px; }
-    .places-art { order: 1; width: min(560px, 86vw); margin: 32px -40px 0 0; }
-    .places-run { order: 2; margin-top: 32px; }
-    .places-btn { order: 3; margin-top: 28px; }
+    .places-box { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding: 0 40px 40px; background: radial-gradient(90% 60% at 50% 18%, rgba(var(--accent-rgb), .3), rgba(var(--accent-rgb), .08) 55%, transparent 80%), #0b0809; }
+    .places-pic { position: static; order: -1; align-self: center; width: min(520px, 100%); aspect-ratio: 1 / .76; margin-top: 28px; overflow: hidden; translate: none;
+      -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+    .places-copy { width: 100%; margin-top: 12px; text-align: center; }
+    .places-text { margin-inline: auto; }
+    .places-run { width: auto; margin-inline: -40px; }
   }
   @media (max-width: 767px) {
-    h2 { font-size: 32px; line-height: 38px; letter-spacing: -.6px; }
-    .places-text { margin-top: 16px; font-size: 14px; line-height: 22px; }
-    .places-art { width: 88vw; margin: 20px -56px 0 0; }
-    .places-run { margin-top: 24px; }
+    .places-box { padding: 0 20px 20px; }
+    .places-pic { width: 100%; margin-top: 20px; }
+    h2 { font-size: 30px; line-height: 36px; letter-spacing: -.5px; }
+    .places-text { margin-top: 14px; font-size: 14px; line-height: 22px; }
+    .places-run { margin-top: 24px; margin-inline: -20px; }
     .pill-ico { width: 22px; height: 22px; }
     .places-btn { width: 100%; min-height: 56px; margin-top: 24px; }
   }
-  @media (max-width: 374px) { h2 { font-size: 27px; line-height: 33px; } }
+  @media (max-width: 374px) { h2 { font-size: 25px; line-height: 31px; } }
+  @media (max-width: 319px) { h2 { font-size: 22px; line-height: 28px; } }
 </style>
