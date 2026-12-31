@@ -1,9 +1,8 @@
 ---
-// The second block of the general promotion page: the platforms we work for as a running line of pills, a button to the order form,
-// in a low banner of the grid's width; the glass capsule on the right is cut by its edges. On phones and tablets the capsule is on top, cut at the bottom.
+// The second block of the general promotion page: a low banner of the grid's width with a button to the order form. The glass capsule on the
+// right is cut by the banner's edges; on phones and tablets it is on top, in the banner's upper part, and that part cuts it at the bottom.
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
-import Bookmark from '@lucide/astro/icons/bookmark';
-import { promoOrderHref, promoTargets, type Promo } from '../promo';
+import { promoOrderHref, type Promo } from '../promo';
 interface Props { c: NonNullable<Promo['places']>; page: string }
 const { c, page } = Astro.props;
 const [before, after] = c.title.split(c.accent);
@@ -11,55 +10,63 @@ const [before, after] = c.title.split(c.accent);
 <section class="section places" aria-labelledby="places-title">
   <div class="container">
     <div class="places-box">
-    <div class="places-copy">
-      <h2 id="places-title" class="reveal">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
-      <p class="places-text reveal">{c.text}</p>
-      <div class="hero-platforms places-run">
-        <ul class="platforms-track" aria-label="Площадки, на которых продвигаем">
-          {[0, 1, 2, 3].map((n) => promoTargets.map((t) => (
-            <li class="platform-pill" aria-hidden={n > 0 ? 'true' : undefined}>
-              {t.logo ? <img src={`/logos/${t.logo}.svg`} width="26" height="26" alt="" loading="lazy" decoding="async" /> : <span class="pill-ico"><Bookmark size={15} aria-hidden="true" /></span>}{t.tile}
-            </li>
-          )))}
-        </ul>
+      <div class="places-copy">
+        <h2 id="places-title" class="reveal">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
+        <p class="places-text reveal" style="transition-delay:.08s">{c.text}</p>
+        <div class="places-act reveal" style="transition-delay:.16s"><a class="btn places-btn" href={promoOrderHref(page)}>{c.cta}<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a></div>
       </div>
-      <a class="btn places-btn" href={promoOrderHref(page)}>{c.cta}<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
-    </div>
-    <div class="places-pic" aria-hidden="true"><img class="places-art" src="/renders/capsule.webp" srcset="/renders/capsule-md.webp 720w, /renders/capsule.webp 1280w" sizes="(max-width: 1023px) 92vw, 620px" width="1280" height="1307" alt="" loading="lazy" decoding="async" /></div>
+      {/* three layers, one movement each: .places-in comes in, .places-art turns on hover, the image floats */}
+      <div class="places-pic" aria-hidden="true">
+        <div class="places-in reveal">
+          <div class="places-art"><img src="/renders/capsule.webp" srcset="/renders/capsule-md.webp 720w, /renders/capsule.webp 1280w" sizes="(max-width: 1023px) 92vw, 620px" width="1280" height="1307" alt="" loading="lazy" decoding="async" /></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
 <style>
-  .places-box { position: relative; overflow: hidden; isolation: isolate; display: grid; align-items: center; min-height: 440px; padding: 48px 56px; border-radius: var(--radius-xl);
-    background: radial-gradient(55% 110% at 84% 60%, rgba(var(--accent-rgb), .34), rgba(var(--accent-rgb), .1) 50%, transparent 78%), #0b0809; box-shadow: inset 0 0 0 1px var(--line); }
-  .places-copy { position: relative; z-index: 1; width: 53%; min-width: 0; }
+  .places-box { position: relative; overflow: hidden; isolation: isolate; display: grid; align-items: center; min-height: 380px; padding: 48px 56px; border-radius: var(--radius-xl); background: #0b0809; box-shadow: inset 0 0 0 1px var(--line); }
+  /* the light behind the capsule; brighter on hover */
+  .places-box::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(55% 120% at 88% 55%, rgba(var(--accent-rgb), .42), rgba(var(--accent-rgb), .12) 50%, transparent 78%); opacity: .8; transition: opacity .8s var(--ease); }
+  .places-copy { position: relative; z-index: 1; width: 56%; min-width: 0; }
   h2 { font-size: 44px; line-height: 50px; font-weight: 500; letter-spacing: -.8px; text-wrap: balance; }
-  .places-text { max-width: 500px; margin-top: 18px; font: 300 15px/24px var(--mono); color: var(--muted); }
-  .places-run { margin-top: 28px; animation: none; }
-  .pill-ico { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #7c3aed; color: #fff; }
-  .places-btn { margin-top: 28px; color: var(--on-accent); background: linear-gradient(135deg, var(--btn-1) 0%, var(--btn-2) 50%, var(--btn-3) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 1px rgba(var(--btn-ring-rgb), .25); }
-  @media (hover: hover) { .places-btn:hover { filter: brightness(1.08); } }
-  .places-pic { position: absolute; top: 50%; right: -36px; width: 48%; translate: 0 -50%; pointer-events: none; }
-  .places-art { display: block; width: 100%; height: auto; }
-  /* phones and tablets: the capsule on top, its lower part melts into the banner; every text is under it, centred */
-  @media (max-width: 1023px) {
-    .places-box { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding: 0 40px 40px; background: radial-gradient(90% 60% at 50% 18%, rgba(var(--accent-rgb), .3), rgba(var(--accent-rgb), .08) 55%, transparent 80%), #0b0809; }
-    .places-pic { position: static; order: -1; align-self: center; width: min(520px, 100%); aspect-ratio: 1 / .76; margin-top: 28px; overflow: hidden; translate: none;
-      -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
-    .places-copy { width: 100%; margin-top: 12px; text-align: center; }
-    .places-text { margin-inline: auto; }
-    .places-run { width: auto; margin-inline: -40px; }
+  .places-text { max-width: 540px; margin-top: 18px; font: 300 15px/24px var(--mono); color: var(--muted); }
+  .places-act { margin-top: 28px; }
+  .places-btn { color: var(--on-accent); background: linear-gradient(135deg, var(--btn-1) 0%, var(--btn-2) 50%, var(--btn-3) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 1px rgba(var(--btn-ring-rgb), .25); }
+  .places-pic { position: absolute; top: 50%; right: -120px; width: 49%; translate: 0 -50%; pointer-events: none; }
+  .places-art { transition: scale .9s var(--ease), rotate .9s var(--ease), translate .9s var(--ease); }
+  .places-art img { display: block; width: 100%; height: auto; }
+  @media (hover: hover) {
+    .places-btn:hover { filter: brightness(1.08); }
+    .places-box:hover::before { opacity: 1; }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .places-in.reveal { transform: translateX(140px) rotate(14deg) scale(.9); transition-duration: 1.3s; }
+    .places-in.reveal.in { transform: none; }
+    .places-art img { animation: places-float 7s ease-in-out infinite alternate; }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { .places-box:hover .places-art { scale: 1.06; rotate: -5deg; translate: -14px 0; } }
+  @keyframes places-float { from { transform: translateY(-6px); } to { transform: translateY(8px) rotate(1.5deg); } }
+  @media (max-width: 1023px) {
+    .places-box { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding: 0; }
+    .places-box::before { display: none; }
+    .places-pic { position: relative; right: auto; order: -1; width: 100%; height: 400px; overflow: hidden; translate: none; background: radial-gradient(70% 90% at 50% 60%, rgba(var(--accent-rgb), .42), transparent 100%), #17070c; }
+    .places-in { width: 560px; margin: 28px auto 0; }
+    .places-copy { width: 100%; padding: 36px 40px 40px; text-align: center; }
+    .places-text { margin-inline: auto; }
+  }
+  @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) { .places-in.reveal { transform: translateY(70px) rotate(8deg) scale(.94); } }
   @media (max-width: 767px) {
-    .places-box { padding: 0 20px 20px; }
-    .places-pic { width: 100%; margin-top: 20px; }
+    .places-pic { height: auto; aspect-ratio: 1 / .74; }
+    .places-in { width: 96%; margin-top: 18px; }
+    .places-copy { padding: 24px 20px 20px; }
     h2 { font-size: 30px; line-height: 36px; letter-spacing: -.5px; }
     .places-text { margin-top: 14px; font-size: 14px; line-height: 22px; }
-    .places-run { margin-top: 24px; margin-inline: -20px; }
-    .pill-ico { width: 22px; height: 22px; }
-    .places-btn { width: 100%; min-height: 56px; margin-top: 24px; }
+    .places-act { margin-top: 24px; }
+    .places-btn { width: 100%; }
   }
+  @media (max-width: 399px) { h2 { font-size: 28px; line-height: 34px; } }
   @media (max-width: 374px) { h2 { font-size: 25px; line-height: 31px; } }
   @media (max-width: 319px) { h2 { font-size: 22px; line-height: 28px; } }
 </style>
