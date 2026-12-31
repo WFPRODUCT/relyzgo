@@ -1,5 +1,5 @@
 {
-  "approved": false,
+  "approved": true,
   "packs": [
     {"id": "l1000", "kind": "track", "qty": 1000, "name": "1000 слушателей", "rub": 1800, "usd": 21, "main": true},
     {"id": "l1500", "kind": "track", "qty": 1500, "name": "1500 слушателей", "rub": 2440, "usd": 28},
