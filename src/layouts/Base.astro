@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/motion.css';
 import { brand, site, facts, faq, works, copy, about } from '../site';
 import { seller, legalPages } from '../legal';
 interface Props { title: string; description: string; path?: string; noindex?: boolean; jsonld?: boolean; ld?: object[]; ogType?: string; image?: string; theme?: string }
@@ -41,7 +42,7 @@ const ld = noindex ? null : {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
-  <noscript><style>.reveal { opacity: 1; filter: none; transform: none; }</style></noscript>
+  <noscript><style>.reveal, .reveal > * { opacity: 1 !important; filter: none; transform: none; }</style></noscript>
   {!noindex && <>
     <meta property="og:type" content={ogType} />
     <meta property="og:locale" content="ru_RU" />
