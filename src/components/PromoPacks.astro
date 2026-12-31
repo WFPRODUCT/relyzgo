@@ -28,7 +28,6 @@ const cut = `--cut:${corner};--bw:${bw}px;--bh:${bh}px`;
           <div class="pack-bg" aria-hidden="true">
             {/* the page's keychain behind the chosen pack: a colourless, hardly visible watermark */}
             {i === 1 && <img class="pack-mark" src={`/renders/${artOf(page)}-md.webp`} width="720" height="973" alt="" loading="lazy" decoding="async" />}
-            <svg class="pack-edge" width={bw} height={bh} viewBox={`0 0 ${bw} ${bh}`} fill="none"><path d={edge} /></svg>
           </div>
           <span class="pack-logos" role="img" aria-label={targets.map((t) => t.tile).join(', ')}>
             {targets.map((t) => <img src={`/logos/${t.logo === 'yandexmusic' ? 'yandexmusic-tile' : t.logo}.svg`} width="32" height="32" alt="" loading="lazy" decoding="async" />)}
@@ -47,19 +46,19 @@ const cut = `--cut:${corner};--bw:${bw}px;--bh:${bh}px`;
 
 <style>
   .packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 80px; }
-  .pack { --edge: var(--line); position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; padding: 32px; }
-  .pack:nth-child(2) { --edge: rgba(var(--accent-rgb), .45); }
-  /* the panel itself: everything but the corner, plus the corner with its cut-out */
-  .pack-bg { position: absolute; z-index: -1; inset: 0; overflow: hidden; border-radius: var(--radius-lg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge);
+  .pack { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; padding: 32px; }
+  /* the panel itself: everything but the corner, plus the corner with its cut-out. No outline: like the cards of Features, it is held by a soft colour and a thin grid */
+  .pack-bg { position: absolute; z-index: -1; inset: 0; overflow: hidden; border-radius: var(--radius-lg); background: radial-gradient(95% 75% at var(--gx, 100%) 100%, rgba(var(--accent-rgb), .15), transparent 72%), linear-gradient(#131315, #0b0b0c);
     -webkit-mask: linear-gradient(#000 0 0) 0 0 / calc(100% - var(--bw) + 1px) 100% no-repeat, linear-gradient(#000 0 0) 0 100% / 100% calc(100% - var(--bh) + 1px) no-repeat, var(--cut) 100% 0 / var(--bw) var(--bh) no-repeat;
     mask: linear-gradient(#000 0 0) 0 0 / calc(100% - var(--bw) + 1px) 100% no-repeat, linear-gradient(#000 0 0) 0 100% / 100% calc(100% - var(--bh) + 1px) no-repeat, var(--cut) 100% 0 / var(--bw) var(--bh) no-repeat; }
-  .pack:nth-child(2) .pack-bg { background: radial-gradient(120% 70% at 50% 0%, rgba(var(--accent-rgb), .2), transparent 70%), var(--panel); }
-  .pack-edge { position: absolute; top: 0; right: 0; stroke: var(--edge); stroke-width: 2; }
+  .pack:nth-child(3) .pack-bg { --gx: 0%; }
+  .pack:nth-child(2) .pack-bg { background: radial-gradient(120% 75% at 50% 0%, rgba(var(--accent-rgb), .3), transparent 72%), linear-gradient(#131315, #0b0b0c); }
+  .pack-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255, 255, 255, .1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .1) 1px, transparent 1px); background-size: 28px 28px; background-position: 100% 0; -webkit-mask-image: radial-gradient(ellipse 85% 60% at 100% 0%, #000, transparent); mask-image: radial-gradient(ellipse 85% 60% at 100% 0%, #000, transparent); }
   .pack-mark { position: absolute; top: 50%; right: -72px; width: 400px; max-width: none; height: auto; translate: 0 -50%; rotate: 14deg; filter: grayscale(1) brightness(1.5); opacity: .05; pointer-events: none; }
   .pack h3 { font-size: 24px; line-height: 32px; font-weight: 600; }
   .pack-text { margin-top: 8px; font: 300 14px/20px var(--mono); color: var(--muted); }
-  /* yandexmusic-tile.svg: the black logo on dark grey, else its square is lost on the black page */
-  /* the platform of the page in the cut-out; on the general page all three in a row */
+  /* the platform of the page in the cut-out; on the general page all three in a row.
+     yandexmusic-tile.svg: the black logo on dark grey, else its square is lost on the black page */
   .pack-logos { position: absolute; top: 0; right: 0; display: flex; gap: 4px; }
   .pack-logos img { width: 32px; height: 32px; border-radius: 10px; }
   .is-many .pack-logos img { width: 28px; height: 28px; border-radius: 9px; }
