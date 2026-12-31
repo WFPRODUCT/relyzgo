@@ -1,0 +1,61 @@
+---
+// Under the price cards of a promotion page: any other quantity. The slider goes over the same price rows as on the order page,
+// the button brings the chosen row there (promoOrderHref).
+import '../styles/range.css';
+import { reachRows, reachMarks, reachPos, promoOrderHref, money, type ReachKind } from '../promo';
+interface Props { page: string; kind: ReachKind }
+const { page, kind } = Astro.props;
+const rows = reachRows(kind), marks = reachMarks[kind];
+const start = kind === 'presave' ? 10000 : 25000; // a size the cards above do not have
+const at = rows.findIndex((r) => r.qty === start), now = rows[at];
+---
+<div class="own reveal" data-own data-rows={JSON.stringify(rows.map((r) => [r.name, r.price, promoOrderHref(page, r.id)]))}>
+  <div class="own-num">
+    <h3>Своё количество</h3>
+    <p data-own-name>{now.name}</p>
+  </div>
+  <div class="own-range">
+    <input class="rp-range" type="range" min="0" max={rows.length - 1} step="1" value={at} aria-label="Число слушателей" aria-valuetext={`${now.name}, ${now.price}`} style={`--p:${reachPos(start, kind)}`} />
+    <div class="rp-scale">
+      {marks.map((n, i) => <button type="button" data-own-to={rows.findIndex((r) => r.qty === n)} style={`--p:${reachPos(n, kind)}`} class={i === 0 ? 'is-first' : i === marks.length - 1 ? 'is-last' : n === 50000 ? 'is-mid' : undefined}>{money(n)}</button>)}
+    </div>
+  </div>
+  <div class="own-buy">
+    <b data-own-price>{now.price}</b>
+    <a class="btn btn-ghost btn-sm" href={promoOrderHref(page, now.id)}>Заказать</a>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-own]').forEach((box) => {
+    const rows = JSON.parse(box.dataset.rows!) as [string, string, string][];
+    const range = box.querySelector<HTMLInputElement>('.rp-range')!, name = box.querySelector('[data-own-name]')!, price = box.querySelector('[data-own-price]')!, link = box.querySelector('a')!;
+    const show = () => {
+      const i = Number(range.value), [n, p, href] = rows[i];
+      name.textContent = n; price.textContent = p; link.setAttribute('href', href);
+      range.style.setProperty('--p', String((i / (rows.length - 1)) * 100));
+      range.setAttribute('aria-valuetext', `${n}, ${p}`);
+    };
+    range.addEventListener('input', show);
+    box.querySelectorAll<HTMLElement>('[data-own-to]').forEach((b) => b.addEventListener('click', () => { range.value = b.dataset.ownTo!; show(); }));
+    show(); // a browser may keep the slider's place after a reload
+  });
+</script>
+
+<style>
+  .own { display: grid; grid-template-columns: 230px minmax(0, 1fr) auto; align-items: center; gap: 40px; margin-top: 16px; padding: 28px 32px; border-radius: var(--radius-lg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+  h3 { font: 300 14px/20px var(--mono); color: var(--muted); }
+  .own-num p { margin-top: 8px; font: 600 24px/32px var(--sans); color: #fff; white-space: nowrap; }
+  .own-range { container: rp / inline-size; min-width: 0; }
+  .own-range .rp-range { margin-top: 6px; }
+  .own-buy { display: flex; align-items: center; gap: 24px; }
+  .own-buy b { min-width: 118px; font: 700 24px/32px var(--sans); text-align: right; white-space: nowrap; }
+  .own-buy .btn { min-width: 140px; }
+  @media (max-width: 1023px) {
+    .own { grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 560px; margin-inline: auto; }
+    .own-buy { justify-content: space-between; gap: 16px; }
+    .own-buy b { min-width: 0; text-align: left; }
+  }
+  @media (max-width: 767px) { .own { margin-top: 12px; padding: 24px 20px; } }
+  @media (max-width: 359px) { .own-num p, .own-buy b { font-size: 21px; } .own-buy .btn { min-width: 112px; } }
+</style>

@@ -15,6 +15,11 @@ export interface Pack extends Reach { text: string; items: string[] }
 export const money = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, n > 9999 ? '\u00a0' : '');
 /** Every quantity on the slider of the order page: rows of a track (l…) and of a BandLink pre-save (p…). Prices follow coverplace.ru. */
 export const reach: Reach[] = prices.packs.map((p) => ({ ...p, price: `${String(p.rub).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0₽` }));
+// The slider goes over the rows of the price list, so small orders have small steps and big ones large steps.
+export type ReachKind = 'track' | 'presave';
+export const reachRows = (k: ReachKind) => reach.filter((x) => x.kind === k);
+export const reachMarks: Record<ReachKind, number[]> = { track: [1000, 10000, 50000, 100000], presave: [500, 10000, 50000] };
+export const reachPos = (n: number, k: ReachKind) => { const r = reachRows(k); return (r.findIndex((x) => x.qty === n) / (r.length - 1)) * 100; };
 // the three ready sizes on the promotion pages; the contents are the same, only the number of listeners differs
 const about: Record<string, string> = { l1000: 'Проверить отклик на трек', l5000: 'Поддержать новый релиз', l10000: 'Получить большой охват', p500: 'Проверить анонс', p1000: 'Подогреть интерес к релизу', p5000: 'Заявить о себе до премьеры' };
 const cards = (kind: string): Pack[] => reach.filter((p) => p.main && p.kind === kind).map((p) => ({ ...p, text: about[p.id], items: [`Рассылка ${money(p.qty)} слушателям`, 'Текст сообщения от нас', kind === 'presave' ? 'Ссылка на ваш пресейв' : 'Ссылка на вашу площадку', 'Отчёт с цифрами'] }));
@@ -29,6 +34,10 @@ export const promoTargets = [
   { name: 'Пресейв BandLink', tile: 'BandLink', what: 'пресейва в BandLink', logo: '', presave: true, link: 'band.link/…', label: 'Ссылка на пресейв', hint: 'Страница BandLink, где слушатель заранее сохраняет релиз' },
 ];
 export const promoReady = prices.approved;
+
+/** The tiles a promotion page is about: its own platform, or all three on the general page. */
+const pageTarget: Record<string, string> = { 'yandeks-muzyka': 'Яндекс Музыка', 'vk-muzyka': 'VK Музыка', spotify: 'Spotify', bandlink: 'Пресейв BandLink' };
+export const targetsOf = (page: string) => promoTargets.filter((t) => (pageTarget[page] ? t.name === pageTarget[page] : !t.presave));
 
 /** The order page of promotion: /order/prodvizhenie/ (src/pages/order/prodvizhenie.astro). Its query: «заказать продвижение трека». */
 export const promoOrder = {
@@ -279,7 +288,7 @@ export const promos: Promo[] = [
         { title: 'Отчёт', text: 'Присылаем цифры: сколько человек получили трек и сколько перешли.' },
       ],
     },
-    packs: { title: 'Стоимость продвижения музыки в VK', accent: 'музыки в VK', text: 'Цена зависит от числа получателей. Точное количество выберете при заказе.' },
+    packs: { title: 'Стоимость продвижения музыки в VK', accent: 'музыки в VK', text: 'Цена зависит от числа получателей. Нужное количество можно задать ползунком.' },
     compare: {
       title: 'Накрутка ВК и живая рассылка', accent: 'живая рассылка',
       text: 'Прослушивания для плейлиста или трека ВКонтакте продают дёшево. Посмотрите, что стоит за этой ценой.',
@@ -351,7 +360,7 @@ export const promos: Promo[] = [
         { title: 'Результат', text: 'Получаете отчёт на почту и сравниваете его с данными Spotify for Artists.' },
       ],
     },
-    packs: { title: 'Цена продвижения в Spotify', accent: 'в Spotify', text: 'Платите за получателей ссылки. На странице заказа можно выбрать любое число до 100 000.' },
+    packs: { title: 'Цена продвижения в Spotify', accent: 'в Spotify', text: 'Платите за получателей ссылки. Возьмите готовый вариант или задайте своё число ползунком.' },
     compare: {
       title: 'Купить прослушивания Spotify или найти слушателей', accent: 'найти слушателей',
       text: 'Spotify отсеивает искусственные стримы, и последствия достаются артисту.',

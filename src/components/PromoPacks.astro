@@ -1,9 +1,12 @@
 ---
 // Three packs of promotion work (src/promo.ts → packs). «Выбрать» opens the order page with this pack chosen.
 import Check from '@lucide/astro/icons/check';
-import { promoOrderHref, type Pack, type Promo } from '../promo';
+import Bookmark from '@lucide/astro/icons/bookmark';
+import PromoRange from './PromoRange.astro';
+import { promoOrderHref, targetsOf, type Pack, type Promo } from '../promo';
 interface Props { c: Promo['packs']; page: string; packs: Pack[] }
 const { c, page, packs } = Astro.props;
+const targets = targetsOf(page);
 const [before, after] = c.title.split(c.accent);
 ---
 <section class="section" id="packs" aria-labelledby="packs-title">
@@ -17,12 +20,18 @@ const [before, after] = c.title.split(c.accent);
         <article class="pack reveal" style={`transition-delay:${i * 0.08}s`}>
           <h3>{p.name}</h3>
           <p class="pack-text">{p.text}</p>
-          <p class="pack-price">{p.price}</p>
+          <div class="pack-row">
+            <p class="pack-price">{p.price}</p>
+            <span class="pack-logos" role="img" aria-label={targets.map((t) => t.tile).join(', ')}>
+              {targets.map((t) => (t.logo ? <img src={`/logos/${t.logo}.svg`} width="36" height="36" alt="" loading="lazy" decoding="async" /> : <span class="pack-ico"><Bookmark size={20} /></span>))}
+            </span>
+          </div>
           <ul>{p.items.map((t) => <li><Check size={18} aria-hidden="true" />{t}</li>)}</ul>
           <a class={i === 1 ? 'btn btn-light btn-sm' : 'btn btn-ghost btn-sm'} href={promoOrderHref(page, p.id)} aria-label={`Выбрать: ${p.name}`}>Выбрать</a>
         </article>
       ))}
     </div>
+    <PromoRange page={page} kind={targets[0].presave ? 'presave' : 'track'} />
   </div>
 </section>
 
@@ -32,7 +41,13 @@ const [before, after] = c.title.split(c.accent);
   .pack:nth-child(2) { background: radial-gradient(120% 70% at 50% 0%, rgba(var(--accent-rgb), .2), transparent 70%), var(--panel); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .45); }
   .pack h3 { font-size: 24px; line-height: 32px; font-weight: 600; }
   .pack-text { margin-top: 8px; font: 300 14px/20px var(--mono); color: var(--muted); }
-  .pack-price { margin-top: 24px; font: 700 28px/36px var(--sans); white-space: nowrap; }
+  .pack-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
+  /* the platform of the page; on the general page all three, overlapping */
+  .pack-logos { display: flex; flex: none; }
+  .pack-logos img, .pack-ico { width: 36px; height: 36px; border-radius: 11px; }
+  .pack-logos img + img { margin-left: -8px; box-shadow: 0 0 0 2px #0c0c0c; }
+  .pack-ico { display: grid; place-items: center; background: #7c3aed; color: #fff; }
+  .pack-price { font: 700 28px/36px var(--sans); white-space: nowrap; }
   .pack ul { display: grid; gap: 12px; margin: 24px 0 32px; padding: 24px 0 0; border-top: 1px solid var(--line); list-style: none; }
   .pack li { display: flex; gap: 10px; font: 400 15px/22px var(--sans); }
   .pack li :global(svg) { flex: none; margin-top: 2px; color: var(--accent-light); }
