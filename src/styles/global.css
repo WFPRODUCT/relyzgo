@@ -1344,6 +1344,11 @@ img, svg { display: block; }
   .legal-facts dt { font-size: 14px; line-height: 20px; }
 }
 
+/* A drawn picture in an article (src/components/deep/Art.astro) with its caption; the slot keeps the place until the picture gets there */
+.prose .post-art { margin: 32px 0; }
+.prose .post-art figcaption { margin-top: 12px; font-size: 14px; line-height: 20px; text-align: center; text-wrap: balance; color: var(--dim); }
+.prose .post-art img { margin: 0; }
+
 /* iPhone and iPad: Safari cuts a layer that it draws on its own (a canvas, an animated, blurred or blended element) by the straight edges of the parent, so square
    corners stick out of a rounded block. A clip-path of the same shape cuts such layers right. The shape must repeat the block's border-radius.
    A new rounded block with such a layer inside goes to this list. */

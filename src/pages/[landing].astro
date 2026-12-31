@@ -12,9 +12,11 @@ import Reviews from '../components/Reviews.astro';
 import Faq from '../components/Faq.astro';
 import Footer from '../components/Footer.astro';
 import PostCard from '../components/PostCard.astro';
+import Deep from '../components/deep/Deep.astro';
 import Guide from '../components/Guide.astro';
 import { landings, worksOf, type Landing } from '../landings';
 import { guides } from '../guides';
+import { landingDeep } from '../deep';
 import { posts } from '../blog';
 import { site, copy, works } from '../site';
 export const getStaticPaths = () => landings.map((l) => ({ params: { landing: l.slug }, props: { l } }));
@@ -22,6 +24,9 @@ const { l } = Astro.props as { l: Landing };
 const path = `/${l.slug}/`;
 const url = `${site.url}${path}`;
 const related = l.related.posts.map((s) => posts.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p);
+// deep blocks follow the block they name; one that follows another deep block names its kind
+const deep = (landingDeep[l.slug] ?? []).map((b, i) => ({ b, id: `deep-${i + 1}` }));
+const deepAfter = (name: string) => { const out: typeof deep = []; let on = false; for (const d of deep) { if ((l.blocks as string[]).includes(d.b.after)) on = d.b.after === name; if (on) out.push(d); } return out; };
 const price = Number(copy.post.barPrice.replace(/\D/g, ''));
 const ld = [
   { '@type': 'Service', name: l.h1, serviceType: l.service, description: l.description, url, areaServed: 'RU', provider: { '@id': `${site.url}/#organization` },
@@ -35,8 +40,8 @@ const ld = [
 <Base title={l.title} description={l.description} path={path} ld={ld} theme={l.theme}>
   <Hero h1Parts={l.h1Parts} intro={l.intro} ticker={l.ticker} crumbs={[['Главная', '/'], [l.service]]} />
   <main>
-    {l.blocks.map((b) => (
-      b === 'features' ? <Features c={l.features} />
+    {l.blocks.map((b) => (<>
+      {b === 'features' ? <Features c={l.features} />
       : b === 'steps' ? <Steps c={l.steps} />
       : b === 'works' ? <Works c={l.works} calc={l.calc} promo={l.promo} items={worksOf(l, works.items)} />
       : b === 'guide' ? <Guide c={guides[l.slug]} />
@@ -51,8 +56,9 @@ const ld = [
             <div class="post-grid is-small">{related.map((p, i) => <PostCard post={p} i={i} level={3} small />)}</div>
           </div>
         </section>
-      ) : null
-    ))}
+      ) : null}
+      {deepAfter(b).map((d) => <Deep {...d} />)}
+    </>))}
   </main>
   <Footer c={l.footer} />
 </Base>

@@ -53,7 +53,7 @@ export const income = (k: PlatformKey, n: number, share = 1) => {
 // the calculator page (src/pages/kalkulyator-royalti.astro); `updated` is its sitemap lastmod
 export const calcPage = {
   path: '/kalkulyator-royalti/',
-  updated: '2026-12-29',
+  updated: '2026-12-31',
   title: 'Сколько платят за прослушивание: калькулятор по площадкам',
   description: 'Сколько платят за 1, 1000 и миллион прослушиваний в Яндекс Музыке, VK Музыке, Звуке и Spotify в 2026 году. Калькулятор роялти посчитает доход трека.',
   h1: 'Сколько платят площадки за прослушивание',

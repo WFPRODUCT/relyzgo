@@ -9,10 +9,13 @@ import PromoPlaces from '../components/PromoPlaces.astro';
 import PromoTiles from '../components/PromoTiles.astro';
 import PromoPacks from '../components/PromoPacks.astro';
 import PromoCompare from '../components/PromoCompare.astro';
+import Reviews from '../components/Reviews.astro';
+import Deep from '../components/deep/Deep.astro';
 import Faq from '../components/Faq.astro';
 import PostCard from '../components/PostCard.astro';
 import Footer from '../components/Footer.astro';
 import { promos, promoTargets, artOf, packsOf, promoPath, promoOrderHref, promoReady, type Promo } from '../promo';
+import { promoDeep, promoReviews } from '../deep';
 import { posts } from '../blog';
 import { site } from '../site';
 export const getStaticPaths = () => {
@@ -25,6 +28,11 @@ const path = promoPath(p);
 const url = `${site.url}${path}`;
 const related = p.related.posts.map((s) => posts.find((x) => x.slug === s)).filter((x): x is NonNullable<typeof x> => !!x);
 const cta = { label: p.kind === 'presave' ? 'Продвинуть пресейв' : 'Продвинуть трек', short: 'Продвинуть', href: promoOrderHref(p.slug) };
+// deep blocks follow the block they name; one that follows another deep block names its kind
+const deep = (promoDeep[p.slug] ?? []).map((b, i) => ({ b, id: `deep-${i + 1}` }));
+const own = ['features', 'guide', 'steps', 'compare'];
+const deepAfter = (name: string) => { const out: typeof deep = []; let on = false; for (const d of deep) { if (own.includes(d.b.after)) on = d.b.after === name; if (on) out.push(d); } return out; };
+const reviews = promoReviews[p.slug];
 const prices = packsOf(p).map((x) => x.rub);
 const ld = [
   { '@type': 'Service', name: p.h1, serviceType: p.service, description: p.description, url, areaServed: 'RU', provider: { '@id': `${site.url}/#organization` },
@@ -42,9 +50,14 @@ const ld = [
     {p.tiles && <PromoTiles c={p.tiles} />}
     <PromoPacks c={p.packs} page={p.slug} packs={packsOf(p)} />
     <Features c={p.features} />
+    {deepAfter('features').map((d) => <Deep {...d} />)}
     <Guide c={p.guide} />
+    {deepAfter('guide').map((d) => <Deep {...d} />)}
     <Steps c={p.steps} />
+    {deepAfter('steps').map((d) => <Deep {...d} />)}
     <PromoCompare c={p.compare} art={artOf(p.slug)} service={p.service} />
+    {deepAfter('compare').map((d) => <Deep {...d} />)}
+    <Reviews c={reviews} pick={reviews.pick} />
     <Faq title={p.faq.title} items={p.faq.items} />
     {related.length > 0 && (
       <section class="section related" aria-labelledby="related-title">

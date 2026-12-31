@@ -1,7 +1,9 @@
 // Blog posts live in src/content/blog/*.md. Optional `calc: yandex|vk|zvuk|spotify` puts the royalty calculator where the post has <div class="calc-slot"></div>. Frontmatter: title (≤60), description (120–160), h1, lead, date, updated, tag, covers (3 works), optional emoji (one name from public/emoji: shown alone in the middle of the post card instead of the covers)
 // Optional `tool: isrc|cover|snippet|release|beat` puts a free tool (src/components/tools) in the same slot
+// Optional `art:` lists drawn pictures (src/components/deep/Art.astro); each goes to the next <div class="art-slot"></div> with its caption `text`
 import type { ToolKey } from './tools';
-type Front = { title: string; description: string; h1: string; lead: string; date: string; updated: string; tag: string; covers: string[]; emoji?: string; faq?: { q: string; a: string }[]; featured?: boolean; calc?: 'yandex' | 'vk' | 'zvuk' | 'spotify'; tool?: ToolKey };
+import type { ArtName } from './deep';
+type Front = { title: string; description: string; h1: string; lead: string; date: string; updated: string; tag: string; covers: string[]; emoji?: string; faq?: { q: string; a: string }[]; featured?: boolean; calc?: 'yandex' | 'vk' | 'zvuk' | 'spotify'; tool?: ToolKey; art?: { name: ArtName; alt: string; text: string; cover?: string; logo?: string }[] };
 const files = import.meta.glob<{ frontmatter: Front; Content: any; rawContent: () => string; getHeadings: () => { depth: number; slug: string; text: string }[] }>('./content/blog/*.md', { eager: true });
 export const posts = Object.entries(files)
   .map(([p, m]) => {

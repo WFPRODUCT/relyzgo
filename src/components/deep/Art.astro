@@ -1,0 +1,241 @@
+---
+// Pictures of the deep blocks (src/deep.ts), drawn in code: they take the page's accent colour and weigh nothing.
+// Sizes inside a scene are in cqw (percent of the panel's width), so a picture looks the same on a phone and on a computer.
+import Play from '@lucide/astro/icons/play';
+import Heart from '@lucide/astro/icons/heart';
+import Check from '@lucide/astro/icons/check';
+import Headphones from '@lucide/astro/icons/headphones';
+import ShieldCheck from '@lucide/astro/icons/shield-check';
+import AudioLines from '@lucide/astro/icons/audio-lines';
+import FileText from '@lucide/astro/icons/file-text';
+import { reach } from '../../promo';
+import type { ArtName } from '../../deep';
+interface Props { name: ArtName; alt: string; cover?: string; logo?: string; wide?: boolean }
+const { name, alt, cover = 'release-04', logo, wide } = Astro.props;
+const img = (f: string) => `/works/${f}-sm.webp`;
+const logoSrc = (l: string) => `/logos/${l}.svg`;
+const bars = (n: number, seed = 7) => Array.from({ length: n }, (_, i) => Math.round(22 + 74 * Math.abs(Math.sin(i * 0.9 + seed) * Math.cos(i * 0.37 + seed * 2))));
+const wave = (y: number, a: number, len: number) => { let d = `M0 ${y}`; for (let x = 0; x < 1800; x += len) d += ` q${len / 4} ${-a} ${len / 2} 0 t${len / 2} 0`; return d; };
+// price of one recipient, from the price list
+const each = ['l1000', 'l2500', 'l5000', 'l10000'].map((id) => { const p = reach.find((x) => x.id === id)!; return { n: p.qty, v: p.rub / p.qty }; });
+const rub = (v: number) => `${v.toFixed(2).replace('.', ',')}\u00a0₽`;
+// a dotted globe: points on a sphere turned towards the viewer
+const globe = Array.from({ length: 13 }, (_, r) => { const lat = ((r - 6) / 7) * (Math.PI / 2); const n = Math.round(30 * Math.cos(lat)); return Array.from({ length: n }, (_, k) => { const lon = -Math.PI / 2 + ((k + 0.5) / n) * Math.PI; return [300 + 205 * Math.cos(lat) * Math.sin(lon), 250 - 205 * Math.sin(lat), Math.cos(lat) * Math.cos(lon)]; }); }).flat();
+const cities = [[238, 168], [352, 142], [300, 232], [402, 226], [214, 282], [330, 330]];
+const days = Array.from({ length: 28 }, (_, i) => i + 1);
+const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресейв', 17: 'Рассылка', 26: 'Релиз' };
+---
+<div class={`art${wide ? ' is-wide' : ''}`} role="img" aria-label={alt}>
+  <div class="art-box"><div class="art-in" aria-hidden="true">
+  {name === 'mail' && <>
+    <svg class="fill" viewBox="0 0 600 500" preserveAspectRatio="xMidYMid slice">{[120, 185, 250, 315].map((r, i) => <circle cx="300" cy="250" r={r} class="ring" style={`opacity:${0.5 - i * 0.1}`} />)}</svg>
+    {[[14, 20], [84, 16], [91, 56], [9, 62], [24, 88], [77, 87], [50, 8]].map(([x, y], i) => <span class="dot" style={`left:${x}%;top:${y}%;--d:${i * 0.35}s`}><Headphones /></span>)}
+    <div class="msg">
+      <small>Новый трек для вас</small>
+      <div class="row"><img src={img(cover)} width="320" height="320" alt="" loading="lazy" decoding="async" /><span><b>Ваш трек</b><i>Имя артиста</i></span></div>
+      <div class="bars">{bars(34).map((h) => <i style={`height:${h}%`}></i>)}</div>
+      <span class="pill"><Play />Слушать</span>
+    </div>
+  </>}
+  {name === 'wave' && <>
+    <svg class="fill waves" viewBox="0 0 600 500" preserveAspectRatio="none">{[[190, 70, 600], [235, 95, 600], [280, 60, 600], [325, 85, 600]].map(([y, a, l], i) => <path d={wave(y, a, l)} style={`--o:${0.75 - i * 0.16};--t:${14 + i * 5}s`} />)}</svg>
+    {[['release-07', 9, 21, 17], ['release-13', 73, 17, 18], ['release-10', 12, 63, 15], ['release-16', 75, 62, 16]].map(([f, x, y, w]) => <img class="float" src={img(f as string)} width="320" height="320" alt="" loading="lazy" decoding="async" style={`left:${x}%;top:${y}%;width:${w}%`} />)}
+    <div class="hero-cover"><img src={img(cover)} width="320" height="320" alt="" loading="lazy" decoding="async" /><span class="like"><Heart /></span></div>
+  </>}
+  {name === 'curve' && <>
+    <svg class="fill" viewBox="0 0 600 500" preserveAspectRatio="xMidYMid meet">
+      {[130, 210, 290, 370].map((y) => <path class="grid" d={`M60 ${y}H550`} />)}
+      <path class="area" d="M60 130 C130 150 180 158 260 166 S460 186 550 196 V400 H60Z" />
+      <path class="line" d="M60 130 C130 150 180 158 260 166 S460 186 550 196" />
+      <path class="line is-dim" d="M60 130 C90 140 100 300 150 332 S400 368 550 374" />
+      <path class="grid is-cut" d="M172 100V400" />
+      <text x="182" y="116">30 секунд</text><text x="60" y="438">Начало</text><text x="550" y="438" text-anchor="end">Конец</text>
+      <text x="548" y="176" text-anchor="end" class="hi">Песню дослушали</text><text x="548" y="354" text-anchor="end">Переключили</text>
+    </svg>
+  </>}
+  {name === 'price' && <div class="chart">
+    <small>Цена за одного получателя</small>
+    <div class="cols">{each.map((e) => <div><b>{rub(e.v)}</b><i style={`--h:${e.v / each[0].v}`}></i><span>{String(e.n).replace(/\B(?=(\d{3})+$)/g, e.n > 9999 ? '\u00a0' : '')}</span></div>)}</div>
+  </div>}
+  {name === 'odds' && <div class="chart is-two">
+    <small>Шанс попасть в «Мою волну» на следующий день</small>
+    <div class="cols"><div><b>71%</b><i style="--h:.71"></i><span>10 слушателей</span></div><div><b>89%</b><i style="--h:.89"></i><span>100 слушателей</span></div></div>
+  </div>}
+  {name === 'shares' && <div class="shares">
+    <small>Песня заработала 10 000 ₽. Сколько получит артист</small>
+    {[['Дистрибьютор берёт 30%', 70, '7000 ₽'], ['Дистрибьютор берёт 15%', 85, '8500 ₽'], ['relyzgo, доля 0%', 100, '10 000 ₽']].map(([t, v, s], i) => <div class={i === 2 ? 'is-us' : ''}><span>{t}</span><b>{s}</b><i><u style={`width:${v}%`}></u></i></div>)}
+  </div>}
+  {name === 'presave' && <div class="handset">
+    <img class="hs-bg" src={img(cover)} width="320" height="320" alt="" loading="lazy" decoding="async" />
+    <img class="hs-cover" src={img(cover)} width="320" height="320" alt="" loading="lazy" decoding="async" />
+    <b>Ваш релиз</b><small>Выйдет 14 февраля</small>
+    {[['yandexmusic', 'Яндекс Музыка'], ['vkmusic', 'VK Музыка'], ['zvuk', 'Звук']].map(([l, t], i) => <div class={`hs-row${i ? '' : ' is-on'}`}><img src={logoSrc(l)} width="24" height="24" alt="" loading="lazy" decoding="async" /><span>{t}</span>{i ? <em>Сохранить</em> : <Check />}</div>)}
+  </div>}
+  {name === 'calendar' && <div class="cal">
+    <div class="cal-head"><b>Месяц релиза</b><small>4 недели</small></div>
+    <div class="cal-grid">{days.map((d) => <span class={marks[d] ? (d === 26 ? 'is-big' : 'is-on') : d > 10 && d < 26 ? 'is-in' : ''}>{d}</span>)}</div>
+    <div class="cal-keys">{Object.entries(marks).map(([d, t]) => <span><b>{d}</b>{t}</span>)}</div>
+  </div>}
+  {name === 'flow' && <>
+    <svg class="fill" viewBox="0 0 600 500" preserveAspectRatio="none">{[75, 162, 250, 338, 425].map((y) => <path class="wire" d={`M300 250 C400 250 400 ${y} 510 ${y}`} />)}<path class="wire" d="M120 250H300" /></svg>
+    <div class="src"><img src={img(cover)} width="320" height="320" alt="" loading="lazy" decoding="async" /><b>Трек.wav</b></div>
+    <span class="hub"><ShieldCheck /></span>
+    {['yandexmusic', 'vkmusic', 'zvuk', 'spotify', 'applemusic'].map((l, i) => <img class="out" src={logoSrc(l)} width="48" height="48" alt="" loading="lazy" decoding="async" style={`top:${15 + i * 17.5}%`} />)}
+  </>}
+  {name === 'card' && <div class="acard">
+    <div class="acard-top"><img src={img(cover)} width="320" height="320" alt="" loading="lazy" decoding="async" />{logo && <img class="acard-logo" src={logoSrc(logo)} width="32" height="32" alt="" loading="lazy" decoding="async" />}<b>Имя артиста</b><span class="pill"><Play />Слушать</span></div>
+    <div class="acard-list">{['release-11', 'release-14', 'release-17'].map((f, i) => <div><img src={img(f)} width="320" height="320" alt="" loading="lazy" decoding="async" /><span>{['Новый сингл', 'Прошлый релиз', 'Первый трек'][i]}</span><Heart /></div>)}</div>
+  </div>}
+  {name === 'tags' && <div class="doc-art">
+    <div class="doc-head"><AudioLines /><b>Данные релиза</b></div>
+    {[['Исполнитель', 'Имя артиста'], ['Название', 'Ночной город'], ['Гость', 'Имя гостя'], ['Автор слов', 'Фамилия Имя'], ['Автор музыки', 'Фамилия Имя'], ['Язык', 'Русский']].map(([k, v]) => <div class="doc-row"><span>{k}</span><b>{v}</b><Check /></div>)}
+  </div>}
+  {name === 'rights' && <div class="doc-art is-doc">
+    <div class="doc-head"><FileText /><b>Папка к релизу</b></div>
+    {[['Чек', 'Платный тариф'], ['Скачано', 'При подписке'], ['Текст', 'Свой'], ['Голос', 'Не копия звезды'], ['Обложка', 'Своя']].map(([k, v]) => <div class="doc-row"><span>{k}</span><b>{v}</b><Check /></div>)}
+    <svg class="sign" viewBox="0 0 220 60"><path d="M6 44c18-30 30-38 34-28s-22 34-10 32 26-34 38-34-14 32 0 30 22-24 32-24-6 22 6 22 20-16 30-16 4 14 16 12 24-8 62-14" /></svg>
+  </div>}
+  {name === 'player' && <div class="clip">
+    <div class="clip-top"><img src={img(cover)} width="320" height="320" alt="" loading="lazy" decoding="async" /><span><b>Ваш трек</b><i>Отрывок для клипов</i></span></div>
+    <div class="bars">{bars(56, 3).map((h, i) => <i class={i > 21 && i < 37 ? 'is-on' : ''} style={`height:${h}%`}></i>)}<u></u></div>
+    <div class="clip-time"><span>0:00</span><b>Припев, 35 секунд</b><span>2:40</span></div>
+  </div>}
+  {name === 'globe' && <>
+    <svg class="fill" viewBox="0 0 600 500" preserveAspectRatio="xMidYMid meet">
+      {globe.map(([x, y, z]) => <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r={(0.9 + z * 2.1).toFixed(2)} class="gdot" style={`opacity:${(0.14 + z * 0.46).toFixed(2)}`} />)}
+      {cities.slice(1).map(([x, y], i) => <path class="wire" d={`M${cities[0][0]} ${cities[0][1]} Q${(cities[0][0] + x) / 2} ${Math.min(cities[0][1], y) - 60 + i * 8} ${x} ${y}`} />)}
+      {cities.map(([x, y], i) => <><circle cx={x} cy={y} r="14" class="pulse" style={`--d:${i * 0.5}s`} /><circle cx={x} cy={y} r="5" class="city" /></>)}
+    </svg>
+  </>}
+  {name === 'tracks' && <div class="album">
+    <img src={img(cover)} width="320" height="320" alt="" loading="lazy" decoding="async" />
+    <div>{[['Заглавная песня', '2:48'], ['Сингл до альбома', '3:05'], ['Спокойный трек', '3:31'], ['Фит', '2:56'], ['Финал', '4:02']].map(([t, d], i) => <span class={i < 2 ? 'is-on' : ''}><i>{i + 1}</i><b>{t}</b><small>{d}</small></span>)}</div>
+  </div>}
+  {name === 'lyrics' && <div class="lyrics">
+    <div class="clip-top"><img src={img(cover)} width="320" height="320" alt="" loading="lazy" decoding="async" /><span><b>Ваш трек</b><i>Имя артиста</i></span></div>
+    <p>Город выключает свет</p><p>Мы идём, и спешки нет</p><p class="is-on">Пой со мной до темноты</p><p>В этой песне я и ты</p>
+    <u><i></i></u>
+  </div>}
+  </div></div>
+</div>
+
+<style>
+  .art { position: relative; aspect-ratio: 6 / 5; overflow: hidden; isolation: isolate; border-radius: var(--radius-xl); background: radial-gradient(70% 70% at 50% 50%, rgba(var(--accent-rgb), .2), rgba(var(--accent-rgb), .05) 60%, transparent 100%), #0a0a0b; box-shadow: inset 0 0 0 1px var(--line); }
+  .art-box { position: absolute; inset: 0; container-type: inline-size; }
+  .is-wide { aspect-ratio: 16 / 9; } .is-wide .art-box { inset-inline: 16.25%; } .art .fill { overflow: visible; }
+  .art-in { position: absolute; inset: 0; display: grid; place-items: center; font: 500 max(11px, 2.5cqw)/1.35 var(--sans); }
+  .art :global(svg) { width: 1.25em; height: 1.25em; flex: none; }
+  .art img { object-fit: cover; }
+  .art b { font-weight: 600; } .art i, .art em { font-style: normal; } .art small { font-size: 1em; color: var(--dim); }
+  .art .fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ring { fill: none; stroke: var(--accent); stroke-width: 1; }
+  .wire { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 8; stroke-linecap: round; opacity: .75; vector-effect: non-scaling-stroke; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; gap: .5em; padding: .65em 1.1em; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 700; white-space: nowrap; }
+  .pill :global(svg) { fill: currentColor; }
+  .bars { position: relative; display: flex; align-items: center; justify-content: space-between; height: 9cqw; }
+  .bars i { width: .55cqw; min-width: 2px; border-radius: 9px; background: rgba(255, 255, 255, .28); }
+  .bars i.is-on { background: var(--accent); }
+  /* mail */
+  .dot { position: absolute; display: grid; place-items: center; width: 8.4cqw; height: 8.4cqw; border-radius: 50%; background: #161617; color: var(--accent-light); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .45); translate: -50% -50%; }
+  .msg { position: relative; display: grid; gap: 3cqw; width: 50cqw; padding: 4cqw; border-radius: 4.5cqw 4.5cqw 4.5cqw 1cqw; background: #141415; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 5cqw 12cqw rgba(0, 0, 0, .6); }
+  .row { display: flex; align-items: center; gap: 3cqw; }
+  .row img { width: 13cqw; height: 13cqw; border-radius: 2.2cqw; }
+  .row b, .row i { display: block; } .row b { font-size: 1.3em; } .row i { color: var(--dim); }
+  /* wave */
+  .waves path { fill: none; stroke: var(--accent); stroke-width: 2.5; opacity: var(--o); vector-effect: non-scaling-stroke; }
+  .float { position: absolute; height: auto; aspect-ratio: 1; border-radius: 2.6cqw; opacity: .62; }
+  .hero-cover { position: relative; width: 34cqw; }
+  .hero-cover img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 4.4cqw; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 0 16cqw rgba(var(--accent-rgb), .45); }
+  .like { position: absolute; right: -4cqw; bottom: -4cqw; display: grid; place-items: center; width: 11cqw; height: 11cqw; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 1.6em; }
+  .like :global(svg) { fill: currentColor; }
+  /* curve */
+  .grid { stroke: rgba(255, 255, 255, .09); fill: none; } .grid.is-cut { stroke: rgba(255, 255, 255, .4); stroke-dasharray: 4 6; }
+  .area { fill: rgba(var(--accent-rgb), .13); } .line { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; } .line.is-dim { stroke: rgba(255, 255, 255, .42); }
+  .art text { fill: var(--dim); font: 500 17px var(--sans); } .art text.hi { fill: #fff; font-weight: 600; }
+  /* price, odds */
+  .chart { display: grid; grid-template-rows: auto 1fr; gap: 4cqw; width: 80cqw; height: 66cqw; text-align: center; }
+  .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4cqw; min-height: 0; }
+  .is-two .cols { grid-template-columns: repeat(2, 24cqw); justify-content: center; gap: 9cqw; }
+  .cols > div { display: flex; flex-direction: column; justify-content: flex-end; gap: 1.6cqw; min-height: 0; }
+  .cols b { font-size: 1.35em; white-space: nowrap; } .cols span { color: var(--dim); white-space: nowrap; }
+  .cols i { height: calc(var(--h) * 46cqw); border-radius: 2cqw 2cqw .6cqw .6cqw; background: linear-gradient(rgba(var(--accent-rgb), .55), rgba(var(--accent-rgb), .08)); }
+  .cols > div:last-child i { background: linear-gradient(var(--accent), rgba(var(--accent-rgb), .25)); }
+  /* shares */
+  .shares { display: grid; gap: 5cqw; width: 78cqw; }
+  .shares > div { display: grid; grid-template-columns: 1fr auto; gap: 1.6cqw; color: var(--dim); }
+  .shares i { grid-column: 1 / -1; height: 3.4cqw; border-radius: 9px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+  .shares u { display: block; height: 100%; border-radius: 9px; background: rgba(255, 255, 255, .3); }
+  .shares .is-us { color: #fff; } .shares .is-us u { background: var(--accent); }
+  /* presave */
+  .handset { position: relative; align-self: end; display: flex; flex-direction: column; align-items: center; width: 47cqw; height: 74cqw; padding: 5cqw 3.6cqw 0; overflow: hidden; border-radius: 6cqw 6cqw 0 0; background: #121213; box-shadow: 0 0 0 1.2cqw #1d1d1f, 0 0 0 1.4cqw rgba(255, 255, 255, .16); }
+  .hs-bg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .22; scale: 1.4; filter: blur(3cqw); }
+  .handset > :not(.hs-bg) { position: relative; }
+  .hs-cover { width: 24cqw; height: 24cqw; margin-bottom: 2.4cqw; border-radius: 2.6cqw; }
+  .handset > b { font-size: 1.35em; } .handset > small { margin-bottom: 2.6cqw; color: rgba(255, 255, 255, .7); }
+  .hs-row { display: flex; align-items: center; gap: 1.8cqw; width: 100%; padding: 1.7cqw 0; border-top: 1px solid rgba(255, 255, 255, .12); white-space: nowrap; }
+  .hs-row img { width: 5cqw; height: 5cqw; border-radius: 50%; } .hs-row span { flex: 1; } .hs-row em { color: var(--accent-light); font-size: .9em; } .hs-row :global(svg) { color: var(--accent-light); }
+  /* calendar */
+  .cal { width: 74cqw; }
+  .cal-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3cqw; } .cal-head b { font-size: 1.4em; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 1.6cqw; text-align: center; }
+  .cal-grid span { display: grid; place-items: center; height: 9cqw; color: rgba(255, 255, 255, .45); }
+  .cal-grid .is-in { background: rgba(var(--accent-rgb), .1); color: #fff; }
+  .cal-grid .is-on { border-radius: 2.4cqw; background: rgba(var(--accent-rgb), .28); color: #fff; font-weight: 700; }
+  .cal-grid .is-big { border-radius: 2.4cqw; background: var(--accent); color: var(--on-accent); font-weight: 800; }
+  .cal-keys { display: flex; justify-content: space-between; gap: 1cqw; margin-top: 4cqw; font-size: .95em; white-space: nowrap; color: var(--dim); }
+  .cal-keys b { margin-right: .4em; color: var(--accent-light); }
+  /* flow */
+  .src { position: absolute; left: 7%; top: 50%; width: 23cqw; translate: 0 -50%; text-align: center; }
+  .src img { width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 1.6cqw; border-radius: 3cqw; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14); } .src b { position: absolute; inset: 100% 0 auto; }
+  .hub { position: relative; display: grid; place-items: center; width: 15cqw; height: 15cqw; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 2em; box-shadow: 0 0 12cqw rgba(var(--accent-rgb), .5); }
+  .out { position: absolute; right: 7%; width: 10.5cqw; height: 10.5cqw; border-radius: 50%; translate: 0 -50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
+  /* artist card */
+  .acard { align-self: end; width: 62cqw; height: 74cqw; overflow: hidden; border-radius: 5cqw 5cqw 0 0; background: #121213; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 0 16cqw rgba(0, 0, 0, .6); }
+  .acard-top { position: relative; display: flex; align-items: flex-end; justify-content: space-between; height: 40cqw; padding: 4cqw; }
+  .acard-top > img:first-child { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+  .acard-logo { position: absolute; top: 3.4cqw; left: 3.4cqw; width: 7cqw; height: 7cqw; border-radius: 50%; }
+  .acard-top b, .acard-top .pill { position: relative; } .acard-top b { font-size: 1.5em; white-space: nowrap; }
+  .acard-list { display: grid; gap: 2.4cqw; padding: 1cqw 4cqw; } .acard-list > div { display: flex; align-items: center; gap: 2.6cqw; } .acard-list span { flex: 1; }
+  .acard-list img { width: 8.4cqw; height: 8.4cqw; border-radius: 1.6cqw; } .acard-list :global(svg) { color: var(--dim); } .acard-list > div:first-child :global(svg) { color: var(--accent); fill: currentColor; }
+  /* data sheets */
+  .doc-art { position: relative; width: 66cqw; padding: 4.4cqw 5cqw 3cqw; border-radius: 4cqw; background: #131314; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 5cqw 14cqw rgba(0, 0, 0, .55); }
+  .doc-head { display: flex; align-items: center; gap: 1.8cqw; margin-bottom: 2cqw; font-size: 1.25em; } .doc-head :global(svg) { color: var(--accent-light); }
+  .doc-row { display: grid; grid-template-columns: 34% 1fr auto; align-items: center; padding: 1.9cqw 0; border-top: 1px solid rgba(255, 255, 255, .09); white-space: nowrap; }
+  .doc-row span { color: var(--dim); } .doc-row b { font-weight: 500; } .doc-row :global(svg) { color: var(--accent-light); }
+  .is-doc { rotate: -3deg; } .sign { display: block; width: 26cqw !important; height: 7cqw !important; margin: 1.4cqw 0 0 auto; } .sign path { fill: none; stroke: var(--accent-light); stroke-width: 3; stroke-linecap: round; }
+  /* a clip of the track */
+  .clip { width: 82cqw; } .clip-top { display: flex; align-items: center; gap: 3.4cqw; } .clip-top img { width: 17cqw; height: 17cqw; border-radius: 3cqw; } .clip-top b, .clip-top i { display: block; } .clip-top b { font-size: 1.6em; } .clip-top i { color: var(--dim); }
+  .clip .bars { height: 22cqw; margin-block: 5cqw 3cqw; } .clip .bars i { width: .7cqw; } .clip .bars u { position: absolute; inset-block: -1.6cqw; left: 38.6%; width: 28%; border-radius: 2cqw; background: rgba(var(--accent-rgb), .13); box-shadow: inset 0 0 0 .4cqw var(--accent); }
+  .clip-time { display: flex; justify-content: space-between; color: var(--dim); } .clip-time b { color: #fff; }
+  /* globe */
+  .gdot { fill: var(--accent-light); } .city { fill: #fff; } .pulse { fill: var(--accent); opacity: .35; transform-box: fill-box; transform-origin: center; }
+  /* album */
+  .album { display: grid; grid-template-columns: 34cqw 40cqw; align-items: center; gap: 5cqw; } .album > img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 3.4cqw; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 0 14cqw rgba(var(--accent-rgb), .35); }
+  .album span { display: flex; align-items: baseline; gap: 2cqw; padding: 2.2cqw 0; color: var(--dim); white-space: nowrap; } .album span + span { border-top: 1px solid rgba(255, 255, 255, .09); } .album span b { flex: 1; font-weight: 500; } .album .is-on { color: #fff; } .album .is-on i { color: var(--accent-light); }
+  /* iPhone and iPad: the same fix as at the end of global.css */
+  @supports (-webkit-touch-callout: none) { .art { clip-path: inset(0 round var(--radius-xl)); } .hs-bg { clip-path: inset(14.3%); } .acard { clip-path: inset(0 round 5cqw 5cqw 0 0); } }
+  /* lyrics */
+  .lyrics { width: 68cqw; } .lyrics .clip-top { margin-bottom: 4cqw; } .lyrics .clip-top img { width: 12cqw; height: 12cqw; border-radius: 2.2cqw; } .lyrics .clip-top b { font-size: 1.3em; }
+  .lyrics p { margin: 0; padding: 1.1cqw 0; font-size: 1.75em; font-weight: 600; line-height: 1.3; color: rgba(255, 255, 255, .3); white-space: nowrap; } .lyrics p.is-on { color: #fff; }
+  .lyrics u { display: block; height: 1cqw; margin-top: 4.4cqw; border-radius: 9px; background: rgba(255, 255, 255, .12); } .lyrics u i { display: block; width: 46%; height: 100%; border-radius: 9px; background: var(--accent); }
+  /* on phones letters stay readable, so the scenes take more of the panel */
+  @media (max-width: 767px) { .is-wide { aspect-ratio: 6 / 5; } .is-wide .art-box { inset-inline: 0; } }
+  @container (max-width: 430px) {
+    .doc-art { width: 86cqw; } .doc-row { grid-template-columns: auto 1fr auto; column-gap: 1em; } .doc-row b { text-align: right; } .is-doc { rotate: -2deg; }
+    .acard { width: 80cqw; height: 78cqw; } .handset { width: 60cqw; height: 80cqw; } .hs-cover { width: 21cqw; height: 21cqw; }
+    .album { grid-template-columns: 28cqw 56cqw; gap: 4cqw; } .album span { padding: 1.7cqw 0; }
+    .cal { width: 86cqw; } .cal-grid span { height: 8cqw; } .cal-keys { display: grid; grid-template-columns: repeat(2, auto); gap: 1.4cqw 4cqw; margin-top: 3cqw; }
+    .lyrics { width: 82cqw; } .lyrics p { font-size: 1.5em; } .src b { inset-inline: -4cqw; } .msg { width: 56cqw; } .shares, .chart { width: 86cqw; }
+  }
+  @container (max-width: 300px) { .art-in { font-size: 9.5px; } .lyrics p { font-size: 1.2em; } .album { grid-template-columns: 22cqw 66cqw; gap: 3cqw; } .acard-top b { font-size: 1.25em; } .acard-top .pill { font-size: .9em; padding-inline: 1em; } .acard-top .pill :global(svg) { display: none; } .is-two .cols { grid-template-columns: repeat(2, 32cqw); gap: 6cqw; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .dot { animation: art-dot 4.2s ease-in-out var(--d) infinite; }
+    .waves path { animation: art-wave var(--t) linear infinite; }
+    .pulse { animation: art-pulse 3s ease-out var(--d) infinite; }
+    .wire { animation: art-wire 1.6s linear infinite; }
+  }
+  @keyframes art-dot { 50% { transform: translateY(-1.4cqw); } }
+  @keyframes art-wave { to { transform: translateX(-600px); } }
+  @keyframes art-pulse { from { transform: scale(.4); opacity: .6; } to { transform: scale(1.9); opacity: 0; } }
+  @keyframes art-wire { to { stroke-dashoffset: -11; } }
+</style>

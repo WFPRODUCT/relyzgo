@@ -12,6 +12,7 @@ import CoverTool from '../../components/tools/CoverTool.astro';
 import SnippetTool from '../../components/tools/SnippetTool.astro';
 import ReleaseTool from '../../components/tools/ReleaseTool.astro';
 import BeatTool from '../../components/tools/BeatTool.astro';
+import Art from '../../components/deep/Art.astro';
 import { posts, type Post } from '../../blog';
 import { site, brand, copy, about } from '../../site';
 export const getStaticPaths = () => posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
@@ -20,7 +21,10 @@ const { Content } = post;
 const url = `${site.url}/blog/${post.slug}/`;
 const others = posts.filter((p) => p.slug !== post.slug);
 const start = posts.findIndex((p) => p.slug === post.slug);
-const related = [0, 1, 2, 3].map((k) => others[(start + k) % others.length]);
+// two articles on the same subject first, then the next ones in the list, so every article stays linked
+const ring = others.map((_, k) => others[(start + k) % others.length]);
+const near = ring.filter((p) => p.tag === post.tag).slice(0, 2);
+const related = [...near, ...ring.filter((p) => !near.includes(p))].slice(0, 4);
 const ld = [
   { '@type': 'BlogPosting', '@id': `${url}#article`, headline: post.h1, description: post.description, url, mainEntityOfPage: url, inLanguage: 'ru',
     datePublished: post.date, dateModified: post.updated, image: [...post.covers.map((c: string) => `${site.url}/works/${c}-lg.webp`), `${site.url}/og.png`],
@@ -53,6 +57,13 @@ const ld = [
             </section>
           )}
         </article>
+        {post.art?.length && (
+          <>
+            {/* drawn pictures: moved into the article's art slots while the page is parsed, so nothing jumps */}
+            <div hidden data-art-home>{post.art.map((a) => <figure class="post-art"><Art name={a.name} alt={a.alt} cover={a.cover} logo={a.logo} wide /><figcaption>{a.text}</figcaption></figure>)}</div>
+            <script is:inline>(() => { const s = document.querySelectorAll('.art-slot'), h = document.querySelector('[data-art-home]'); [...h.children].forEach((f, i) => s[i]?.replaceWith(f)); h.remove(); })();</script>
+          </>
+        )}
         {(post.calc || post.tool) && (
           <>
             {/* the calculator or a free tool is rendered here and moved into the article's <div class="calc-slot"> while the page is parsed, before its script runs */}

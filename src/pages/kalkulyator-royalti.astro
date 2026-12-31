@@ -6,6 +6,8 @@ import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import RoyaltyCalc from '../components/RoyaltyCalc.astro';
 import CalcShowcase from '../components/showcase/Calc.astro';
+import Deep from '../components/deep/Deep.astro';
+import { calcDeep } from '../deep';
 import Faq from '../components/Faq.astro';
 import PostCard from '../components/PostCard.astro';
 import Footer from '../components/Footer.astro';
@@ -107,6 +109,7 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
       </div>
     </section>
 
+    {calcDeep.map((b, i) => <Deep b={b} id={`deep-${i + 1}`} />)}
     <Faq title="Частые вопросы о роялти" items={faq} />
 
     {related.length > 0 && (
