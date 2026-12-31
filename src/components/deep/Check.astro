@@ -14,9 +14,9 @@ const first = b.items.slice(0, 2);
   </div>
   <ul class="list reveal">{b.items.map((i) => <li><label><input type="checkbox" autocomplete="off" /><span><b>{i.title}</b> <Rich t={i.text} /></span></label></li>)}</ul>
   <div class="result reveal">
-    <div class="bar" aria-hidden="true">{b.items.map(() => <i></i>)}</div>
+    <div class="bar" aria-hidden="true">{b.items.map((_, i) => <i style={`--i:${i}`}></i>)}</div>
     <div class="state" aria-live="polite" data-state data-left={b.left ?? 'Осталось доделать'} data-done={b.done} data-ready={`Все пункты отмечены. ${cta.ready ?? 'Добавьте в форму ссылки на трек и обложку, остальное сделаем мы.'}`}>
-      <p class="state-t">Готово 0 из {b.items.length}</p>
+      <p class="state-t"><span>Готово 0 из {b.items.length}</span> <b>Пока рано</b></p>
       <div class="state-l"><p>{b.left ?? 'Осталось доделать'}:</p><ul>{first.map((i) => <li>{i.title}</li>)}<li class="is-more">и ещё {b.items.length - first.length}</li></ul></div>
     </div>
     <a class="btn btn-ghost c-btn" href={cta.href} data-check-cta>{cta.label}</a>
@@ -24,9 +24,12 @@ const first = b.items.slice(0, 2);
 </div></div>
 
 <style>
-  .check { position: relative; isolation: isolate; display: grid; grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr); gap: 32px 72px; padding: 44px 48px; }
-  .plate { position: absolute; z-index: -1; inset: 0; border-radius: var(--radius-xl); pointer-events: none; background: radial-gradient(70% 90% at 6% 100%, rgba(var(--accent-rgb), .13), transparent 70%), linear-gradient(20deg, #1b1c1f, #101113 60%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); -webkit-mask-image: linear-gradient(35deg, #000 40%, rgba(0, 0, 0, .25) 95%); mask-image: linear-gradient(35deg, #000 40%, rgba(0, 0, 0, .25) 95%); }
+  /* the colour of readiness: red, amber, green; registered, so that it flows from one to the next */
+  @property --lv { syntax: '<color>'; inherits: true; initial-value: #f4524d; }
+  .check { --lv: #f4524d; --ok: #22c55e; transition: --lv .6s var(--ease); position: relative; isolation: isolate; display: grid; grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr); gap: 32px 72px; padding: 44px 48px; }
+  .plate { position: absolute; z-index: -1; inset: 0; border-radius: var(--radius-xl); pointer-events: none; background: linear-gradient(20deg, #1b1c1f, #101113 60%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); -webkit-mask-image: linear-gradient(35deg, #000 40%, rgba(0, 0, 0, .25) 95%); mask-image: linear-gradient(35deg, #000 40%, rgba(0, 0, 0, .25) 95%); }
   .plate::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(rgba(255, 255, 255, .11) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .11) 1px, transparent 1px); background-size: 28px 28px; -webkit-mask-image: radial-gradient(ellipse 50% 70% at 0% 100%, #000, transparent); mask-image: radial-gradient(ellipse 50% 70% at 0% 100%, #000, transparent); }
+  .plate::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(70% 90% at 6% 100%, var(--lv), transparent 70%); opacity: var(--glow, .12); transition: opacity .6s; }
   h2 { font-size: 36px; line-height: 44px; font-weight: 500; letter-spacing: -.6px; text-wrap: balance; }
   .c-head p { margin-top: 14px; font-size: 16px; line-height: 25px; text-wrap: pretty; color: rgba(255, 255, 255, .78); }
   .list { grid-area: 1 / 2 / 3 / 3; }
@@ -37,43 +40,52 @@ const first = b.items.slice(0, 2);
   label span { text-wrap: pretty; font-size: 14px; line-height: 20px; color: rgba(255, 255, 255, .62); }
   label b { display: block; font-size: 16px; line-height: 22px; font-weight: 600; color: #fff; transition: color .2s; }
   input { appearance: none; width: 20px; height: 20px; margin: 1px 0 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .34); cursor: pointer; transition: background-color .2s, box-shadow .2s; }
-  input::after { content: ''; display: block; width: 9px; height: 5px; margin: 6px auto 0; border: solid var(--on-accent); border-width: 0 0 2px 2px; rotate: -45deg; opacity: 0; scale: .5; transition: opacity .2s, scale .2s; }
-  input:checked { background: var(--accent); box-shadow: none; } input:checked::after { opacity: 1; scale: 1; }
-  input:checked + span b { color: var(--accent-light); }
+  input::after { content: ''; display: block; width: 9px; height: 5px; margin: 6px auto 0; border: solid #04130a; border-width: 0 0 2px 2px; rotate: -45deg; opacity: 0; scale: .5; transition: opacity .2s, scale .2s; }
+  input:checked { background: var(--ok); box-shadow: none; } input:checked::after { opacity: 1; scale: 1; }
+  input:checked + span b { color: #86efac; }
   input:focus-visible { outline: 2px solid rgba(255, 255, 255, .6); outline-offset: 3px; }
-  @media (hover: hover) { label:hover input:not(:checked) { box-shadow: inset 0 0 0 1.5px var(--accent); } }
+  @media (hover: hover) { label:hover input:not(:checked) { box-shadow: inset 0 0 0 1.5px var(--ok); } }
   /* the result: a step of the line for every point, then what is left */
-  .bar { display: flex; gap: 5px; } .bar i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .13); transition: background-color .25s; } .bar :global(i.is-on) { background: var(--accent); }
+  .bar { display: flex; gap: 5px; } .bar i { position: relative; flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .13); }
+  .bar i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--lv); box-shadow: 0 0 14px -2px var(--lv); transform: scaleX(0); transform-origin: left; opacity: 0; transition: transform .4s var(--ease), opacity .2s; } .bar i:global(.is-on)::after { transform: none; opacity: 1; }
+  /* everything is ready: a wave runs along the line */
+  .check:global(.is-done) .bar i { animation: wave .55s var(--ease) calc(var(--i) * 60ms + .15s) both; }
+  @keyframes wave { 40% { transform: translateY(-4px) scaleY(1.7); } }
   .state { margin-top: 18px; }
-  .state-t { font-size: 20px; line-height: 28px; font-weight: 600; }
+  .state-t { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 20px; line-height: 28px; font-weight: 600; } .state-t b { flex: none; font-size: 16px; line-height: 20px; font-weight: 600; color: var(--lv); } .check:global(.is-done) .state-t { color: var(--lv); }
   .state-l { min-height: 94px; margin-top: 4px; font-size: 15px; line-height: 22px; color: rgba(255, 255, 255, .7); }
   .state-l :global(p), .state-l :global(ul) { animation: show .25s ease both; } .state-l :global(ul) { margin-top: 2px; color: #fff; }
-  .state-l :global(li) { position: relative; padding-left: 16px; } .state-l :global(li)::before { content: ''; position: absolute; left: 1px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .state-l :global(li) { position: relative; padding-left: 16px; } .state-l :global(li)::before { content: ''; position: absolute; left: 1px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--lv); }
   .state-l :global(li.is-more) { color: rgba(255, 255, 255, .6); } .state-l :global(li.is-more)::before { background: rgba(255, 255, 255, .3); }
   @keyframes show { from { opacity: 0; } }
   .check .c-btn { min-height: 52px; margin-top: 18px; padding: 14px 24px; white-space: nowrap; text-decoration: none; transition: background-color .25s, color .25s; } .check .c-btn:global(.btn-light) { color: #000; }
-  @media (prefers-reduced-motion: reduce) { .state-l :global(p), .state-l :global(ul) { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .state-l :global(p), .state-l :global(ul), .check:global(.is-done) .bar i { animation: none; } .check, .bar i::after { transition: none; } }
   @media (max-width: 1100px) { .check { gap: 28px 44px; padding: 36px 32px; } h2 { font-size: 30px; line-height: 38px; } }
   @media (max-width: 767px) {
     .check { grid-template: none / minmax(0, 1fr); gap: 24px; padding: 30px 20px 24px; } .list { grid-area: auto; }
     .c-head { text-align: center; } .c-head p { text-wrap: balance; } h2 { font-size: 28px; line-height: 36px; letter-spacing: -.4px; }
     /* the count stands above the list, what is left and the button under it: both ends of the list answer a tap */
-    .result, .state { display: contents; } .state-t { order: 1; text-align: center; } .bar { order: 2; margin-top: -10px; } .list { order: 3; } .state-l { order: 4; min-height: 113px; margin-top: 0; padding-top: 20px; border-top: 1px solid var(--line); }
+    .result, .state { display: contents; } .state-t { order: 1; font-size: 18px; } .state-t b { font-size: 15px; } .bar { order: 2; margin-top: -10px; } .list { order: 3; } .state-l { order: 4; min-height: 113px; margin-top: 0; padding-top: 20px; border-top: 1px solid var(--line); }
     .check .c-btn { order: 5; width: 100%; margin-top: -6px; padding-inline: 12px; }
   }
-  @media (max-width: 339px) { .check { padding-inline: 16px; } h2 { font-size: 24px; line-height: 31px; } }
+  @media (max-width: 339px) { .check { padding-inline: 16px; } .state-t { gap: 8px; font-size: 16px; } .state-t b { font-size: 14px; } h2 { font-size: 24px; line-height: 31px; } }
 </style>
 
 <script>
   // Counts what is ready and lists what is left; nothing is saved or sent
   document.querySelectorAll<HTMLElement>('[data-check]').forEach((s) => {
     const boxes = [...s.querySelectorAll<HTMLInputElement>('.list input')], steps = [...s.querySelectorAll('.bar i')];
-    const state = s.querySelector<HTMLElement>('[data-state]')!, [title, left] = state.children, cta = s.querySelector('[data-check-cta]')!;
+    const state = s.querySelector<HTMLElement>('[data-state]')!, [head, left] = state.children, [title, mark] = head.children, cta = s.querySelector('[data-check-cta]')!;
     const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
     s.addEventListener('change', () => {
       const rest = boxes.filter((b) => !b.checked).map((b) => b.closest('label')!.querySelector('b')!.textContent!);
       const n = boxes.length, k = n - rest.length;
       steps.forEach((e, i) => e.classList.toggle('is-on', i < k));
+      // red at the start, amber in the middle, green at the end; the light under the panel grows with it
+      const r = k / n, hue = r < .5 ? 2 + r * 88 : 46 + (r - .5) * 192;
+      s.style.setProperty('--lv', `hsl(${Math.round(hue)} ${r === 1 ? 71 : 88}% ${r === 1 ? 50 : 60}%)`); s.style.setProperty('--glow', String(.12 + r * .12));
+      s.classList.toggle('is-done', r === 1);
+      mark.textContent = r === 1 ? '' : r < .4 ? 'Пока рано' : r < .75 ? 'Уже лучше' : 'Почти готово';
       title.textContent = rest.length ? `Готово ${k} из ${n}` : state.dataset.done!;
       cta.classList.toggle('btn-light', !rest.length); cta.classList.toggle('btn-ghost', !!rest.length);
       if (!rest.length) { left.replaceChildren(el('p', state.dataset.ready)); return; }
