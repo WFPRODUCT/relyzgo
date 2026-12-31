@@ -150,7 +150,7 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
   .calc-pf { position: relative; min-width: 0; cursor: pointer; }
   .calc-pf input, .calc-shares input { position: absolute; opacity: 0; pointer-events: none; }
   .calc-pf-box { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 12px 18px; border-radius: 18px; background: #17171a; text-align: center; transition: background-color .25s; }
-  .calc-pf-box img { width: 40px; height: 40px; border-radius: 11px; filter: grayscale(1); opacity: .45; transition: filter .3s var(--ease), opacity .3s var(--ease), scale .3s var(--ease); }
+  .calc-pf-box img { width: 40px; height: 40px; border-radius: 50%; filter: grayscale(1); opacity: .45; transition: filter .3s var(--ease), opacity .3s var(--ease), scale .3s var(--ease); }
   .calc-pf-name { font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .5); white-space: nowrap; transition: color .25s; }
   .calc-pf:hover .calc-pf-box { background: #1c1c20; }
   .calc-pf:hover img { opacity: .7; }

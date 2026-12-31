@@ -136,7 +136,7 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
   /* the whole card is the link to the payout article; a small arrow in the corner says so */
   .how-card { display: flex; flex-direction: column; height: 100%; padding: 18px; border-radius: var(--radius-md); }
   .how-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .how-top img { flex: none; width: 24px; height: 24px; border-radius: 7px; }
+  .how-top img { flex: none; width: 24px; height: 24px; border-radius: 50%; }
   .how-name { flex: 1; min-width: 0; font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .7); white-space: nowrap; }
   .how-go { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .07); color: rgba(255, 255, 255, .7); transition: background-color .2s, color .2s; }
   .how-go :global(svg) { transition: translate .2s var(--ease); }

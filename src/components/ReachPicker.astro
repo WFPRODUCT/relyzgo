@@ -51,7 +51,7 @@ const now = reach.find((x) => x.kind === 'track' && x.qty === start)!;
   .rp-tile { position: relative; min-width: 0; cursor: pointer; }
   .rp-tile input { position: absolute; opacity: 0; pointer-events: none; }
   .rp-box { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 8px 18px; border-radius: 18px; background: #17171a; text-align: center; transition: background-color .25s; }
-  .rp-box img, .rp-ico { width: 40px; height: 40px; border-radius: 11px; filter: grayscale(1); opacity: .45; transition: filter .3s var(--ease), opacity .3s var(--ease), scale .3s var(--ease); }
+  .rp-box img, .rp-ico { width: 40px; height: 40px; border-radius: 50%; filter: grayscale(1); opacity: .45; transition: filter .3s var(--ease), opacity .3s var(--ease), scale .3s var(--ease); }
   .rp-ico { display: grid; place-items: center; background: #7c3aed; color: #fff; }
   .rp-name { font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .5); white-space: nowrap; transition: color .25s; }
   .rp-tile:hover .rp-box { background: #1c1c20; }
