@@ -11,7 +11,7 @@ const steps = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
   <div class="container">
     <ol class="steps-list">
       {steps.items.map((s, i) => (
-        <li class="step reveal" style={`transition-delay:${i * 0.12}s`}><span class="step-n" aria-hidden="true">{i + 1}</span><h3>{s.title}</h3>{i < steps.items.length - 1 && <svg class="step-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="l-wave" d="M0 50C32 -30 68 130 100 50" /><path class="l-turn" d="M100 0C100 75 0 25 0 100" /><path class="l-arc" d="M0 0C133 0 133 100 0 100" /></svg>}<p>{s.text.replace(/(\d) (?=дн|px|₽|\$)/g, '$1\u00a0')}</p></li>
+        <li class="step reveal" style={`transition-delay:${i * 0.12}s`}><span class="step-n" aria-hidden="true">{i + 1}</span><h3>{s.title}</h3>{i < steps.items.length - 1 && <svg class="step-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="l-wave" d="M0 50C22 9 78 9 100 50" /><path class="l-turn" d="M100 0C100 75 0 25 0 100" /><path class="l-arc" d="M0 0C133 0 133 100 0 100" /></svg>}<p>{s.text.replace(/(\d) (?=дн|px|₽|\$)/g, '$1\u00a0')}</p></li>
       ))}
     </ol>
   </div>

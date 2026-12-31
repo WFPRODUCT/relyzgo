@@ -388,16 +388,16 @@ img, svg { display: block; }
 .step { position: relative; text-align: center; }
 /* the numbers gain strength from the first to the last */
 .step:nth-child(1) { --o: .38; } .step:nth-child(2) { --o: .52; } .step:nth-child(3) { --o: .76; }
-.step-n { display: block; opacity: var(--o, 1); margin-bottom: 12px; font-size: 32px; line-height: 36px; font-weight: 500; letter-spacing: -.5px; background: linear-gradient(160deg, var(--accent-light), var(--accent) 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-/* a faint dashed curve runs from a number to the next one: a wave in a row, an arc beside the text on phones */
-.step-line { position: absolute; top: 0; left: calc(50% + 28px); width: calc(100% - 24px); height: 36px; overflow: visible; pointer-events: none; clip-path: inset(-6px 100% -6px -6px); -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .15), #000); mask-image: linear-gradient(90deg, rgba(0, 0, 0, .15), #000); transition: clip-path 1.2s var(--ease) .3s; }
+.step-n { display: block; opacity: var(--o, 1); margin-bottom: 20px; font-size: 32px; line-height: 36px; font-weight: 500; letter-spacing: -.5px; background: linear-gradient(160deg, var(--accent-light), var(--accent) 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* a faint dashed curve runs from a number to the next one: arcs above and below in turn in a row, beside the text on phones */
+.step-line { position: absolute; top: -32px; left: calc(50% + 24px); width: calc(100% - 16px); height: 100px; overflow: visible; pointer-events: none; clip-path: inset(-6px 100% -6px -6px); -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .15), #000); mask-image: linear-gradient(90deg, rgba(0, 0, 0, .15), #000); transition: clip-path 1.2s var(--ease) .3s; }
 .step.in .step-line { clip-path: inset(-6px); }
 .step-line path { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 5 8; vector-effect: non-scaling-stroke; }
 .step-line .l-turn, .step-line .l-arc { display: none; }
 .step:nth-child(even) .l-wave { transform: translateY(100px) scaleY(-1); }
 .step h3 { font-size: 20px; line-height: 28px; font-weight: 600; margin-bottom: 6px; }
 .step p { max-width: 252px; margin-inline: auto; font: 300 14px/19px var(--mono); color: var(--muted); text-wrap: balance; }
-@media (min-width: 1024px) and (max-width: 1160px) { .steps-list { gap: 12px; } .step-line { width: calc(100% - 44px); } .step p { font-size: 13px; } }
+@media (min-width: 1024px) and (max-width: 1160px) { .steps-list { gap: 12px; } .step-line { width: calc(100% - 36px); } .step p { font-size: 13px; } }
 
 /* ---------- FAQ ---------- */
 #faq { position: relative; isolation: isolate; overflow: clip; }
@@ -539,7 +539,7 @@ img, svg { display: block; }
   .steps-list { grid-template-columns: 1fr 1fr; gap: 64px 32px; max-width: 680px; }
   /* from the second to the third the curve turns to the next row */
   .step:nth-child(2) .step-line { top: calc(100% + 10px); left: calc(-50% - 32px); width: calc(100% + 32px); height: 44px; -webkit-mask-image: linear-gradient(270deg, rgba(0, 0, 0, .15), #000); mask-image: linear-gradient(270deg, rgba(0, 0, 0, .15), #000); }
-  .step:nth-child(2) .l-wave { display: none; } .step:nth-child(2) .l-turn { display: block; }
+  .step:nth-child(3) .l-wave { transform: translateY(100px) scaleY(-1); } .step:nth-child(2) .l-wave { display: none; } .step:nth-child(2) .l-turn { display: block; }
   .big-text { font-size: 72px; letter-spacing: -2px; }
 }
 @media (max-width: 767px) {
