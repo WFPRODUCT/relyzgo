@@ -1,11 +1,9 @@
 ---
 // Cards of the platforms on the general promotion page: each leads to the platform's own page. Four squares on desktop; on tablets and phones
-// taller cards in one row that scrolls sideways, by swipe or with the two buttons under it.
+// wide low cards in one row that scrolls sideways: the arrow and the text on the left, the keychain on the right.
 // They look like the cover of the promotion order: the platform's keychain, its light and the brand mark. The light is CSS and not a
 // canvas: four more WebGL scenes would be too heavy for phones.
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
-import Left from '@lucide/astro/icons/chevron-left';
-import Right from '@lucide/astro/icons/chevron-right';
 import Logo from './Logo.astro';
 import { artOf, promoPath, promos, targetsOf, type Promo } from '../promo';
 interface Props { c: NonNullable<Promo['tiles']> }
@@ -21,7 +19,7 @@ const tiles = promos.filter((p) => c.names[p.slug]).map((p) => ({
     <p>{c.text}</p>
   </div>
   <div class="container">
-    <ul class="tiles reveal" id="tiles">
+    <ul class="tiles reveal">
       {tiles.map((t) => (
         <li>
           <a class="tile" href={t.path} style={`--glow:${t.glow}`}>
@@ -35,10 +33,6 @@ const tiles = promos.filter((p) => c.names[p.slug]).map((p) => ({
         </li>
       ))}
     </ul>
-    <div class="tiles-nav">
-      <button class="round" type="button" aria-label="Предыдущая площадка" aria-controls="tiles" data-tiles-step="-1" disabled><Left size={20} aria-hidden="true" /></button>
-      <button class="round" type="button" aria-label="Следующая площадка" aria-controls="tiles" data-tiles-step="1"><Right size={20} aria-hidden="true" /></button>
-    </div>
   </div>
 </section>
 
@@ -61,47 +55,24 @@ const tiles = promos.filter((p) => c.names[p.slug]).map((p) => ({
   @media (prefers-reduced-motion: no-preference) { .tile-light { animation: tile-light 9s ease-in-out infinite alternate; } }
   @keyframes tile-light { from { transform: translate(-3%, -2%); } to { transform: translate(5%, 5%) scale(1.06); } }
   @media (max-width: 1199px) { img { bottom: 28%; } h3 { font-size: 16px; line-height: 22px; left: 16px; right: 16px; bottom: 14px; } .tile-go { right: 16px; bottom: auto; top: 16px; } }
-  .tiles-nav { display: none; }
   @media (max-width: 1023px) {
     /* the row goes to the edges of the screen, the first card stands on the grid */
-    .tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 300px; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+    .tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 400px; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
     .tiles::-webkit-scrollbar { display: none; }
     .tiles li { scroll-snap-align: start; }
-    .tile { aspect-ratio: 3 / 4; }
-    img { left: 7%; bottom: 23%; width: 86%; }
+    .tile { aspect-ratio: 8 / 5; }
+    img { left: auto; right: 0; bottom: 5%; width: 68%; }
     h3 { left: 24px; right: 52px; bottom: 22px; font-size: 20px; line-height: 26px; }
     h3 span { font-size: 14px; line-height: 20px; }
-    .tile-go { right: 22px; top: auto; bottom: 24px; }
-    .tiles-nav { display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
-    .tiles-nav .round { transition: opacity .25s; }
-    .tiles-nav .round:disabled { opacity: .35; cursor: default; }
+    .tile-go { top: 22px; right: auto; bottom: auto; left: 24px; }
   }
   @media (max-width: 767px) {
-    .tiles { grid-auto-columns: min(72vw, 280px); gap: 12px; margin-top: 48px; }
+    .tiles { grid-auto-columns: min(82vw, 340px); gap: 12px; margin-top: 48px; }
     .tile { border-radius: var(--radius-lg); }
     h3 { left: 18px; right: 40px; bottom: 16px; font-size: 18px; line-height: 24px; }
     h3 span { font-size: 13px; line-height: 18px; }
-    .tile-go { right: 16px; bottom: 18px; }
-    .tiles-nav { margin-top: 20px; }
+    .tile-go { top: 16px; left: 18px; }
   }
-  @media (max-width: 339px) { h3 { left: 14px; bottom: 14px; font-size: 16px; line-height: 22px; } h3 span { font-size: 12px; line-height: 16px; } .tile-go { right: 12px; bottom: 15px; } }
+  @media (max-width: 339px) { img { right: 1%; bottom: 12%; width: 62%; } h3 { left: 14px; bottom: 14px; font-size: 16px; line-height: 22px; } h3 span { font-size: 12px; line-height: 16px; } .tile-go { top: 14px; left: 14px; } }
+  @media (max-width: 299px) { h3 i { display: none; } }
 </style>
-
-<script>
-  const row = document.querySelector<HTMLElement>('#tiles');
-  const steps = [...document.querySelectorAll<HTMLButtonElement>('[data-tiles-step]')];
-  if (row) {
-    const calm = matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => {
-      const end = row.scrollWidth - row.clientWidth;
-      steps.forEach((b) => { b.disabled = b.dataset.tilesStep === '-1' ? row.scrollLeft < 8 : row.scrollLeft > end - 8; });
-    };
-    steps.forEach((b) => b.addEventListener('click', () => {
-      const card = row.firstElementChild as HTMLElement;
-      const step = card.offsetWidth + parseFloat(getComputedStyle(row).columnGap);
-      row.scrollBy({ left: Number(b.dataset.tilesStep) * step, behavior: calm.matches ? 'auto' : 'smooth' });
-    }));
-    row.addEventListener('scroll', update, { passive: true });
-    new ResizeObserver(update).observe(row);
-  }
-</script>
