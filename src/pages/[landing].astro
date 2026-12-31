@@ -33,7 +33,7 @@ const ld = [
 ];
 ---
 <Base title={l.title} description={l.description} path={path} ld={ld} theme={l.theme}>
-  <Hero h1Parts={l.h1Parts} intro={l.intro} ticker={l.ticker} crumbs={[['Главная', '/'], [l.service]]} worksHref="#works" />
+  <Hero h1Parts={l.h1Parts} intro={l.intro} ticker={l.ticker} crumbs={[['Главная', '/'], [l.service]]} />
   <main>
     {l.blocks.map((b) => (
       b === 'features' ? <Features c={l.features} />
