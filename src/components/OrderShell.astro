@@ -14,10 +14,9 @@ import Shield from '@lucide/astro/icons/shield-check';
 import FileCheck from '@lucide/astro/icons/file-check';
 import Bot from '@lucide/astro/icons/bot';
 import Headphones from '@lucide/astro/icons/headphones';
-import Images from '@lucide/astro/icons/images';
 import Chart from '@lucide/astro/icons/chart-column';
 import Users from '@lucide/astro/icons/users';
-const icons = { percent: Percent, globe: Globe, zap: Zap, shield: Shield, check: FileCheck, bot: Bot, track: Headphones, creatives: Images, report: Chart, posts: Users } as const;
+const icons = { percent: Percent, globe: Globe, zap: Zap, shield: Shield, check: FileCheck, bot: Bot, track: Headphones, report: Chart, posts: Users } as const;
 interface Props {
   store: string; // whose data is kept in the browser: 'order' | 'promo'
   endpoint: string; title: string; price: string; usd: string; tags: string[]; formTitle: string; formText: string;

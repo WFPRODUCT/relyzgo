@@ -48,7 +48,7 @@ const price = Number(order.price.replace(/\D/g, ''));
   const promo = new URLSearchParams(location.search).get('for') === 'promo';
   const SAVED = promo ? 'relyzgo-promo' : 'relyzgo-order', PENDING = promo ? 'relyzgo-promo-pending' : 'relyzgo-pending';
   const text = document.querySelector<HTMLElement>('[data-paid-text]')!;
-  if (promo) text.textContent = 'Послушаем трек, подготовим сообщение и напишем вам.';
+  if (promo) text.textContent = 'Берём заказ в работу. Когда закончим, пришлём отчёт на почту.';
   let email = '', no = '', pack = '';
   try { const o = JSON.parse(localStorage.getItem(SAVED) || '{}'); email = String(o.email || ''); pack = String(o.pack || ''); } catch {}
   // the short order number the function gave with the payment page (the same as in the owner's emails)
@@ -72,7 +72,7 @@ const price = Number(order.price.replace(/\D/g, ''));
     });
   }
   if (email) {
-    text.textContent = promo ? 'Послушаем трек, подготовим сообщение и напишем на ' : 'Проверим данные релиза и напишем на ';
+    text.textContent = promo ? 'Берём заказ в работу. Когда закончим, пришлём отчёт на ' : 'Проверим данные релиза и напишем на ';
     text.append(Object.assign(document.createElement('b'), { textContent: email }), '.');
   }
   try { localStorage.removeItem(SAVED); localStorage.removeItem(PENDING); } catch {}
