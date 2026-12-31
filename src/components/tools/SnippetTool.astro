@@ -1,0 +1,129 @@
+---
+// Snippet cutter: the track is opened, cut and saved in the browser, the file never leaves the device.
+import Upload from '@lucide/astro/icons/upload';
+import '../../styles/tool.css';
+import '../../styles/range.css';
+const lens = [15, 30, 35, 60];
+---
+<div class="tool" data-tool="snippet">
+  <p class="tool-title">Вырежьте сниппет из своего трека</p>
+  <p class="tool-sub">Файл остаётся на вашем устройстве</p>
+  <div class="tool-body">
+    <div data-pick>
+      <div class="tool-drop" data-drop>
+        <Upload size={28} aria-hidden="true" />
+        <b data-drop-title>Выберите трек</b>
+        <small>MP3, WAV, M4A или FLAC</small>
+        <input type="file" accept="audio/*,.mp3,.wav,.m4a,.flac" aria-label="Выберите трек" data-file />
+      </div>
+      <p class="tool-error" role="alert" data-error hidden></p>
+    </div>
+    <div data-edit hidden>
+      <div class="tool-row"><p class="tool-name" data-name></p><button class="tool-link" type="button" data-again>Заменить</button></div>
+      <canvas class="tool-wave" data-wave aria-hidden="true"></canvas>
+      <input class="rp-range" type="range" min="0" max="1000" step="1" value="0" aria-label="Начало сниппета" style="--p:0" data-start />
+      <div class="tool-times"><span data-from>0:00</span><span data-to>0:35</span></div>
+    </div>
+    <fieldset class="tool-step" data-edit hidden>
+      <legend>Длина сниппета</legend>
+      <div class="tool-opts is-line">{lens.map((n) => <label><input type="radio" name="snip-len" value={n} checked={n === 35} /><span>{n} сек</span></label>)}</div>
+    </fieldset>
+    <div class="tool-out" data-edit hidden>
+      <p class="tool-answer">Начало на <span data-second>0</span>-й секунде</p>
+      <p class="tool-why">Эту цифру передайте дистрибьютору: с неё начнётся сниппет в VK Музыке.</p>
+      <div class="tool-acts">
+        <button class="btn btn-light" type="button" data-play>Слушать</button>
+        <button class="btn btn-ghost" type="button" data-loud>Громкий момент</button>
+        <button class="btn btn-ghost" type="button" data-save>Скачать WAV</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  import { clock, loudest, wav } from '../../tools';
+  import { appear, used } from '../../scripts/tool';
+  document.querySelectorAll<HTMLElement>('[data-tool="snippet"]').forEach((tool) => {
+    const $ = <T extends HTMLElement>(s: string) => tool.querySelector<T>(s)!;
+    const file = $<HTMLInputElement>('[data-file]'), range = $<HTMLInputElement>('[data-start]'), canvas = $<HTMLCanvasElement>('[data-wave]'), play = $('[data-play]'), error = $('[data-error]');
+    let ctx: AudioContext | undefined, audio: AudioBuffer | undefined, energy = new Float32Array(0), from = 0, node: AudioBufferSourceNode | undefined, began = 0, frame = 0, base = 'snippet', job = 0;
+    const len = () => Math.min(Number($<HTMLInputElement>('input[name="snip-len"]:checked').value), audio?.duration ?? 0);
+    const room = () => Math.max(0, (audio?.duration ?? 0) - len());
+
+    const draw = () => {
+      if (!audio) return;
+      const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2), g = canvas.getContext('2d')!;
+      if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      const n = Math.max(1, Math.floor(w / 5)), top = energy.reduce((m, v) => Math.max(m, v), 1e-9), head = node ? from + ctx!.currentTime - began : -1;
+      for (let i = 0; i < n; i++) {
+        const a = Math.floor((i / n) * energy.length), b = Math.max(a + 1, Math.floor(((i + 1) / n) * energy.length));
+        let v = 0; for (let k = a; k < b; k++) v = Math.max(v, energy[k]);
+        const t = ((i + .5) / n) * audio.duration, bar = Math.max(3, Math.sqrt(v / top) * h), on = t >= from && t <= from + len();
+        g.fillStyle = !on ? 'rgba(255,255,255,.18)' : head > t ? '#ff8a9e' : '#fff';
+        g.beginPath(); g.roundRect ? g.roundRect(i * 5, (h - bar) / 2, 3, bar, 1.5) : g.rect(i * 5, (h - bar) / 2, 3, bar); g.fill();
+      }
+    };
+    const stop = () => { if (node) { node.onended = null; try { node.stop(); } catch {} node = undefined; } cancelAnimationFrame(frame); play.textContent = 'Слушать'; };
+    const show = () => {
+      from = Math.min(Math.max(from, 0), room());
+      const p = room() ? from / room() : 0;
+      range.value = String(Math.round(p * 1000)); range.style.setProperty('--p', String(p * 100));
+      range.setAttribute('aria-valuetext', clock(from));
+      $('[data-from]').textContent = clock(from); $('[data-to]').textContent = clock(from + len()); $('[data-second]').textContent = String(Math.round(from));
+      draw();
+    };
+    const move = (t: number) => { stop(); from = Math.round(t); show(); };
+    const fail = (text: string) => { error.textContent = text; error.hidden = false; $('[data-drop-title]').textContent = 'Выберите трек'; };
+
+    const open = async (f?: File) => {
+      if (!f) return;
+      const id = ++job; stop(); error.hidden = true;
+      if (!window.AudioContext) return fail('Этот браузер не умеет работать со звуком. Откройте страницу в Chrome или Safari.');
+      if (f.size > 150e6) return fail('Файл больше 150 МБ. Возьмите MP3 или сократите трек.');
+      $('[data-drop-title]').textContent = 'Открываем трек…';
+      try {
+        ctx ??= new AudioContext();
+        const data = await ctx.decodeAudioData(await f.arrayBuffer());
+        if (id !== job) return;
+        if (data.duration < 5) return fail('Трек короче 5 секунд. Выберите другой файл.');
+        audio = data;
+      } catch { if (id === job) fail('Не получилось открыть файл. Попробуйте MP3 или WAV.'); return; }
+      // energy per tenth of a second: the picture of the track and the search for the loudest part
+      const ch = audio.getChannelData(0), step = Math.floor(audio.sampleRate / 10); energy = new Float32Array(Math.floor(ch.length / step));
+      for (let i = 0; i < energy.length; i++) { let s = 0; for (let k = i * step; k < (i + 1) * step; k += 4) s += ch[k] * ch[k]; energy[i] = s / (step / 4); }
+      base = f.name.replace(/\.[^.]+$/, ''); $('[data-name]').textContent = base; $('[data-drop-title]').textContent = 'Выберите трек';
+      $('[data-pick]').hidden = true;
+      tool.querySelectorAll<HTMLElement>('[data-edit]').forEach((e) => { e.hidden = false; appear(e); });
+      from = Math.min(60, room()); show(); used('snippet');
+    };
+
+    file.addEventListener('change', () => { open(file.files?.[0]); file.value = ''; });
+    const drop = $('[data-drop]');
+    ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, () => drop.classList.add('is-over')));
+    ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('is-over')));
+    $('[data-again]').addEventListener('click', () => { job++; stop(); audio = undefined; tool.querySelectorAll<HTMLElement>('[data-edit]').forEach((e) => { e.hidden = true; }); $('[data-pick]').hidden = false; appear($('[data-pick]')); file.focus({ preventScroll: true }); });
+    range.addEventListener('input', () => move((Number(range.value) / 1000) * room()));
+    tool.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'snip-len') { stop(); show(); } });
+    // a tap on the picture puts the middle of the snippet there
+    canvas.addEventListener('click', (e) => { if (audio) move((e.offsetX / canvas.clientWidth) * audio.duration - len() / 2); });
+    $('[data-loud]').addEventListener('click', () => { if (audio) move(loudest(energy, Math.round(len() * 10)) / 10); });
+    play.addEventListener('click', async () => {
+      if (node) { stop(); draw(); return; }
+      if (!audio || !ctx) return;
+      try { (navigator as any).audioSession.type = 'playback'; } catch {} // iPhone: sound with the silent switch on
+      await ctx.resume();
+      node = ctx.createBufferSource(); node.buffer = audio; node.connect(ctx.destination); node.onended = () => { stop(); draw(); };
+      node.start(0, from, len()); began = ctx.currentTime; play.textContent = 'Остановить';
+      const tick = () => { draw(); if (node) frame = requestAnimationFrame(tick); }; tick();
+    });
+    $('[data-save]').addEventListener('click', () => {
+      if (!audio) return;
+      const r = audio.sampleRate, ch = Array.from({ length: Math.min(audio.numberOfChannels, 2) }, (_, i) => audio!.getChannelData(i));
+      const url = URL.createObjectURL(new Blob([wav(ch, r, Math.round(from * r), Math.min(audio.length, Math.round((from + len()) * r)), true)], { type: 'audio/wav' }));
+      Object.assign(document.createElement('a'), { href: url, download: `${base} (сниппет).wav` }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    });
+    new ResizeObserver(draw).observe(canvas);
+    addEventListener('pagehide', stop);
+  });
+</script>

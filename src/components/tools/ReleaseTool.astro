@@ -1,0 +1,61 @@
+---
+// Single, EP or album: by the number of tracks and the running time (Apple Music's thresholds, src/tools.ts).
+import '../../styles/tool.css';
+import '../../styles/range.css';
+import { releaseText } from '../../tools';
+const r = releaseText.ep;
+---
+<div class="tool" data-tool="release">
+  <p class="tool-title">Что у вас получается: сингл, EP или альбом</p>
+  <p class="tool-sub">Подвиньте ползунки</p>
+  <div class="tool-body">
+    <div class="tool-step">
+      <div class="tool-row"><label class="tool-label" for="rel-tracks">Сколько треков</label><output for="rel-tracks" data-tracks-out>4 трека</output></div>
+      <input class="rp-range" id="rel-tracks" type="range" min="1" max="20" step="1" value="4" style="--p:15.8" data-tracks />
+    </div>
+    <div class="tool-step">
+      <div class="tool-row"><label class="tool-label" for="rel-min">Длительность вместе</label><output for="rel-min" data-min-out>14 минут</output></div>
+      <input class="rp-range" id="rel-min" type="range" min="1" max="80" step="1" value="14" style="--p:16.5" data-min />
+    </div>
+    <fieldset class="tool-step">
+      <legend>Есть трек длиннее 10 минут?</legend>
+      <div class="tool-opts is-line" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <label><input type="radio" name="rel-long" value="" checked /><span>Нет</span></label>
+        <label><input type="radio" name="rel-long" value="1" /><span>Да</span></label>
+      </div>
+    </fieldset>
+    <div class="tool-out" aria-live="polite" data-out>
+      <p class="tool-answer" data-title>{r.name}</p>
+      <p class="tool-why" data-text>{r.why}</p>
+      <p class="tool-why" data-tip>{r.tip}</p>
+      <div class="tool-acts"><a class="btn btn-light" href="/vypusk-albuma/" data-go>Как выпустить EP</a></div>
+    </div>
+  </div>
+</div>
+<script>
+  import { releaseKind, releaseText } from '../../tools';
+  import { appear, used } from '../../scripts/tool';
+  const plural = (n: number, a: string, b: string, c: string) => { const x = n % 10, y = n % 100; return `${n} ${x === 1 && y !== 11 ? a : x >= 2 && x <= 4 && (y < 12 || y > 14) ? b : c}`; };
+  const go = { single: ['/order/#form', 'Выпустить сингл'], ep: ['/vypusk-albuma/', 'Как выпустить EP'], album: ['/vypusk-albuma/', 'Как выпустить альбом'] } as const;
+  document.querySelectorAll<HTMLElement>('[data-tool="release"]').forEach((tool) => {
+    const $ = <T extends HTMLElement>(s: string) => tool.querySelector<T>(s)!;
+    const tracks = $<HTMLInputElement>('[data-tracks]'), min = $<HTMLInputElement>('[data-min]'), out = $('[data-out]');
+    let last = 'ep';
+    const fill = (i: HTMLInputElement) => i.style.setProperty('--p', String(((+i.value - +i.min) / (+i.max - +i.min)) * 100));
+    const update = () => {
+      fill(tracks); fill(min);
+      $('[data-tracks-out]').textContent = plural(+tracks.value, 'трек', 'трека', 'треков');
+      $('[data-min-out]').textContent = plural(+min.value, 'минута', 'минуты', 'минут');
+      const long = !!$<HTMLInputElement>('input[name="rel-long"]:checked').value, k = releaseKind(+tracks.value, +min.value, long), t = releaseText[k];
+      const n = +tracks.value, m = +min.value;
+      // the reason names what decided it
+      $('[data-text]').textContent = k === 'ep' && n <= 3 ? 'Треков мало, но один из них длиннее 10 минут, поэтому это уже не сингл.' : k === 'album' && n < 7 ? 'Треков немного, но вместе они идут дольше 30 минут.' : k === 'album' && m <= 30 ? 'Семь треков и больше — это альбом, даже если он короткий.' : t.why;
+      if (k !== last) {
+        last = k; $('[data-title]').textContent = t.name; $('[data-tip]').textContent = t.tip;
+        const a = $<HTMLAnchorElement>('[data-go]'); a.href = go[k][0]; a.textContent = go[k][1]; appear(out);
+      }
+      used('release');
+    };
+    tool.addEventListener('input', update);
+  });
+</script>

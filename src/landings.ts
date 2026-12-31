@@ -362,7 +362,7 @@ export const landings: Landing[] = [
         { q: 'Сколько платят за прослушивания альбома?', a: 'Так же, как за синглы: за каждое засчитанное прослушивание любого трека. Суммы по всем песням складываются, поэтому до порога вывода в 100 $ альбом доходит быстрее сингла.' },
       ],
     },
-    related: { title: 'Статьи для вашего релиза', posts: ['kak-vylozhit-trek-na-yandeks-muzyku', 'razmer-oblozhki-dlya-treka', 'kak-dobavit-tekst-pesni', 'prodvizhenie-treka'] },
+    related: { title: 'Статьи для вашего релиза', posts: ['singl-ep-albom', 'chto-takoe-isrc-upc', 'razmer-oblozhki-dlya-treka', 'prodvizhenie-treka'] },
     footer: { caption: '{ ВЫПУСТИТЬ АЛЬБОМ }', ctaTitle: 'Готовы выпустить альбом?', ctaText: 'Пришлите треки и обложку: проверим каждый трек и отправим альбом на все площадки.' },
   },
   {
@@ -523,7 +523,7 @@ export const landings: Landing[] = [
         { q: 'Что если я ошибусь в данных?', a: 'Мы проверяем релиз до отправки и подскажем, что поправить. Если ошибка найдётся после выхода, напишите нам, и мы поможем её исправить.' },
       ],
     },
-    related: { title: 'Что почитать перед первым релизом', posts: ['kartochka-artista-yandeks-muzyka', 'razmer-oblozhki-dlya-treka', 'prodvizhenie-treka', 'avtorskie-prava-na-pesnyu'] },
+    related: { title: 'Что почитать перед первым релизом', posts: ['kartochka-artista-yandeks-muzyka', 'razmer-oblozhki-dlya-treka', 'prava-na-bit', 'avtorskie-prava-na-pesnyu'] },
     footer: { caption: '{ ПЕРВЫЙ РЕЛИЗ }', ctaTitle: 'Готовы к первому релизу?', ctaText: 'Пришлите трек и обложку: проверим, подскажем и отправим на все площадки.' },
   },
   {
@@ -604,7 +604,7 @@ export const landings: Landing[] = [
         { q: 'Принимаете ли вы ИИ-треки?', a: 'Да, если у вас есть права на коммерческое использование трека, например он скачан из Suno на платном тарифе.' },
       ],
     },
-    related: { title: 'Статьи о дистрибуции', posts: ['luchshie-distribyutory-muzyki', 'kak-vybrat-distribyutora-muzyki', 'besplatnaya-distribuciya-muzyki', 'kak-poluchat-dengi-za-muzyku'] },
+    related: { title: 'Статьи о дистрибуции', posts: ['luchshie-distribyutory-muzyki', 'kak-vybrat-distribyutora-muzyki', 'besplatnaya-distribuciya-muzyki', 'chto-takoe-isrc-upc'] },
     footer: { caption: '{ ВЫПУСТИТЬСЯ }', ctaTitle: 'Выпускайтесь с relyzgo', ctaText: 'Пришлите трек и обложку: отправим релиз на все площадки, а роялти оставим вам.' },
   },
 ];

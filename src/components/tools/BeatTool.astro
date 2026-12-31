@@ -1,0 +1,55 @@
+---
+// A sample contract for a beat: three kinds, the text is put together in the browser, nothing is sent anywhere.
+import '../../styles/tool.css';
+import { beatContract } from '../../tools';
+const kinds = [['simple', 'Аренда бита'], ['exclusive', 'Эксклюзивная лицензия'], ['assign', 'Полная передача прав']];
+const years = [['1', '1 год'], ['3', '3 года'], ['5', '5 лет'], ['all', 'Весь срок']];
+---
+<div class="tool" data-tool="beat">
+  <p class="tool-title">Соберите образец договора на бит</p>
+  <p class="tool-sub">Текст собирается у вас в браузере и никуда не отправляется</p>
+  <div class="tool-body">
+    <fieldset class="tool-step">
+      <legend>Что вы покупаете</legend>
+      <div class="tool-opts">{kinds.map(([k, t], i) => <label><input type="radio" name="beat-kind" value={k} checked={i === 0} /><span>{t}</span></label>)}</div>
+    </fieldset>
+    <fieldset class="tool-step" data-term>
+      <legend>На какой срок</legend>
+      <div class="tool-opts is-line">{years.map(([k, t]) => <label><input type="radio" name="beat-years" value={k} checked={k === '5'} /><span>{t}</span></label>)}</div>
+    </fieldset>
+    <div class="tool-fields">
+      <div class="tool-step"><label class="tool-label" for="beat-title">Название бита</label><input class="tool-input" id="beat-title" type="text" maxlength="60" autocomplete="off" placeholder="Night Drive" data-name /></div>
+      <div class="tool-step"><label class="tool-label" for="beat-price">Цена, ₽</label><input class="tool-input" id="beat-price" type="text" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="5 000" data-price /></div>
+    </div>
+    <div class="tool-out">
+      <pre class="tool-paper" tabindex="0" aria-label="Текст договора" data-paper>{beatContract({ kind: 'simple', title: '', price: '', years: '5' })}</pre>
+      <div class="tool-acts">
+        <button class="btn btn-light" type="button" data-copy>Скопировать</button>
+        <button class="btn btn-ghost" type="button" data-save>Скачать файл</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  import { beatContract, type BeatKind } from '../../tools';
+  import { copyText, used } from '../../scripts/tool';
+  document.querySelectorAll<HTMLElement>('[data-tool="beat"]').forEach((tool) => {
+    const $ = <T extends HTMLElement>(s: string) => tool.querySelector<T>(s)!;
+    const paper = $('[data-paper]'), price = $<HTMLInputElement>('[data-price]');
+    const update = (e: Event) => {
+      if (e.target === price) { const n = price.value.replace(/\D/g, '').slice(0, 8); price.value = n ? Number(n).toLocaleString('ru-RU') : ''; }
+      const kind = $<HTMLInputElement>('input[name="beat-kind"]:checked').value as BeatKind;
+      $('[data-term]').hidden = kind === 'assign';
+      paper.textContent = beatContract({ kind, title: $<HTMLInputElement>('[data-name]').value, price: price.value, years: $<HTMLInputElement>('input[name="beat-years"]:checked').value });
+      if ((e.target as HTMLInputElement).name === 'beat-kind') paper.scrollTop = 0;
+    };
+    tool.addEventListener('input', update);
+    $('[data-copy]').addEventListener('click', (e) => { copyText(e.currentTarget as HTMLElement, paper.textContent!); used('beat'); });
+    $('[data-save]').addEventListener('click', () => {
+      // the mark at the start makes Word and Notepad read the letters right
+      const url = URL.createObjectURL(new Blob(['\ufeff' + paper.textContent!.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' }));
+      Object.assign(document.createElement('a'), { href: url, download: 'dogovor-na-bit.txt' }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000); used('beat');
+    });
+  });
+</script>

@@ -341,7 +341,7 @@ export const promos: Promo[] = [
         { q: 'Можно вести слушателей и в VK, и в Яндекс Музыку?', a: 'В одном заказе ссылка одна, так проще понять результат. Для второй площадки оформите отдельный заказ.' },
       ],
     },
-    related: { title: 'Почитать о музыке в ВК', posts: ['kak-zagruzit-muzyku-v-vk', 'skolko-platit-vk-muzyka', 'kak-nabrat-proslushivaniya', 'pitching-muzyki'] },
+    related: { title: 'Почитать о музыке в ВК', posts: ['snippet-treka', 'kak-zagruzit-muzyku-v-vk', 'skolko-platit-vk-muzyka', 'kak-nabrat-proslushivaniya'] },
     footer: { caption: '{ СЛУШАТЕЛИ В VK }', ctaTitle: 'Отправим трек слушателям ВКонтакте', ctaText: 'Выберите число слушателей, пришлите ссылку на песню и оплатите заказ.' },
   },
   {
@@ -485,7 +485,7 @@ export const promos: Promo[] = [
         { q: 'Нет дистрибьютора и UPC. С чего начать?', a: 'С выпуска релиза. Отправим трек на площадки за 1690 ₽, после этого у него появится код для страницы пресейва.' },
       ],
     },
-    related: { title: 'Как подготовить релиз', posts: ['chto-takoe-presejv', 'pitching-muzyki', 'razmer-oblozhki-dlya-treka', 'kak-vybrat-distribyutora-muzyki'] },
+    related: { title: 'Как подготовить релиз', posts: ['chto-takoe-presejv', 'snippet-treka', 'pitching-muzyki', 'razmer-oblozhki-dlya-treka'] },
     footer: { caption: '{ РЕЛИЗ ЕЩЁ ДО ВЫХОДА }', ctaTitle: 'Покажем ваш релиз ещё до премьеры', ctaText: 'Пришлите ссылку на пресейв и выберите, сколько людей получат анонс.' },
   },
 ];

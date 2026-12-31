@@ -1,0 +1,54 @@
+---
+// ISRC / UPC checker: the shape of the code and the check digit. The logic is in src/tools.ts.
+import '../../styles/tool.css';
+---
+<div class="tool" data-tool="isrc">
+  <p class="tool-title">Проверьте ISRC или UPC</p>
+  <p class="tool-sub">Найдём опечатку и расшифруем код</p>
+  <div class="tool-body">
+    <div class="tool-step">
+      <label class="tool-label" for="isrc-code">Код трека или релиза</label>
+      <input class="tool-input is-code" id="isrc-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="AA-6QZ-20-00047" data-code />
+      <div class="tool-links">
+        <button class="tool-link" type="button" data-example="AA-6QZ-20-00047">Пример ISRC</button>
+        <button class="tool-link" type="button" data-example="4006381333931">Пример EAN</button>
+      </div>
+    </div>
+    <div class="tool-out" aria-live="polite" data-out>
+      <p class="tool-answer" data-title>Вставьте код</p>
+      <p class="tool-why" data-text>Дефисы и пробелы можно не убирать.</p>
+      <dl class="tool-parts" data-parts hidden></dl>
+      <div class="tool-acts" data-acts hidden>
+        <button class="btn btn-light" type="button" data-copy>Скопировать код</button>
+        <a class="btn btn-ghost" href="https://isrcsearch.ifpi.org/" target="_blank" rel="noopener nofollow" data-base>Найти в базе ISRC</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  import { checkCode, isrcPretty } from '../../tools';
+  import { appear, copyText, used } from '../../scripts/tool';
+  document.querySelectorAll<HTMLElement>('[data-tool="isrc"]').forEach((tool) => {
+    const $ = <T extends HTMLElement>(s: string) => tool.querySelector<T>(s)!;
+    const input = $<HTMLInputElement>('[data-code]'), out = $('[data-out]'), parts = $('[data-parts]');
+    let last = '', code = '';
+    const update = () => {
+      const r = checkCode(input.value), key = r.title + r.text + (r.code ?? '');
+      if (key === last) return;
+      last = key; code = r.kind === 'isrc' ? isrcPretty(r.code!) : r.code ?? '';
+      out.dataset.tone = r.state === 'ok' ? 'ok' : r.state === 'bad' ? 'no' : '';
+      $('[data-title]').textContent = r.title; $('[data-text]').textContent = r.text;
+      parts.replaceChildren(...(r.parts ?? []).flatMap((p) => {
+        const dt = document.createElement('dt'), dd = document.createElement('dd'), b = document.createElement('b');
+        dt.textContent = p.v; b.textContent = p.name; dd.append(b, `: ${p.text}`); return [dt, dd];
+      }));
+      parts.hidden = $('[data-acts]').hidden = r.state !== 'ok';
+      $('[data-base]').hidden = r.kind !== 'isrc';
+      appear(out);
+      if (r.state === 'ok') used('isrc');
+    };
+    input.addEventListener('input', update);
+    tool.querySelectorAll<HTMLButtonElement>('[data-example]').forEach((b) => b.addEventListener('click', () => { input.value = b.dataset.example!; update(); }));
+    $('[data-copy]').addEventListener('click', (e) => copyText(e.currentTarget as HTMLElement, code));
+  });
+</script>

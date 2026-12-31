@@ -1,0 +1,42 @@
+---
+// «Можно ли выложить мой кавер»: three questions, the answer changes at once. The first answer is rendered on the server.
+import '../../styles/tool.css';
+import { coverVerdict } from '../../tools';
+const ask = [
+  { name: 'what', title: 'Что вы делаете с песней?', opts: [['own', 'Пою под свою музыку'], ['minus', 'Пою под чужой минус'], ['words', 'Меняю слова или язык']] },
+  { name: 'song', title: 'Чья это песня?', opts: [['modern', 'Современная или не знаю'], ['old', 'Народная или авторы умерли 75+ лет назад']] },
+  { name: 'paper', title: 'Есть письменное разрешение?', opts: [['no', 'Нет'], ['yes', 'Да']] },
+];
+const v = coverVerdict('own', 'modern', 'no');
+---
+<div class="tool" data-tool="cover">
+  <p class="tool-title">Можно ли выложить ваш кавер</p>
+  <p class="tool-sub">Ответьте на три вопроса</p>
+  <div class="tool-body">
+    {ask.map((q) => (
+      <fieldset class="tool-step">
+        <legend>{q.title}</legend>
+        <div class="tool-opts">{q.opts.map(([k, t], i) => <label><input type="radio" name={`cover-${q.name}`} value={k} checked={i === 0} /><span>{t}</span></label>)}</div>
+      </fieldset>
+    ))}
+    <div class="tool-out" aria-live="polite" data-out data-tone={v.tone}>
+      <p class="tool-answer" data-title>{v.title}</p>
+      <p class="tool-why" data-text>{v.text}</p>
+      <ul class="tool-steps" data-steps>{v.steps.map((s) => <li>{s}</li>)}</ul>
+    </div>
+  </div>
+</div>
+<script>
+  import { coverVerdict, type CoverPaper, type CoverSong, type CoverWhat } from '../../tools';
+  import { appear, used } from '../../scripts/tool';
+  document.querySelectorAll<HTMLElement>('[data-tool="cover"]').forEach((tool) => {
+    const $ = <T extends HTMLElement>(s: string) => tool.querySelector<T>(s)!;
+    const val = (n: string) => $<HTMLInputElement>(`input[name="cover-${n}"]:checked`).value, out = $('[data-out]');
+    tool.addEventListener('change', () => {
+      const v = coverVerdict(val('what') as CoverWhat, val('song') as CoverSong, val('paper') as CoverPaper);
+      out.dataset.tone = v.tone; $('[data-title]').textContent = v.title; $('[data-text]').textContent = v.text;
+      $('[data-steps]').replaceChildren(...v.steps.map((s) => Object.assign(document.createElement('li'), { textContent: s })));
+      appear(out); used('cover');
+    });
+  });
+</script>
