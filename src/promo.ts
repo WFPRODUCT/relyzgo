@@ -42,7 +42,9 @@ export const promoReady = prices.approved;
 const pageTarget: Record<string, string> = { 'yandeks-muzyka': 'Яндекс Музыка', 'vk-muzyka': 'VK Музыка', spotify: 'Spotify', bandlink: 'Пресейв BandLink' };
 export const targetsOf = (page: string) => promoTargets.filter((t) => (pageTarget[page] ? t.name === pageTarget[page] : !t.presave));
 
-/** The order page of promotion: /order/prodvizhenie/ (src/pages/order/prodvizhenie.astro). Its query: «заказать продвижение трека». */
+/** The order page of promotion: /order/prodvizhenie/ (src/pages/order/prodvizhenie.astro). Its query: «заказать продвижение трека».
+ *  The queries with a platform («продвижение трека в Яндекс Музыке» and so on) belong to the promotion pages: this page's own title, H1 and text
+ *  name no platform until the visitor chooses one (promo-order.ts), so the pages do not compete in search. */
 export const promoOrder = {
   path: '/order/prodvizhenie/',
   updated: '2026-12-31',
@@ -84,6 +86,7 @@ export interface Promo {
   h1Parts: [string, string, string];
   intro: string;
   ticker: { icon: 'disc' | 'bot' | 'percent' | 'shield' | 'users' | 'zap' | 'mic'; text: string }[];
+  places?: { title: string; accent: string; text: string; cta: string }; // the block with the capsule, general page only
   features: { title: string; accent: string; text: string; items: { icon: string; color: string; title: string; text: string }[] };
   guide: { title: string; accent: string; items: { title: string; text: string }[] };
   steps: { title: string; items: { title: string; text: string }[] };
@@ -114,6 +117,11 @@ export const promos: Promo[] = [
       { icon: 'disc', text: 'Треки, EP и альбомы' },
       { icon: 'mic', text: 'Работаем с музыкой с 2018 года' },
     ],
+    places: {
+      title: 'Продвижение на\u00a0музыкальных площадках', accent: 'на\u00a0музыкальных площадках',
+      text: 'Выберите, куда вести слушателей: на трек в Яндекс Музыке, VK Музыке или Spotify либо на пресейв в BandLink.',
+      cta: 'Заказать продвижение',
+    },
     features: {
       title: 'Что входит в продвижение музыки', accent: 'продвижение музыки',
       text: 'Вы присылаете ссылку, остальное делаем мы. Состав одинаковый в любом заказе, отличается только число слушателей.',

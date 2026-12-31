@@ -6,14 +6,15 @@ import Clock from '@lucide/astro/icons/clock';
 import User from '@lucide/astro/icons/user';
 // breakAfter: on tablets and phones the H1 breaks into two lines after this opening phrase (desktop keeps one line)
 // platforms: optional strip of pills (logo + name) running left to right under the lead
-interface Props { crumbs: [string, string?][]; h1: string; lead?: string; meta?: { date: string; iso: string; minutes: number; author: string }; compact?: boolean; breakAfter?: string; platforms?: { name: string; logo: string }[] }
-const { crumbs, h1, lead, meta, compact = false, breakAfter, platforms } = Astro.props;
+interface Props { crumbs: [string, string?][]; h1: string; lead?: string; meta?: { date: string; iso: string; minutes: number; author: string }; compact?: boolean; breakAfter?: string; platforms?: { name: string; logo: string }[]; glow?: { rgb: string; punch?: boolean } }
+// glow: on phones and tablets the banner is lit in this colour instead of red (the promotion order: the platform's, changed by promo-order.ts)
+const { crumbs, h1, lead, meta, compact = false, breakAfter, platforms, glow } = Astro.props;
 const split = breakAfter && h1.startsWith(`${breakAfter} `) ? [breakAfter, h1.slice(breakAfter.length + 1)] : null;
 ---
 <header class="hero-wrap">
   <Header />
-  <div class={`hero page-hero${compact ? ' is-compact' : ''}`} data-page-hero>
-    <canvas class="aurora" data-aurora="hero" aria-hidden="true"></canvas>
+  <div class={`hero page-hero${compact ? ' is-compact' : ''}${glow ? ' is-glow' : ''}`} style={glow && `--glow:${glow.rgb}`} data-page-hero>
+    <canvas class="aurora" data-aurora="hero" data-glow-rgb={glow?.rgb} data-punch={glow?.punch ? '1' : undefined} data-glow-narrow={glow ? '' : undefined} aria-hidden="true"></canvas>
     <div class="grain" aria-hidden="true"></div>
     <div class="nav-space" aria-hidden="true"></div>
     <div class="page-hero-content container">

@@ -55,11 +55,14 @@ let width = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; hold(); } });
 
 // the cover: the light in the platform's colour, its render instead of the phone where there is one
-const cover = document.querySelector<HTMLElement>('.product-cover')!, light = cover.querySelector('canvas')!, phone = cover.querySelector<HTMLElement>('.phone')!;
+const cover = document.querySelector<HTMLElement>('.product-cover')!, hero = document.querySelector<HTMLElement>('.page-hero')!, phone = cover.querySelector<HTMLElement>('.phone')!;
 let shown: HTMLElement = phone;
 function dress(t: HTMLInputElement) {
-  if (light.dataset.glowRgb !== t.dataset.glow) {
-    light.dataset.glowRgb = t.dataset.glow; cover.style.setProperty('--glow', t.dataset.glow!);
+  // on phones and tablets the cover has no light of its own: it is a part of the banner, which takes the colour (PageHero's glow)
+  for (const el of [cover, hero]) {
+    const light = el.querySelector('canvas')!;
+    if (light.dataset.glowRgb === t.dataset.glow) continue;
+    light.dataset.glowRgb = t.dataset.glow; el.style.setProperty('--glow', t.dataset.glow!);
     if (t.dataset.punch) light.dataset.punch = '1'; else delete light.dataset.punch;
     light.dispatchEvent(new Event('repaint'));
   }
@@ -75,7 +78,8 @@ function dress(t: HTMLInputElement) {
 }
 
 // the link field asks for what the chosen tile needs: a track or a BandLink pre-save
-function target() {
+// named: the titles name the platform. Not on a plain visit: the page as search engines see it is about the order, the platforms have pages of their own
+function target(named = true) {
   const t = $<HTMLInputElement>('[name="platform"]:checked');
   $<HTMLInputElement>('#link').placeholder = t.dataset.link!;
   $('[data-link-label]').textContent = t.dataset.label!;
@@ -87,8 +91,10 @@ function target() {
   const to = document.querySelector('[data-inc-key="target"]');
   if (to) to.textContent = t.dataset.tile!;
   // the page's H1 and the product's name say what is promoted and where
-  retitle(h1, h1.lastChild!, `продвижение ${t.dataset.what}`);
-  retitle(h2, h2.lastChild!, `Продвижение ${t.dataset.what}`);
+  if (named) {
+    retitle(h1, h1.lastChild!, `продвижение ${t.dataset.what}`);
+    retitle(h2, h2.lastChild!, `Продвижение ${t.dataset.what}`);
+  }
   dress(t);
   show(current());
 }
@@ -103,7 +109,7 @@ number.addEventListener('blur', () => show(current()));
 number.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); number.blur(); } });
 form.querySelectorAll<HTMLElement>('[data-reach-preset]').forEach((b) => b.addEventListener('click', () => show(nearest(Number(b.dataset.reachPreset)))));
 form.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'platform') target(); });
-form.addEventListener('refill', target); // the restored order
+form.addEventListener('refill', () => target()); // the restored order
 
 if (pick) {
   const r = all.find((x) => x.id === pick.pack);
@@ -113,4 +119,4 @@ if (pick) {
   const tile = ({ 'yandeks-muzyka': 'Яндекс Музыка', 'vk-muzyka': 'VK Музыка', spotify: 'Spotify', bandlink: 'Пресейв BandLink' } as Record<string, string>)[pick.page];
   if (tile) form.querySelectorAll<HTMLInputElement>('[name="platform"]').forEach((x) => { x.checked = x.value === tile; });
 }
-target(); // a browser may keep the chosen values after a reload
+target(!!pick?.page && pick.page !== 'muzyki' || !form.querySelector<HTMLInputElement>('[name="platform"]')!.checked); // a browser may keep the chosen values after a reload

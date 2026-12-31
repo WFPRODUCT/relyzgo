@@ -128,20 +128,27 @@
   .order .product-cover { border-radius: var(--radius-lg); }
   .order .product-inc { margin-top: 24px; }
 }
-/* the promotion order on phones and tablets: the banner is longer and holds the cover at its bottom, --in from the edges. The cover stays
-   in the order block and is pulled up by its own height, so there is one cover in the page and nothing moves while loading.
-   A jump to #form stops at the cover. */
+/* the promotion order on phones and tablets: the cover is not a box, it is the lower part of the banner, which is longer and lit in the
+   platform's colour. The cover stays in the order block and is pulled up over the banner by its own height, so there is one cover in the page
+   and nothing moves while loading. A jump to #form stops at the cover. */
 @media (max-width: 1023px) {
-  body:has(.product-cover.is-lit) { --in: 12px; --ratio: .5; --order-top: 48px; }
-  body:has(.product-cover.is-lit) .page-hero { padding-bottom: calc((100% - var(--in) * 2) * var(--ratio) + var(--in)); }
-  body:has(.product-cover.is-lit) .page-hero.is-compact .page-hero-content { padding-bottom: 32px; }
-  .order .product-cover.is-lit { --side: calc(var(--frame) + var(--in) - var(--gutter)); display: block; order: -2; aspect-ratio: 1 / var(--ratio); border-radius: calc(var(--radius-xl) - 6px);
-    margin: calc((100% - var(--side) * 2) * var(--ratio) * -1 - var(--in) - var(--frame) - var(--order-top)) var(--side) 0; }
+  body:has(.product-cover.is-lit) { --ratio: .37; --order-top: 48px; }
+  .page-hero.is-compact.is-glow { padding-bottom: calc(100% * var(--ratio)); background: radial-gradient(80% 45% at 50% 108%, rgba(var(--glow), .5), transparent 70%), color-mix(in srgb, rgb(var(--glow)) 7%, #050505); }
+  .page-hero.is-compact.is-glow .page-hero-content { padding-bottom: 12px; }
+  .order .product-cover.is-lit { --side: calc(var(--frame) - var(--gutter)); display: block; order: -2; aspect-ratio: 1 / var(--ratio); border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: none;
+    margin: calc((100% - var(--side) * 2) * var(--ratio) * -1 - var(--frame) - var(--order-top)) var(--side) 0; }
+  .order .is-lit .aurora, .order .is-lit .grain { display: none; }
+  .order .is-lit .pc-mark { top: 14%; right: -8%; width: 34%; }
+  /* turned on its side: the carabiner runs out of the banner on the right, the balls at the bottom; nothing is cut under the text */
+  .order .is-lit .pc-art { left: 81%; top: 56%; bottom: auto; width: 39%; translate: -50% -50%; rotate: 68deg; }
+  .order .is-lit .phone { top: 8%; bottom: auto; }
   .order .product:has(.is-lit) + .order-form { scroll-margin-top: calc((100vw - var(--frame) * 2) * var(--ratio) + var(--frame) + var(--order-top)); }
 }
 @media (max-width: 767px) {
-  body:has(.product-cover.is-lit) { --in: 8px; --ratio: .625; --order-top: 32px; }
-  .order .is-lit .phone { transform: translateX(-50%) scale(.72); transform-origin: 50% 100%; }
+  body:has(.product-cover.is-lit) { --ratio: .56; --order-top: 32px; }
+  .order .is-lit .pc-mark { width: 44%; }
+  .order .is-lit .pc-art { left: 72%; top: 57%; width: 58%; }
+  .order .is-lit .phone { transform: translateX(-50%) scale(.76); transform-origin: 50% 0; }
 }
 /* phones and tablets: the product part is centred — tags, title, price, and «Что входит» as centred tiles (icon above the text) */
 @media (max-width: 1023px) {

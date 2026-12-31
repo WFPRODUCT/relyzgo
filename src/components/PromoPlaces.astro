@@ -1,0 +1,62 @@
+---
+// The second block of the general promotion page: the platforms we work for as a running line of pills, a button to the order form,
+// the glass capsule on the right, cut by the edge of the screen. No card around it: it stands on the page itself.
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Bookmark from '@lucide/astro/icons/bookmark';
+import { promoOrderHref, promoTargets, type Promo } from '../promo';
+interface Props { c: NonNullable<Promo['places']>; page: string }
+const { c, page } = Astro.props;
+const [before, after] = c.title.split(c.accent);
+---
+<section class="section places" aria-labelledby="places-title">
+  <div class="container places-grid">
+    <div class="places-copy">
+      <h2 id="places-title" class="reveal">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
+      <p class="places-text reveal">{c.text}</p>
+      <div class="hero-platforms places-run">
+        <ul class="platforms-track" aria-label="Площадки, на которых продвигаем">
+          {[0, 1, 2, 3].map((n) => promoTargets.map((t) => (
+            <li class="platform-pill" aria-hidden={n > 0 ? 'true' : undefined}>
+              {t.logo ? <img src={`/logos/${t.logo}.svg`} width="26" height="26" alt="" loading="lazy" decoding="async" /> : <span class="pill-ico"><Bookmark size={15} aria-hidden="true" /></span>}{t.tile}
+            </li>
+          )))}
+        </ul>
+      </div>
+      <a class="btn places-btn" href={promoOrderHref(page)}>{c.cta}<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
+    </div>
+    <img class="places-art" src="/renders/capsule.webp" srcset="/renders/capsule-md.webp 720w, /renders/capsule.webp 1280w" sizes="(max-width: 1023px) 86vw, 760px" width="1280" height="1307" alt="" loading="lazy" decoding="async" />
+  </div>
+</section>
+
+<style>
+  .places { overflow: hidden; overflow: clip; }
+  .places-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+  .places-copy { min-width: 0; }
+  h2 { font-size: 56px; line-height: 1.08; font-weight: 500; letter-spacing: -1.2px; }
+  .places-text { max-width: 520px; margin-top: 24px; font: 300 16px/26px var(--mono); color: var(--muted); }
+  .places-run { margin-top: 36px; animation: none; }
+  .pill-ico { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #7c3aed; color: #fff; }
+  .places-btn { margin-top: 36px; color: var(--on-accent); background: linear-gradient(135deg, var(--btn-1) 0%, var(--btn-2) 50%, var(--btn-3) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 1px rgba(var(--btn-ring-rgb), .25); }
+  @media (hover: hover) { .places-btn:hover { filter: brightness(1.08); } }
+  /* bigger than its column: the glass runs past the edge of the screen */
+  .places-art { --w: min(50vw + 24px, 860px); display: block; width: var(--w); max-width: none; height: auto; margin-left: clamp(0px, 50vw + 24px - var(--w), 200px); }
+  /* phones and tablets: one centred column, the capsule between the text and the pills */
+  @media (max-width: 1023px) {
+    .places-grid { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .places-copy { display: contents; }
+    h2, .places-text { text-align: center; }
+    h2 { font-size: 44px; }
+    .places-art { order: 1; width: min(560px, 86vw); margin: 32px -40px 0 0; }
+    .places-run { order: 2; margin-top: 32px; }
+    .places-btn { order: 3; margin-top: 28px; }
+  }
+  @media (max-width: 767px) {
+    h2 { font-size: 32px; line-height: 38px; letter-spacing: -.6px; }
+    .places-text { margin-top: 16px; font-size: 14px; line-height: 22px; }
+    .places-art { width: 88vw; margin: 20px -56px 0 0; }
+    .places-run { margin-top: 24px; }
+    .pill-ico { width: 22px; height: 22px; }
+    .places-btn { width: 100%; min-height: 56px; margin-top: 24px; }
+  }
+  @media (max-width: 374px) { h2 { font-size: 27px; line-height: 33px; } }
+</style>

@@ -52,11 +52,15 @@ export function aurora(canvas: HTMLCanvasElement) {
   const uCol = ['cA', 'cB', 'cN', 'cC', 'cG'].map(u), uPunch = u('punch');
   const paint = (p: Rgb[]) => p.forEach((c, i) => gl.uniform3f(uCol[i], c[0] / 255, c[1] / 255, c[2] / 255));
   // data-glow-rgb: a canvas with a colour of its own (the promotion order: the platform's); data-punch as --aurora-punch below
-  const own = () => { const b = canvas.dataset.glowRgb!.split(',').map(Number) as Rgb, k = canvas.dataset.punch ? 0.05 : 0.16; return [0.36, 0.01, k, 0.28, 0.5].map((m) => b.map((v) => v * m) as Rgb); };
-  let colours = canvas.dataset.glowRgb ? own() : palette(canvas.dataset.tone === 'blue');
+  // data-glow-narrow: only on phones and tablets, and brighter, as there is text and no picture over most of it
+  const small = matchMedia('(max-width: 1023px)'), wide = 'glowNarrow' in canvas.dataset;
+  const lit = () => !!canvas.dataset.glowRgb && (!wide || small.matches);
+  const own = () => { if (!lit()) return palette(canvas.dataset.tone === 'blue'); const b = canvas.dataset.glowRgb!.split(',').map(Number) as Rgb, k = canvas.dataset.punch ? 0.05 : 0.16; return [0.36, 0.01, k, 0.28, 0.5].map((m) => b.map((v) => v * m * (wide ? 1.7 : 1)) as Rgb); };
+  const punch = () => (lit() ? Number(canvas.dataset.punch ?? 0) : Number(getComputedStyle(document.documentElement).getPropertyValue('--aurora-punch')) || 0);
+  let colours = own();
   paint(colours);
   // yellow turns to swamp green in the half-tones: the acid theme stays bright at the edges and fades to black under the text (--aurora-punch: 1)
-  gl.uniform1f(uPunch, canvas.dataset.glowRgb ? Number(canvas.dataset.punch ?? 0) : Number(getComputedStyle(document.documentElement).getPropertyValue('--aurora-punch')) || 0);
+  gl.uniform1f(uPunch, punch());
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const target = [-2, -2], cur = [-2, -2];
   let raf = 0, visible = false, turn = 0;
@@ -80,7 +84,7 @@ export function aurora(canvas: HTMLCanvasElement) {
   new ResizeObserver(resize).observe(canvas);
   // the colour changed: the light flows into the new one in half a second
   canvas.addEventListener('repaint', () => {
-    const from = colours, to = own(), p0 = gl.getUniform(prog, uPunch!) as number, p1 = Number(canvas.dataset.punch ?? 0), t0 = performance.now(), id = ++turn;
+    const from = colours, to = own(), p0 = gl.getUniform(prog, uPunch!) as number, p1 = punch(), t0 = performance.now(), id = ++turn;
     const step = (now: number) => {
       if (id !== turn) return;
       const k = still ? 1 : Math.min(1, Math.max(0, (now - t0) / 500));
@@ -91,6 +95,7 @@ export function aurora(canvas: HTMLCanvasElement) {
     };
     step(t0);
   });
+  if (wide) small.addEventListener('change', () => canvas.dispatchEvent(new Event('repaint')));
   if (!still) {
     if (!coarse) addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); target[0] = (e.clientX - r.left) / r.width; target[1] = 1 - (e.clientY - r.top) / r.height; }, { passive: true });
     new IntersectionObserver(([en]) => {
