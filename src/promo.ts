@@ -27,11 +27,14 @@ export const packs = cards('track'), presavePacks = cards('presave');
 export const packsOf = (p?: { kind?: string }) => (p?.kind === 'presave' ? presavePacks : packs);
 /** Where the message leads (order page tiles). `what` completes «Заказать продвижение …» in the H1 and «Продвижение …» on the cover. The same names are checked in functions/pay/index.js. */
 const later = 'Если трек ещё не вышел, подойдёт ссылка на облако';
-export const promoTargets = [
-  { name: 'Яндекс Музыка', tile: 'Яндекс Музыка', what: 'трека в Яндекс Музыке', logo: 'yandexmusic', link: 'music.yandex.ru/…', label: 'Ссылка на трек', hint: later },
-  { name: 'VK Музыка', tile: 'VK Музыка', what: 'трека в VK Музыке', logo: 'vkmusic', link: 'vk.com/…', label: 'Ссылка на трек', hint: later },
-  { name: 'Spotify', tile: 'Spotify', what: 'трека в Spotify', logo: 'spotify', link: 'open.spotify.com/…', label: 'Ссылка на трек', hint: later },
-  { name: 'Пресейв BandLink', tile: 'BandLink', what: 'пресейва в BandLink', logo: '', presave: true, link: 'band.link/…', label: 'Ссылка на пресейв', hint: 'Страница BandLink, где слушатель заранее сохраняет релиз' },
+// glow: the light behind the order's cover, r, g, b (the card itself is almost black). punch: yellow fades to black, not to swamp green.
+// art: a big render on the cover, public/renders/<art>.webp (1280px wide) and <art>-md.webp (720px), transparent, cut to its edges;
+// without one the cover shows the phone.
+export const promoTargets: { name: string; tile: string; what: string; logo: string; presave?: boolean; link: string; label: string; hint: string; glow: string; punch?: boolean; art?: string }[] = [
+  { name: 'Яндекс Музыка', tile: 'Яндекс Музыка', what: 'трека в Яндекс Музыке', logo: 'yandexmusic', glow: '214, 160, 0', punch: true, link: 'music.yandex.ru/…', label: 'Ссылка на трек', hint: later },
+  { name: 'VK Музыка', tile: 'VK Музыка', what: 'трека в VK Музыке', logo: 'vkmusic', glow: '16, 82, 235', link: 'vk.com/…', label: 'Ссылка на трек', hint: later },
+  { name: 'Spotify', tile: 'Spotify', what: 'трека в Spotify', logo: 'spotify', glow: '16, 140, 70', art: 'spotify', link: 'open.spotify.com/…', label: 'Ссылка на трек', hint: later },
+  { name: 'Пресейв BandLink', tile: 'BandLink', what: 'пресейва в BandLink', logo: '', presave: true, glow: '205, 22, 48', link: 'band.link/…', label: 'Ссылка на пресейв', hint: 'Страница BandLink, где слушатель заранее сохраняет релиз' },
 ];
 export const promoReady = prices.approved;
 

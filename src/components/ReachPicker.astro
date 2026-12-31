@@ -15,7 +15,7 @@ const now = reach.find((x) => x.kind === 'track' && x.qty === start)!;
     <div class="rp-tiles">
       {promoTargets.map((t, i) => (
         <label class="rp-tile">
-          <input type="radio" name="platform" value={t.name} checked={i === 0} data-kind={t.presave ? 'presave' : 'track'} data-tile={t.tile} data-what={t.what} data-link={t.link} data-hint={t.hint} data-label={t.label} />
+          <input type="radio" name="platform" value={t.name} checked={i === 0} data-kind={t.presave ? 'presave' : 'track'} data-tile={t.tile} data-what={t.what} data-link={t.link} data-hint={t.hint} data-label={t.label} data-glow={t.glow} data-punch={t.punch ? '1' : undefined} />
           <span class="rp-box">
             {t.logo ? <img src={`/logos/${t.logo}.svg`} width="40" height="40" alt="" decoding="async" /> : <span class="rp-ico" aria-hidden="true"><Bookmark size={22} /></span>}
             <span class="rp-name">{t.tile}</span>

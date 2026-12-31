@@ -20,19 +20,21 @@ const icons = { percent: Percent, globe: Globe, zap: Zap, shield: Shield, check:
 interface Props {
   store: string; // whose data is kept in the browser: 'order' | 'promo'
   endpoint: string; title: string; price: string; usd: string; tags: string[]; formTitle: string; formText: string;
+  cover?: { glow: string; punch?: boolean; arts: { name: string; file: string }[] }; // the promotion order: a dark card lit in the platform's colour, a render for each platform
   included: { icon: string; title: string; text: string; key?: string }[]; // key: a text the page's script changes
 }
-const { store, endpoint, title, price, usd, tags, included, formTitle, formText } = Astro.props;
+const { store, endpoint, title, price, usd, tags, included, formTitle, formText, cover } = Astro.props;
 ---
 <section class="order" aria-label="Форма заказа">
   <div class="container order-grid">
     <div class="product">
       {/* the music-app phone from the home promo card on the same blue aurora, a big logo watermark behind it */}
-      <div class="product-cover" aria-hidden="true">
-        <canvas class="aurora" data-aurora="product" data-tone="blue"></canvas>
+      <div class={cover ? 'product-cover is-lit' : 'product-cover'} style={cover && `--glow:${cover.glow}`} aria-hidden="true">
+        <canvas class="aurora" data-aurora="product" data-tone="blue" data-glow-rgb={cover?.glow} data-punch={cover?.punch ? '1' : undefined}></canvas>
         <span class="pc-mark"><Logo /></span>
         <div class="grain"></div>
         <MusicShowcase still />
+        {cover?.arts.map((a) => <img class="pc-art" hidden data-art={a.name} src={`/renders/${a.file}.webp`} srcset={`/renders/${a.file}-md.webp 720w, /renders/${a.file}.webp 1280w`} sizes="(max-width: 1023px) 60vw, 400px" width="1280" height="1730" alt="" loading="lazy" decoding="async" />)}
       </div>
       <ul class="product-tags">{tags.map((t) => <li>{t}</li>)}</ul>
       <h2 class="product-title">{title}</h2>

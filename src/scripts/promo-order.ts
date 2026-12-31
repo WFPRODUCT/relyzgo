@@ -54,6 +54,26 @@ document.fonts.ready.then(hold);
 let width = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; hold(); } });
 
+// the cover: the light in the platform's colour, its render instead of the phone where there is one
+const cover = document.querySelector<HTMLElement>('.product-cover')!, light = cover.querySelector('canvas')!, phone = cover.querySelector<HTMLElement>('.phone')!;
+let shown: HTMLElement = phone;
+function dress(t: HTMLInputElement) {
+  if (light.dataset.glowRgb !== t.dataset.glow) {
+    light.dataset.glowRgb = t.dataset.glow; cover.style.setProperty('--glow', t.dataset.glow!);
+    if (t.dataset.punch) light.dataset.punch = '1'; else delete light.dataset.punch;
+    light.dispatchEvent(new Event('repaint'));
+  }
+  const next = cover.querySelector<HTMLElement>(`[data-art="${t.value}"]`) ?? phone;
+  if (next === shown) return;
+  shown.hidden = true; next.hidden = false; shown = next;
+  // a render appears once it has loaded, not in the middle of its own fade
+  const enter = () => {
+    next.style.opacity = '';
+    if (!calm.matches) next.animate([{ opacity: 0, scale: '.96' }, { opacity: 1, scale: '1' }], { duration: 450, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+  };
+  if (next instanceof HTMLImageElement && !next.complete) { next.style.opacity = '0'; next.decode().catch(() => {}).then(enter); } else enter();
+}
+
 // the link field asks for what the chosen tile needs: a track or a BandLink pre-save
 function target() {
   const t = $<HTMLInputElement>('[name="platform"]:checked');
@@ -69,6 +89,7 @@ function target() {
   // the page's H1 and the product's name say what is promoted and where
   retitle(h1, h1.lastChild!, `продвижение ${t.dataset.what}`);
   retitle(h2, h2.lastChild!, `Продвижение ${t.dataset.what}`);
+  dress(t);
   show(current());
 }
 

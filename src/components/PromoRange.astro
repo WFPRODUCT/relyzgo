@@ -22,6 +22,7 @@ const at = rows.findIndex((r) => r.qty === start), now = rows[at];
     </div>
   </div>
   <div class="own-buy">
+    <span class="own-label">Цена</span>
     <b data-own-price>{now.price}</b>
     <a class="btn btn-ghost btn-sm" href={promoOrderHref(page, now.id)}>Заказать<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
   </div>
@@ -44,21 +45,26 @@ const at = rows.findIndex((r) => r.qty === start), now = rows[at];
 </script>
 
 <style>
-  .own { display: grid; grid-template-columns: 230px minmax(0, 1fr) auto; align-items: center; gap: 40px; margin-top: 16px; padding: 28px 32px; border-radius: var(--radius-lg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
-  h3 { font: 300 14px/20px var(--mono); color: var(--muted); }
-  .own-num p { margin-top: 8px; font: 600 24px/32px var(--sans); color: #fff; white-space: nowrap; }
-  .own-range { container: rp / inline-size; min-width: 0; }
-  .own-range .rp-range { margin-top: 6px; }
-  .own-buy { display: flex; align-items: center; gap: 24px; }
-  .own-buy b { min-width: 118px; font: 700 24px/32px var(--sans); text-align: right; white-space: nowrap; }
-  .own-buy .btn { min-width: 140px; }
+  /* the columns follow the cards above: number and slider under the first two, price and button under the third */
+  .own { display: grid; grid-template-columns: minmax(0, 1fr) calc((100% + 32px) / 3 - 64px); grid-template-rows: auto 1fr; gap: 20px 80px; margin-top: 16px; padding: 32px; border-radius: var(--radius-lg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+  h3, .own-label { font: 300 14px/20px var(--mono); color: var(--muted); }
+  .own-num p { margin-top: 8px; font: 600 28px/36px var(--sans); color: #fff; white-space: nowrap; }
+  .own-range { container: rp / inline-size; min-width: 0; grid-column: 1; align-self: end; }
+  .own-range .rp-range { margin-top: 0; }
+  .own-buy { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; }
+  .own-buy b { margin-top: 8px; font: 700 28px/36px var(--sans); white-space: nowrap; }
+  .own-buy .btn { width: 100%; min-height: 60px; margin-top: auto; font-size: 16px; color: var(--on-accent); background: linear-gradient(135deg, var(--btn-1) 0%, var(--btn-2) 50%, var(--btn-3) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 1px rgba(var(--btn-ring-rgb), .25); transition: filter .2s; }
+  @media (hover: hover) { .own-buy .btn:hover { filter: brightness(1.08); } }
+  /* as in the cards: the price, then the button across the whole width */
   @media (max-width: 1023px) {
-    .own { grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 560px; margin-inline: auto; }
-    /* as in the cards: the price, then the button across the whole width, here in the page's colour */
-    .own-buy { flex-direction: column; align-items: stretch; gap: 20px; }
-    .own-buy b { min-width: 0; text-align: left; }
-    .own-buy .btn { color: var(--on-accent); background: linear-gradient(135deg, var(--btn-1) 0%, var(--btn-2) 50%, var(--btn-3) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 1px rgba(var(--btn-ring-rgb), .25); }
+    .own { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 24px; max-width: 560px; margin-inline: auto; }
+    .own-num p, .own-buy b { font-size: 24px; line-height: 32px; }
+    .own-buy { grid-column: 1; grid-row: auto; gap: 20px; }
+    .own-label { display: none; }
+    .own-buy b { margin-top: 0; }
+    .own-buy .btn { min-height: 52px; }
   }
   @media (max-width: 767px) { .own { margin-top: 12px; padding: 24px 20px; } }
   @media (max-width: 359px) { .own-num p, .own-buy b { font-size: 21px; } }
+  @media (max-width: 319px) { .own-num p, .own-buy b { font-size: 18px; } }
 </style>

@@ -14,6 +14,11 @@
 .order .pc-mark svg { display: block; width: 100%; height: auto; }
 /* the phone stands on the bottom edge, cut by the card like on the home page */
 .order .product-cover .phone { position: absolute; z-index: 1; left: 50%; bottom: 0; width: 300px; max-width: none; margin: 0; transform: translateX(-50%); }
+/* the promotion order: an almost black card with a light in the platform's colour (--glow), changed by promo-order.ts */
+.order .product-cover.is-lit { background: color-mix(in srgb, rgb(var(--glow)) 4%, #050505); transition: background-color .5s; }
+.order .is-lit .pc-mark { opacity: .06; }
+/* the render hangs from the top edge, which cuts it; its lower part is seen whole */
+.order .pc-art { position: absolute; z-index: 1; left: 50%; bottom: 3%; width: 60%; height: auto; translate: -50% 0; rotate: 6deg; pointer-events: none; filter: drop-shadow(0 24px 40px rgba(0, 0, 0, .45)); }
 .order .product-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; }
 .order .product-tags li { padding: 6px 12px; border-radius: 99px; background: rgba(255, 255, 255, .06); font: 500 12px/16px var(--mono); color: var(--muted); white-space: nowrap; }
 /* «Официальный релиз» in green: a trust mark, not an accent */
@@ -122,6 +127,21 @@
   .order .product-inc { padding: 24px 20px 4px; border-radius: var(--radius-lg); }
   .order .product-cover { border-radius: var(--radius-lg); }
   .order .product-inc { margin-top: 24px; }
+}
+/* the promotion order on phones and tablets: the banner is longer and holds the cover at its bottom, --in from the edges. The cover stays
+   in the order block and is pulled up by its own height, so there is one cover in the page and nothing moves while loading.
+   A jump to #form stops at the cover. */
+@media (max-width: 1023px) {
+  body:has(.product-cover.is-lit) { --in: 12px; --ratio: .5; --order-top: 48px; }
+  body:has(.product-cover.is-lit) .page-hero { padding-bottom: calc((100% - var(--in) * 2) * var(--ratio) + var(--in)); }
+  body:has(.product-cover.is-lit) .page-hero.is-compact .page-hero-content { padding-bottom: 32px; }
+  .order .product-cover.is-lit { --side: calc(var(--frame) + var(--in) - var(--gutter)); display: block; order: -2; aspect-ratio: 1 / var(--ratio); border-radius: calc(var(--radius-xl) - 6px);
+    margin: calc((100% - var(--side) * 2) * var(--ratio) * -1 - var(--in) - var(--frame) - var(--order-top)) var(--side) 0; }
+  .order .product:has(.is-lit) + .order-form { scroll-margin-top: calc((100vw - var(--frame) * 2) * var(--ratio) + var(--frame) + var(--order-top)); }
+}
+@media (max-width: 767px) {
+  body:has(.product-cover.is-lit) { --in: 8px; --ratio: .625; --order-top: 32px; }
+  .order .is-lit .phone { transform: translateX(-50%) scale(.72); transform-origin: 50% 100%; }
 }
 /* phones and tablets: the product part is centred — tags, title, price, and «Что входит» as centred tiles (icon above the text) */
 @media (max-width: 1023px) {

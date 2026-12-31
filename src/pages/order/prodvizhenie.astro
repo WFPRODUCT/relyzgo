@@ -29,6 +29,7 @@ const ld = [
   <PageHero crumbs={[['Главная', '/'], [parent.service, promoPath(parent)], [c.crumb]]} h1={`Заказать продвижение ${promoTargets[0].what}`} breakAfter="Заказать" lead={c.lead} compact />
   <main>
     <OrderShell store="promo" endpoint={order.endpoint.replace('r=order', 'r=promo')} title={`Продвижение ${promoTargets[0].what}`} price={first.price} usd={`${first.usd} $`} tags={['Без накрутки', 'Отчёт с цифрами']}
+      cover={{ glow: promoTargets[0].glow, punch: promoTargets[0].punch, arts: promoTargets.filter((t) => t.art).map((t) => ({ name: t.name, file: t.art! })) }}
       included={c.included} formTitle="Соберите заказ" formText="Выберите одну площадку и число слушателей.">
       <ReachPicker start={first.qty} />
       <p class="step-head"><span>3</span>Трек и контакты</p>
