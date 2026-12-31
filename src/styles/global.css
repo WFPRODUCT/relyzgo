@@ -458,7 +458,9 @@ img, svg { display: block; }
   .big-text { font-size: 96px; }
   .footer-lower { grid-template-columns: 1fr 1fr; }
   .footer-cta, .footer-links { padding: 48px 40px; }
-  .link-groups { grid-template-columns: 1fr 1fr; }
+  /* «Разделы» and «Услуги» side by side, as wide as their text; «Связь» under them */
+  .link-groups { grid-template-columns: auto auto; justify-content: space-between; }
+  .link-groups > div:nth-child(2) { order: 1; grid-column: 1 / -1; }
 }
 @media (max-width: 1080px) {
   /* phone sits in the lower half here: keep front tiles in the top corners, clear of the chats */
@@ -525,6 +527,9 @@ img, svg { display: block; }
   .step::before { left: 50%; transform: translateX(-50%); }
   .footer-cta { align-items: center; text-align: center; }
   .link-groups { text-align: center; }
+  .footer-links { padding-inline: 24px; }
+  .link-groups { column-gap: 16px; justify-content: space-evenly; }
+  .link-groups li a { white-space: nowrap; }
   .credits { flex-direction: column; align-items: center; text-align: center; }
   .steps-list { grid-template-columns: 1fr 1fr; gap: 48px 24px; }
   .big-text { font-size: 72px; letter-spacing: -2px; }
@@ -571,6 +576,8 @@ img, svg { display: block; }
   .link-groups li a { min-height: 44px; padding: 0 18px; border-radius: 999px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); line-height: 44px; }
   .link-groups li a:hover { text-decoration: none; background: rgba(255, 255, 255, .1); }
 }
+/* the e-mail pill does not wrap: on the narrowest phones it gets smaller instead of being cut */
+@media (max-width: 319px) { .footer-links { padding-inline: 12px; } .link-groups li a { padding: 0 10px; gap: 6px; font-size: 12px; } }
 @media (max-width: 360px) {
   .hero h1 { font-size: 36px; }
   .big-text { font-size: 34px; }

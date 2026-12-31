@@ -2,12 +2,13 @@
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import SocialIcon from './SocialIcon.astro';
 import { brand, footer as base, nav, copy } from '../site';
-import { landings } from '../landings';
-import { promos, promoPath, promoOrder } from '../promo';
 import { legalPages } from '../legal';
 const footer = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
 // the promotion pages lead to their own order page
 const cta = Astro.props.cta as { label: string; short: string; href: string } | undefined;
+// Only the main services, as many as «Разделы» has, so the footer stays low. The rest are in the header menu «Услуги» on every page.
+// «Агрегатор музыки» is not in that menu: keep it here, or the page is left without links.
+const services = [['Дистрибуция музыки', '/'], ['Выпуск трека', '/order/'], ['Выпуск альбома и EP', '/vypusk-albuma/'], ['Дистрибуция ИИ-музыки', '/distribuciya-ii-muzyki/'], ['Агрегатор музыки', '/agregator-muzyki/'], ['Продвижение музыки', '/prodvizhenie-muzyki/']];
 const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
 ---
 <footer class="footer">
@@ -42,8 +43,7 @@ const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
           <div>
             <div class="link-head">Услуги</div>
             <ul>
-              {/* the landing pages: linked from every page, so none is left without links */}
-              {[['Дистрибуция музыки', '/'], ['Выпуск трека на площадки', '/order/'], ...landings.map((l) => [l.service, `/${l.slug}/`]), ...promos.map((p) => [p.service, promoPath(p)]), ['Заказать продвижение', promoOrder.path]].map(([label, href]) => <li><a href={href}>{label}</a></li>)}
+              {services.map(([label, href]) => <li><a href={href}>{label}</a></li>)}
             </ul>
           </div>
         </div>
