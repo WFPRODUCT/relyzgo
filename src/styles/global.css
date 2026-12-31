@@ -1252,7 +1252,7 @@ img, svg { display: block; }
 /* ---------- Landing page themes (src/landings.ts → html[data-theme]) ----------
    The same page in another accent: every red of the home page comes from these variables. One hue family each,
    so a gradient text never mixes two accents. */
-/* every secondary colour of the home page follows the accent here: the works heading, promo card, phone, article covers, glows and feature cards */
+/* every secondary colour of the home page follows the accent here: the works heading, promo card, phone, article covers and glows */
 :root[data-theme] { --tg-grad: linear-gradient(100deg, var(--accent-light) 0%, var(--accent) 30%, var(--accent-dark) 55%, var(--accent-pale) 80%, var(--accent) 100%);
   --promo: rgb(var(--aurora-tone)); --promo-edge: #050505;
   --screen: linear-gradient(170deg, color-mix(in srgb, var(--accent-deep) 80%, #000) 0%, color-mix(in srgb, var(--accent-deep) 26%, #060606) 60%, #080808 100%);
@@ -1260,7 +1260,20 @@ img, svg { display: block; }
   --glow-lime: var(--accent-rgb); --glow-blue: var(--accent-rgb); --glow-violet: var(--accent-rgb); --glow-cyan: var(--accent-rgb);
   --cover-a: radial-gradient(80% 120% at 80% 110%, rgba(var(--accent-rgb), .5), rgba(var(--accent-rgb), .12) 45%, transparent 75%), #0c0c0c;
   --cover-b: radial-gradient(80% 120% at 10% -10%, rgba(var(--accent-rgb), .42), rgba(var(--accent-rgb), .1) 45%, transparent 75%), #0c0c0c; }
-:root[data-theme] .features .card { --c: var(--accent) !important; }
+/* the feature cards are always of different colours (the user's rule, 2026-12-31): the page's accent first, then five shades that go with it */
+:root[data-theme='violet'] { --f1: #8b5cf6; --f2: #22d3ee; --f3: #ec4899; --f4: #3b82f6; --f5: #fb923c; --f6: #d946ef; }
+:root[data-theme='blue'] { --f1: #2f7cf6; --f2: #2dd4bf; --f3: #8b5cf6; --f4: #fbbf24; --f5: #22d3ee; --f6: #ec4899; }
+:root[data-theme='green'] { --f1: #16b364; --f2: #0ea5e9; --f3: #a3e635; --f4: #8b5cf6; --f5: #eab308; --f6: #14b8a6; }
+:root[data-theme='orange'] { --f1: #f2711c; --f2: #ec4899; --f3: #facc15; --f4: #a855f7; --f5: #ef4444; --f6: #2dd4bf; }
+:root[data-theme='teal'] { --f1: #14b8c4; --f2: #8b5cf6; --f3: #34d399; --f4: #fb7185; --f5: #3b82f6; --f6: #facc15; }
+:root[data-theme='acid'] { --f1: #f0ff00; --f2: #2dd4bf; --f3: #fb923c; --f4: #a78bfa; --f5: #4ade80; --f6: #38bdf8; }
+:root[data-theme='sky'] { --f1: #0ea5e9; --f2: #a855f7; --f3: #2dd4bf; --f4: #f472b6; --f5: #6366f1; --f6: #a3e635; }
+:root[data-theme] .features .card:nth-child(6n+1) { --c: var(--f1) !important; }
+:root[data-theme] .features .card:nth-child(6n+2) { --c: var(--f2) !important; }
+:root[data-theme] .features .card:nth-child(6n+3) { --c: var(--f3) !important; }
+:root[data-theme] .features .card:nth-child(6n+4) { --c: var(--f4) !important; }
+:root[data-theme] .features .card:nth-child(6n+5) { --c: var(--f5) !important; }
+:root[data-theme] .features .card:nth-child(6n+6) { --c: var(--f6) !important; }
 :root[data-theme='violet'] { --accent: #8b5cf6; --accent-deep: #3b1a78; --accent-rgb: 139, 92, 246; --accent-light: #c4b5fd; --accent-dark: #6d28d9; --accent-pale: #ddd6fe; --accent-hot: #7c3aed; --accent-bright: #a78bfa;
   --btn-1: #a78bfa; --btn-2: #8b5cf6; --btn-3: #6d28d9; --btn-rgb: 139, 92, 246; --btn-ring-rgb: 196, 181, 253;
   --h1-grad: linear-gradient(100deg, #fff 0%, #e9e3ff 30%, #a78bfa 55%, #c4b5fd 80%, #fff 100%); --aurora: 59, 26, 120; --aurora-tone: 96, 52, 190; }

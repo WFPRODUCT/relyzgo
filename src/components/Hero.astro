@@ -13,8 +13,8 @@ import Mic from '@lucide/astro/icons/mic-vocal';
 const tickerIcons = { disc: Disc, bot: Bot, percent: Percent, shield: Shield, users: Users, zap: Zap, mic: Mic } as const;
 import { brand, site, works, copy } from '../site';
 // landing pages (src/landings.ts) bring their own heading, intro, ticker and breadcrumbs; the home page passes nothing.
-// cta / ghost: the promotion pages (src/promo.ts) lead to their own form and prices instead of the release order
-interface Props { h1Parts?: string[]; intro?: string; ticker?: { icon: string; text: string }[]; crumbs?: [string, string?][]; worksHref?: string; cta?: { label: string; short: string; href: string }; ghost?: { label: string; href: string } }
+// cta / ghost / logos: the promotion pages (src/promo.ts) lead to their own form and prices and show only the platforms they work with
+interface Props { h1Parts?: string[]; intro?: string; ticker?: { icon: string; text: string }[]; crumbs?: [string, string?][]; worksHref?: string; cta?: { label: string; short: string; href: string }; ghost?: { label: string; href: string }; logos?: string[] }
 const p = Astro.props as Props;
 const [before, after, tail] = p.h1Parts ?? site.h1Parts;
 const intro = p.intro ?? site.intro;
@@ -26,8 +26,9 @@ const pool = works.items.filter((w) => !('hideInHero' in w && w.hideInHero)).map
 let n = 0;
 const word = (w: string, cls = 'w') => ({ w, cls, d: n++ * 0.1 });
 const head = before.split(' ').map((w) => word(w));
-// works.capsuleLogos: names of files in public/logos/*.svg that slide in the capsule instead of the works (best with 2, 4 or 8 names: the loop is 8 steps)
-const capLogos: string[] = 'capsuleLogos' in works ? (works as any).capsuleLogos : [];
+// works.capsuleLogos: names of files in public/logos/*.svg that slide in the capsule instead of the works (3 or 6 names: a loop of 6 steps; 2, 4 or 8: of 8 steps)
+const capLogos: string[] = p.logos ?? ('capsuleLogos' in works ? (works as any).capsuleLogos : []);
+const six = capLogos.length > 0 && capLogos.length % 3 === 0;
 const capsuleDelay = n++ * 0.1;
 const mid = after.split(' ').map((w) => word(w));
 const end = word(tail, 'w grad');
@@ -60,9 +61,9 @@ const proofLogos: string[] = 'logos' in copy.proof ? (copy.proof as any).logos :
           </span>
         ) : capLogos.length ? (
           <span class="capsule capsule-logos" aria-hidden="true" style={`animation-delay:${capsuleDelay}s`}>
-            {/* 6 logos get their own 6-step loop (slide6) so every logo shows once per turn without a jump */}
-            <span class={capLogos.length === 6 ? 'capsule-track capsule-track-6' : 'capsule-track'}>
-              {Array.from({ length: capLogos.length === 6 ? 12 : 16 }, (_, k) => capLogos[k % capLogos.length]).map((l) => <img src={`/logos/${l}.svg`} width="96" height="96" alt="" decoding="async" />)}
+            {/* 3 or 6 logos get their own 6-step loop (slide6), so the row repeats without a jump */}
+            <span class={six ? 'capsule-track capsule-track-6' : 'capsule-track'}>
+              {Array.from({ length: six ? 12 : 16 }, (_, k) => capLogos[k % capLogos.length]).map((l) => <img src={`/logos/${l}.svg`} width="96" height="96" alt="" decoding="async" />)}
             </span>
           </span>
         ) : (
