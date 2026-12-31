@@ -4,7 +4,7 @@ import LegalPage from '../components/LegalPage.astro';
 import { legalPages, seller } from '../legal';
 import { brand, order } from '../site';
 import { reach } from '../promo';
-const from = reach[0], to = reach[reach.length - 1];
+const [track, presave] = ['track', 'presave'].map((k) => { const r = reach.filter((x) => x.kind === k); return { from: r[0], to: r[r.length - 1] }; });
 const p = legalPages.oferta;
 const date = p.updated.split('-').reverse().join('.');
 ---
@@ -36,7 +36,7 @@ const date = p.updated.split('-').reverse().join('.');
   <h2>4. Цена и оплата</h2>
   <ul>
     <li>Выпуск одного трека стоит {order.price}. При оплате через Apple Pay — 19 $.</li>
-    <li>Цена продвижения зависит от числа слушателей: от {from.price} за {from.name} до {to.price} за {to.name}. Через Apple Pay — от {from.usd} до {to.usd} $. Точная сумма показана в форме до оплаты.</li>
+    <li>Цена продвижения зависит от числа слушателей. Трек: от {track.from.price} за {track.from.name} до {track.to.price} за {track.to.name}, через Apple Pay — от {track.from.usd} до {track.to.usd} $. Пресейв: от {presave.from.price} за {presave.from.name} до {presave.to.price} за {presave.to.name}, через Apple Pay — от {presave.from.usd} до {presave.to.usd} $. Точная сумма показана в форме до оплаты.</li>
     <li>Это полная цена. Доплат, подписки и ежегодных сборов нет.</li>
     <li>Стоимость EP и альбома стороны согласуют в переписке до оплаты.</li>
     <li>Платёж принимает сервис lava.top. Заказ оплачен, когда сервис подтвердил платёж.</li>

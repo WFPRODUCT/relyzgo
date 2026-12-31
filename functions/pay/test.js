@@ -165,9 +165,13 @@ const json = (r) => JSON.parse(r.body);
   assert.deepEqual(calls.find((c) => c.url.endsWith('/api/v3/invoice')).body.clientUtm, { utm_source: 'relyzgo', utm_medium: 'site', utm_campaign: 'order', utm_term: 'NOVA', utm_content: 'Ночной город' });
 
   // 12b. a promotion order: closed until the prices are approved, then an invoice for the pack's price and one email
-  const promo = { link: 'https://music.yandex.ru/album/1', email: 'a@b.ru', telegram: '@nova', platform: 'VK Музыка', pack: 'l5000', similar: 'A <b>', note: '', page: 'vk-muzyka', method: 'card' };
+  const promo = { link: 'https://music.yandex.ru/album/1', email: 'a@b.ru', telegram: '@nova', platform: 'VK Музыка', pack: 'l5000', note: 'A <b>', page: 'vk-muzyka', method: 'card' };
   const prices = require('./promo-prices.json'), rost = prices.packs.find((x) => x.id === 'l5000');
-  prices.packs.forEach((x, i, all) => assert.ok(x.id === `l${x.qty}` && (!i || (x.rub > all[i - 1].rub && x.usd > all[i - 1].usd))));
+  for (const [kind, mark, lo, hi] of [['track', 'l', 1000, 100000], ['presave', 'p', 500, 50000]]) {
+    const list = prices.packs.filter((x) => x.kind === kind);
+    assert.deepEqual([list[0].qty, list.at(-1).qty], [lo, hi]);
+    list.forEach((x, i) => assert.ok(x.id === `${mark}${x.qty}` && (!i || (x.rub > list[i - 1].rub && x.usd > list[i - 1].usd))));
+  }
   prices.approved = false; calls.length = 0; r = await post('promo', promo);
   assert.deepEqual([r.statusCode, calls.length], [503, 0]);
   prices.approved = true; calls.length = 0; r = await post('promo', { ...promo, amount: 1, price: 1, rub: 1 });
@@ -182,11 +186,11 @@ const json = (r) => JSON.parse(r.body);
   const pUsd = calls.find((c) => c.url.endsWith('/api/v3/invoice')).body;
   assert.deepEqual([pUsd.amount, pUsd.currency, pUsd.cancel_return_url], [rost.usd, 'USD', 'https://relyzgo.ru/order/prodvizhenie/?pay=cancel']);
   calls.length = 0;
-  for (const [field, patch] of [['link', { link: '' }], ['link', { link: 'javascript:alert(1)' }], ['email', { email: '@nova' }], [undefined, { pack: 'l1' }], [undefined, { pack: 'l500' }], [undefined, { platform: 'Пресейв BandLink', pack: 'l100000' }]]) {
+  for (const [field, patch] of [['link', { link: '' }], ['link', { link: 'javascript:alert(1)' }], ['email', { email: '@nova' }], [undefined, { pack: 'l1' }], [undefined, { pack: 'p500' }], [undefined, { platform: 'Пресейв BandLink', pack: 'l1000' }]]) {
     r = await post('promo', { ...promo, ...patch }); assert.deepEqual([r.statusCode, json(r).field], [400, field]);
   }
   assert.equal(calls.length, 0);
-  r = await post('promo', { ...promo, platform: 'Пресейв BandLink', pack: 'l500' }); assert.equal(r.statusCode, 200); // the least pre-save order
+  r = await post('promo', { ...promo, platform: 'Пресейв BandLink', pack: 'p500' }); assert.equal(r.statusCode, 200); // the least pre-save order
   // no email about the order → no payment link
   mailOk = false; r = await post('promo', promo); assert.deepEqual([r.statusCode, json(r).url], [502, undefined]); mailOk = true;
   // the webhook names the promotion order

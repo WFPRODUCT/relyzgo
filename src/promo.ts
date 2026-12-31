@@ -9,25 +9,23 @@
 // The prices live in functions/pay/promo-prices.json, read by this page and by the payment function, so they are always the same.
 // "approved": false there means the owner has not confirmed them: the site cannot be built for publishing and orders are not taken.
 import prices from '../functions/pay/promo-prices.json';
-export interface Reach { id: string; qty: number; name: string; rub: number; usd: number; price: string; main?: boolean }
+export interface Reach { id: string; kind: string; qty: number; name: string; rub: number; usd: number; price: string; main?: boolean }
 export interface Pack extends Reach { text: string; items: string[] }
 /** 1000, 10 000: a space only from five digits on. */
 export const money = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, n > 9999 ? '\u00a0' : '');
-/** Every quantity on the slider of the order page. */
+/** Every quantity on the slider of the order page: rows of a track (l…) and of a BandLink pre-save (p…). Prices follow coverplace.ru. */
 export const reach: Reach[] = prices.packs.map((p) => ({ ...p, price: `${String(p.rub).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0₽` }));
 // the three ready sizes on the promotion pages; the contents are the same, only the number of listeners differs
 const about: Record<string, string> = { l1000: 'Проверить отклик на трек', l5000: 'Поддержать новый релиз', l10000: 'Получить большой охват' };
 export const packs: Pack[] = reach.filter((p) => p.main).map((p) => ({ ...p, text: about[p.id], items: [`Рассылка ${money(p.qty)} слушателям`, 'Текст сообщения от нас', 'Ссылка на вашу площадку', 'Отчёт с цифрами'] }));
-/** Where the message leads (order page tiles). The same names are checked in functions/pay/index.js. */
+/** Where the message leads (order page tiles). `what` completes «Заказать продвижение …» in the H1 and «Продвижение …» on the cover. The same names are checked in functions/pay/index.js. */
 const later = 'Если трек ещё не вышел, подойдёт ссылка на облако';
 export const promoTargets = [
-  { name: 'Яндекс Музыка', logo: 'yandexmusic', link: 'music.yandex.ru/…', label: 'Ссылка на трек', hint: later },
-  { name: 'VK Музыка', logo: 'vkmusic', link: 'vk.com/…', label: 'Ссылка на трек', hint: later },
-  { name: 'Spotify', logo: 'spotify', link: 'open.spotify.com/…', label: 'Ссылка на трек', hint: later },
-  { name: 'Пресейв BandLink', logo: '', presave: true, link: 'band.link/…', label: 'Ссылка на пресейв', hint: 'Страница BandLink, где слушатель заранее сохраняет релиз' },
+  { name: 'Яндекс Музыка', tile: 'Яндекс Музыка', what: 'трека в Яндекс Музыке', logo: 'yandexmusic', link: 'music.yandex.ru/…', label: 'Ссылка на трек', hint: later },
+  { name: 'VK Музыка', tile: 'VK Музыка', what: 'трека в VK Музыке', logo: 'vkmusic', link: 'vk.com/…', label: 'Ссылка на трек', hint: later },
+  { name: 'Spotify', tile: 'Spotify', what: 'трека в Spotify', logo: 'spotify', link: 'open.spotify.com/…', label: 'Ссылка на трек', hint: later },
+  { name: 'Пресейв BandLink', tile: 'BandLink', what: 'пресейва в BandLink', logo: '', presave: true, link: 'band.link/…', label: 'Ссылка на пресейв', hint: 'Страница BandLink, где слушатель заранее сохраняет релиз' },
 ];
-/** The least and the most people per order: a track on a platform, a pre-save. */
-export const ranges = prices.ranges as { track: [number, number]; presave: [number, number] };
 export const promoReady = prices.approved;
 
 /** The order page of promotion: /order/prodvizhenie/ (src/pages/order/prodvizhenie.astro). Its query: «заказать продвижение трека». */
@@ -39,7 +37,6 @@ export const promoOrder = {
   description: 'Закажите продвижение трека: выберите, сколько слушателей его получит, оставьте ссылку и оплатите картой, по СБП или Apple Pay. Без накрутки, с отчётом.',
   h1: 'Заказать продвижение трека',
   lead: 'Выберите, скольким слушателям отправить ваш трек.',
-  productTitle: 'Продвижение трека',
   included: [
     { icon: 'posts', title: 'Рассылка', text: '5000 слушателям', key: 'reach' },
     { icon: 'creatives', title: 'Текст сообщения', text: 'Пишем и согласуем с вами' },
@@ -52,7 +49,7 @@ export const promoOrder = {
     { q: 'Сколько слушателей выбрать?', a: 'Если трек ещё никому не показывали, начните с 1000 слушателей и посмотрите на отклик. Больше стоит брать для песни, которую уже хорошо принимают.' },
     { q: 'Что будет после оплаты?', a: 'Послушаем трек, напишем текст сообщения и пришлём его вам на почту. Когда вы согласитесь, начнём рассылку, а потом отправим отчёт.' },
     { q: 'Что будет в отчёте?', a: 'Сколько человек получили сообщение и сколько перешли по ссылке. Прослушивания и сохранения показывает сама площадка в кабинете артиста.' },
-    { q: 'Можно заказать до выхода трека?', a: 'Да. Выберите «Пресейв BandLink», и слушатели смогут сохранить релиз заранее. Или вставьте ссылку на облако и укажите дату: начнём, когда песня выйдет.' },
+    { q: 'Можно заказать до выхода трека?', a: 'Да. Выберите «BandLink», и слушатели смогут сохранить релиз заранее. Или вставьте ссылку на облако и укажите дату: начнём, когда песня выйдет.' },
     { q: 'Как отказаться и вернуть деньги?', a: 'Напишите нам до начала рассылки и укажите номер заказа. Вернём всю сумму тем же способом, которым вы платили.' },
   ],
   footer: { caption: '{ ЗАКАЗ ПРОДВИЖЕНИЯ }', ctaTitle: 'Готовы запустить продвижение?', ctaText: 'Выберите число слушателей, оставьте ссылку на трек и оплатите заказ.' },

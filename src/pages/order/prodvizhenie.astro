@@ -9,7 +9,7 @@ import Faq from '../../components/Faq.astro';
 import ReachPicker from '../../components/ReachPicker.astro';
 import OrderShell from '../../components/OrderShell.astro';
 import { order, site } from '../../site';
-import { packs, promoOrder as c, promoPath, promos, promoReady } from '../../promo';
+import { packs, promoOrder as c, promoPath, promos, promoReady, promoTargets } from '../../promo';
 // the same guard as on the promotion pages: prices the owner has not approved must not reach the live site
 if (import.meta.env.PROD && !promoReady && !process.env.PROMO_DRAFT) throw new Error('functions/pay/promo-prices.json: the prices are not approved yet (PROMO_DRAFT=1 for a local check)');
 const first = packs[1];
@@ -26,9 +26,9 @@ const ld = [
 ];
 ---
 <Base title={c.title} description={c.description} path={c.path} ld={ld}>
-  <PageHero crumbs={[['Главная', '/'], [parent.service, promoPath(parent)], [c.crumb]]} h1={c.h1} breakAfter="Заказать" lead={c.lead} compact />
+  <PageHero crumbs={[['Главная', '/'], [parent.service, promoPath(parent)], [c.crumb]]} h1={`Заказать продвижение ${promoTargets[0].what}`} breakAfter="Заказать" lead={c.lead} compact />
   <main>
-    <OrderShell store="promo" endpoint={order.endpoint.replace('r=order', 'r=promo')} title={c.productTitle} price={first.price} usd={`${first.usd} $`} tags={['Без накрутки', 'Отчёт с цифрами']}
+    <OrderShell store="promo" endpoint={order.endpoint.replace('r=order', 'r=promo')} title={`Продвижение ${promoTargets[0].what}`} price={first.price} usd={`${first.usd} $`} tags={['Без накрутки', 'Отчёт с цифрами']}
       included={c.included} formTitle="Соберите заказ" formText="Выберите одну площадку и число слушателей.">
       <ReachPicker start={first.qty} />
       <p class="step-head"><span>3</span>Трек и контакты</p>
@@ -36,10 +36,6 @@ const ld = [
         <label for="link"><span data-link-label>Ссылка на трек</span><span class="req" aria-hidden="true">*</span></label>
         <input id="link" class="ym-disable-keys" name="link" type="url" inputmode="url" placeholder="music.yandex.ru/…" required maxlength="1000" />
         <small data-link-hint>Если трек ещё не вышел, подойдёт ссылка на облако</small>
-      </div>
-      <div class="field">
-        <label for="similar">Похожие артисты <span class="opt">необязательно</span></label>
-        <input id="similar" name="similar" type="text" placeholder="На кого похоже звучание" maxlength="300" />
       </div>
       <div class="field">
         <label for="note">О релизе <span class="opt">необязательно</span></label>

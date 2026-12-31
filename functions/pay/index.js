@@ -221,17 +221,17 @@ function checkPromo(body) {
   if (!body || typeof body !== 'object') return { error: 'Не получилось прочитать заказ. Обновите страницу и попробуйте ещё раз.' };
   const pack = PROMO.packs.find((x) => x.id === body.pack);
   if (!pack) return { error: 'Выберите число слушателей и попробуйте ещё раз.' };
-  // a pre-save and a track have their own least and most
-  const [lo, hi] = PROMO.ranges[body.platform === PROMO_PRESAVE ? 'presave' : 'track'];
-  if (pack.qty < lo || pack.qty > hi) return { error: 'Выберите число слушателей и попробуйте ещё раз.' };
+  // a pre-save and a track have their own rows: a row of one cannot pay for the other
+  const presave = body.platform === PROMO_PRESAVE;
+  if (pack.kind !== (presave ? 'presave' : 'track')) return { error: 'Выберите число слушателей и попробуйте ещё раз.' };
   const p = {
-    pack, link: text(body.link, 1000), similar: text(body.similar, 300), note: text(body.note, 2000), telegram: text(body.telegram, 100), email: text(body.email, 254),
+    pack, link: text(body.link, 1000), note: text(body.note, 2000), telegram: text(body.telegram, 100), email: text(body.email, 254),
     platform: PROMO_PLATFORMS.includes(body.platform) ? body.platform : PROMO_PLATFORMS[0],
     page: PROMO_PAGES.includes(body.page) ? body.page : PROMO_PAGES[0],
     method: Object.hasOwn(PAY, body.method) ? body.method : 'sbp',
   };
-  if (!p.link) return { field: 'link', error: 'Добавьте ссылку на трек' };
-  if (!isLink(p.link)) return { field: 'link', error: 'Проверьте ссылку на трек' };
+  if (!p.link) return { field: 'link', error: `Добавьте ссылку на ${presave ? 'пресейв' : 'трек'}` };
+  if (!isLink(p.link)) return { field: 'link', error: `Проверьте ссылку на ${presave ? 'пресейв' : 'трек'}` };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) return { field: 'email', error: 'Проверьте почту' };
   return { promo: p };
 }
@@ -259,7 +259,7 @@ async function handlePromo(event) {
       replyTo: p.email,
       rows: [
         ['Рассылка', p.pack.name], ['Сумма', price.text], ['Ссылка', p.link], ['Куда ведём', p.platform],
-        ...(p.similar ? [['Похожие артисты', p.similar]] : []), ...(p.note ? [['О релизе', p.note]] : []),
+        ...(p.note ? [['О релизе', p.note]] : []),
         ['Почта', p.email], ...(p.telegram ? [['Telegram', p.telegram]] : []), ['Способ оплаты', PAY[p.method].label], ['Счёт lava', invoice.id],
       ],
     });

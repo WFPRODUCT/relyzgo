@@ -3,32 +3,32 @@
 // receive the track (number, slider, quick values). The number is people who get the message, never plays.
 // Code: src/scripts/promo-order.ts. Prices: functions/pay/promo-prices.json, one row per quantity.
 import Bookmark from '@lucide/astro/icons/bookmark';
-import { reach, ranges, promoTargets, money } from '../promo';
+import { reach, promoTargets, money } from '../promo';
 interface Props { start: number }
 const { start } = Astro.props;
-const now = reach.find((x) => x.qty === start)!;
+const now = reach.find((x) => x.kind === 'track' && x.qty === start)!;
 // the slider goes over the rows of the price list, so small orders have small steps and big ones large steps
 const marks = { track: [1000, 10000, 50000, 100000], presave: [500, 10000, 50000] };
-const rows = (k: 'track' | 'presave') => reach.filter((x) => x.qty >= ranges[k][0] && x.qty <= ranges[k][1]);
+const rows = (k: 'track' | 'presave') => reach.filter((x) => x.kind === k);
 const pos = (n: number, k: 'track' | 'presave') => { const r = rows(k); return (r.findIndex((x) => x.qty === n) / (r.length - 1)) * 100; };
 ---
-<div class="rp" data-reach data-ranges={JSON.stringify(ranges)} data-prices={JSON.stringify(reach.map(({ id, qty, rub, usd, name }) => ({ id, qty, rub, usd, name })))}>
+<div class="rp" data-reach data-prices={JSON.stringify(reach.map(({ id, kind, qty, rub, usd, name }) => ({ id, kind, qty, rub, usd, name })))}>
   <fieldset class="rp-step">
     <legend><span class="rp-n">1</span>Куда вести слушателей</legend>
     <div class="rp-tiles">
       {promoTargets.map((t, i) => (
         <label class="rp-tile">
-          <input type="radio" name="platform" value={t.name} checked={i === 0} data-kind={t.presave ? 'presave' : 'track'} data-link={t.link} data-hint={t.hint} data-label={t.label} />
+          <input type="radio" name="platform" value={t.name} checked={i === 0} data-kind={t.presave ? 'presave' : 'track'} data-tile={t.tile} data-what={t.what} data-link={t.link} data-hint={t.hint} data-label={t.label} />
           <span class="rp-box">
             {t.logo ? <img src={`/logos/${t.logo}.svg`} width="40" height="40" alt="" decoding="async" /> : <span class="rp-ico" aria-hidden="true"><Bookmark size={22} /></span>}
-            <span class="rp-name">{t.presave ? <>Пресейв<span class="rp-tail"> BandLink</span></> : t.name}</span>
+            <span class="rp-name">{t.tile}</span>
           </span>
         </label>
       ))}
     </div>
   </fieldset>
   <div class="rp-step">
-    <label class="rp-legend" for="reach"><span class="rp-n">2</span>Сколько слушателей</label>
+    <label class="rp-legend" for="reach"><span class="rp-n">2</span><span data-reach-label>Сколько слушателей</span></label>
     <div class="rp-count">
       <input id="reach" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value={money(start)} data-reach-number />
       <b data-sum>{now.price}</b>
@@ -90,7 +90,6 @@ const pos = (n: number, k: 'track' | 'presave') => { const r = rows(k); return (
   @media (pointer: coarse) { .rp-count input { font-size: 28px !important; } }
   @container rp (max-width: 360px) { .rp-scale .is-mid { display: none; } }
   @container rp (max-width: 260px) {
-    .rp-tail { display: none; }
     .rp-step legend, .rp-legend { gap: 10px; font-size: 15px; line-height: 22px; }
     .rp-n { width: 24px; height: 24px; font-size: 12px; }
     .rp-box { padding: 16px 4px 14px; gap: 10px; }
