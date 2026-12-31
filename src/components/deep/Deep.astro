@@ -1,11 +1,13 @@
 ---
 // One deep block of a promotion page or a landing (src/deep.ts): a story with a picture, a table, a plan by days or a checklist.
 import Art from './Art.astro';
+import Check from './Check.astro';
 import Rich from './Rich.astro';
 import { rowIcons } from './row-icons';
 import type { DeepBlock } from '../../deep';
-interface Props { b: DeepBlock; id: string }
-const { b, id } = Astro.props;
+import { copy } from '../../site';
+interface Props { b: DeepBlock; id: string; cta?: { label: string; href: string; ready?: string } }
+const { b, id, cta = { label: copy.cta, href: '/order/#form' } } = Astro.props;
 // a short word never stays alone at the end of a heading's line
 const glue = (t: string) => t.replace(/(?<=^|[\s\u00a0])(в|к|с|о|у|и|а|на|от|до|за|не|по|из|под|для|или) /gi, '$1\u00a0');
 const accent = glue(b.accent);
@@ -43,23 +45,16 @@ const [before, after] = glue(b.title).split(accent);
     </div>
     </div></div>
   )}
-  {(b.kind === 'time' || b.kind === 'check') && (
+  {b.kind === 'time' && (
     <div class="container side">
       <div class="side-head reveal">
         <h2 id={`${id}-title`}>{before.trimEnd()} <span class="red-grad">{accent}</span>{after}</h2>
         <p>{b.text}</p>
-        {b.kind === 'check' && (
-          <div class="meter" data-meter>
-            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><circle cx="60" cy="60" r="52" pathLength="100" data-meter-arc /></svg>
-            <p aria-live="polite"><b data-meter-n>0</b> из {b.items.length}<small data-meter-t data-done={b.done}>Отмечайте готовое</small></p>
-          </div>
-        )}
       </div>
-      {b.kind === 'time'
-        ? <ol class="days">{b.items.map((i) => <li class="reveal"><b>{i.when}</b><div><h3>{i.title}</h3><p><Rich t={i.text} /></p></div></li>)}</ol>
-        : <ul class="checks reveal">{b.items.map((i) => <li><label><input type="checkbox" autocomplete="off" /><span><b>{i.title}</b><Rich t={i.text} /></span></label></li>)}</ul>}
+      <ol class="days">{b.items.map((i) => <li class="reveal"><b>{i.when}</b><div><h3>{i.title}</h3><p><Rich t={i.text} /></p></div></li>)}</ol>
     </div>
   )}
+  {b.kind === 'check' && <Check b={b} id={id} before={before} accent={accent} after={after} cta={cta} />}
 </section>
 
 <style>
@@ -109,33 +104,15 @@ const [before, after] = glue(b.title).split(accent);
   tbody th { font-weight: 600; color: #fff; }
   th :global(.row-icon) { display: none; }
   .note { padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; line-height: 22px; color: var(--dim); }
-  /* plan and checklist: the heading stays in view beside the list */
+  /* plan: the heading stays in view beside the list */
   .side { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 72px; align-items: start; }
   .side-head { position: sticky; top: 112px; }
   .side-head > p { margin-top: 20px; font-size: 17px; line-height: 27px; color: rgba(255, 255, 255, .78); }
   .days li { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 24px; padding: 26px 0; border-top: 1px solid var(--line); }
-  .days li:first-child, .checks li:first-child { border-top: 0; padding-top: 0; }
+  .days li:first-child { border-top: 0; padding-top: 0; }
   .days li > b { font-size: 20px; line-height: 28px; font-weight: 600; color: var(--accent-light); }
   .days h3 { font-size: 20px; line-height: 28px; font-weight: 600; }
   .days p { margin-top: 6px; font-size: 16px; line-height: 25px; color: rgba(255, 255, 255, .75); }
-  .checks li { border-top: 1px solid var(--line); }
-  .checks label { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 18px; padding: 18px 0; cursor: pointer; }
-  .checks li:first-child label { padding-top: 0; }
-  .checks span { font-size: 16px; line-height: 25px; color: rgba(255, 255, 255, .72); transition: opacity .25s; }
-  .checks b { display: block; font-size: 18px; line-height: 26px; font-weight: 600; color: #fff; }
-  .checks input { appearance: none; width: 26px; height: 26px; margin: 0; border-radius: 9px; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .3); cursor: pointer; transition: background-color .2s, box-shadow .2s; }
-  .checks input:checked { box-shadow: none; background: var(--accent); }
-  .checks input::after { content: ''; display: block; width: 12px; height: 6px; margin: 8px auto 0; border: solid var(--on-accent); border-width: 0 0 2.5px 2.5px; rotate: -45deg; opacity: 0; scale: .5; transition: opacity .2s, scale .2s; }
-  .checks input:checked::after { opacity: 1; scale: 1; }
-  .checks input:focus-visible { outline: 2px solid rgba(255, 255, 255, .6); outline-offset: 3px; }
-  .checks input:checked + span { opacity: .6; }
-  @media (hover: hover) { .checks label:hover input:not(:checked) { box-shadow: inset 0 0 0 1.5px var(--accent); } }
-  .meter { display: flex; align-items: center; gap: 20px; margin-top: 32px; }
-  .meter svg { width: 92px; height: 92px; flex: none; rotate: -90deg; }
-  .meter circle { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: 9; }
-  .meter circle + circle { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 0 200; opacity: 0; transition: stroke-dasharray .5s var(--ease), opacity .2s; }
-  .meter p { font-size: 22px; line-height: 30px; font-weight: 500; }
-  .meter b { font-weight: 600; } .meter small { display: block; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--dim); }
   @media (max-width: 1100px) { .duo, .side { gap: 48px; } h2, .copy h2 { font-size: 34px; line-height: 42px; } .copy ul.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .is-box .copy ul.is-three { grid-template-columns: minmax(0, 1fr); gap: 12px; } .days li { grid-template-columns: 130px minmax(0, 1fr); gap: 20px; } }
   @media (max-width: 1100px) {
     .split { padding-inline: 32px; } .split-head { padding-right: 330px; } .split-head h2 { font-size: 30px; line-height: 38px; } .balls { top: -64px; width: 360px; } .balls img { height: calc(100% + 34px); }
@@ -146,7 +123,6 @@ const [before, after] = glue(b.title).split(accent);
     .pic { width: 100%; max-width: 600px; margin-inline: auto; }
     .duo.is-box { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; padding: 40px 0 40px 36px; } .is-box .pic { max-width: none; margin-block: -40px; } .is-box .copy h2 { text-align: left; } .is-box .copy ul { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .side-head { position: static; } .copy h2, .side-head h2, .side-head > p { text-align: center; }
-    .meter { justify-content: center; margin-top: 24px; }
   }
   @media (max-width: 767px) {
     h2, .split-head h2, .copy h2 { font-size: 28px; line-height: 36px; letter-spacing: -.4px; }
@@ -172,21 +148,6 @@ const [before, after] = glue(b.title).split(accent);
     td::before { content: attr(data-label); display: block; margin-bottom: 1px; font-size: 13px; line-height: 18px; color: var(--dim); }
     .days li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 20px 0; } .days li > b { font-size: 15px; line-height: 22px; }
     .days h3 { font-size: 18px; line-height: 26px; }
-    .meter svg { width: 76px; height: 76px; }
   }
-  @media (max-width: 339px) { h2, .split-head h2, .copy h2 { font-size: 24px; line-height: 31px; } .checks label { gap: 14px; } }
+  @media (max-width: 339px) { h2, .split-head h2, .copy h2 { font-size: 24px; line-height: 31px; } }
 </style>
-
-<script>
-  // The checklist counts what is ready; nothing is saved or sent
-  document.querySelectorAll<HTMLElement>('.deep-check').forEach((s) => {
-    const boxes = [...s.querySelectorAll<HTMLInputElement>('.checks input')], arc = s.querySelector<SVGElement>('[data-meter-arc]')!, n = s.querySelector('[data-meter-n]')!, t = s.querySelector<HTMLElement>('[data-meter-t]')!;
-    const idle = t.textContent!;
-    const sync = () => {
-      const k = boxes.filter((b) => b.checked).length;
-      n.textContent = String(k); arc.style.strokeDasharray = `${(k / boxes.length) * 100} 200`; arc.style.opacity = k ? '1' : '0';
-      t.textContent = k === boxes.length ? t.dataset.done! : idle;
-    };
-    s.addEventListener('change', sync);
-  });
-</script>

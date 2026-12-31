@@ -10,7 +10,7 @@ export type DeepBlock =
   | (Common & { kind: 'story'; art: ArtName; alt: string; cover?: string; logo?: string; flip?: boolean; text: string[]; list?: [string, string][] })
   | (Common & { kind: 'table'; text?: string; head: string[]; rows: string[][]; note?: string })
   | (Common & { kind: 'time'; text: string; items: { when: string; title: string; text: string }[] })
-  | (Common & { kind: 'check'; text: string; done: string; items: { title: string; text: string }[] });
+  | (Common & { kind: 'check'; text: string; left?: string; done: string; items: { title: string; text: string }[] });
 
 /** Promotion pages, by Promo.slug. Reviews are about releases, not about promotion, and the heading says so. */
 export const promoReviews: Record<string, { title: string; accent: string; pick: string[] }> = {
@@ -79,7 +79,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
     {
       kind: 'check', after: 'time',
       title: 'Готов ли трек к продвижению', accent: 'к продвижению',
-      text: 'Проверьте песню до оплаты: каждый пропущенный пункт отнимает часть отклика.',
+      text: 'Отметьте, что уже сделано, и увидите, что доделать до оплаты. Каждый пропущенный пункт отнимает часть отклика.',
       done: 'Можно запускать',
       items: [
         { title: 'Ссылка открывается с телефона', text: 'Проверьте её в режиме инкогнито, без своего аккаунта.' },
@@ -145,7 +145,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
     {
       kind: 'check', after: 'story',
       title: 'Чек-лист перед запуском в Яндекс Музыке', accent: 'в Яндекс Музыке',
-      text: 'Отметьте, что уже сделано. Остальное лучше закончить до рассылки.',
+      text: 'Отметьте, что уже сделано, и увидите, что закончить до рассылки.',
       done: 'Трек готов к слушателям',
       items: [
         { title: 'Релиз открывается по ссылке', text: 'Адрес начинается с music.yandex.ru.' },
@@ -198,7 +198,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
     {
       kind: 'check', after: 'compare',
       title: 'Что проверить в сообществе артиста', accent: 'в сообществе артиста',
-      text: 'Новый слушатель проведёт на странице полминуты. Этого хватит, если всё важное сверху.',
+      text: 'Новый слушатель проведёт на странице полминуты. Отметьте, что уже сделано, и увидите, что поправить до его прихода.', left: 'Осталось поправить',
       done: 'Сообщество готово к гостям',
       items: [
         { title: 'Имя совпадает с карточкой', text: 'Так вас найдут и в поиске людей, и в музыке.' },
@@ -266,7 +266,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
     {
       kind: 'check', after: 'story',
       title: 'Готов ли профиль в Spotify', accent: 'профиль в Spotify',
-      text: 'Пять минут подготовки, чтобы новый слушатель нашёл, на что подписаться.',
+      text: 'Отметьте, что уже сделано, и увидите, чего не хватает, чтобы новый слушатель подписался.',
       done: 'Профиль готов',
       items: [
         { title: 'Доступ к Spotify for Artists получен', text: 'Без него не подать заявку и не увидеть статистику.' },
@@ -326,7 +326,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
     {
       kind: 'check', after: 'compare',
       title: 'Проверьте пресейв до рассылки', accent: 'до рассылки',
-      text: 'Ошибка на странице обойдётся дороже, чем в сообщении: её увидят все, кто перешёл.',
+      text: 'Отметьте, что уже проверено, и увидите, что осталось. Ошибку на странице заметят все, кто перешёл.', left: 'Осталось проверить',
       done: 'Страница готова',
       items: [
         { title: 'Страница открывается с чужого телефона', text: 'Попросите друга пройти путь до конца.' },
@@ -413,7 +413,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
     {
       kind: 'check', after: 'about',
       title: 'Чек-лист релиза в VK Музыке', accent: 'в VK Музыке',
-      text: 'Пройдите список перед тем, как отправить нам форму. Так релиз быстрее пройдёт проверку.',
+      text: 'Отметьте, что уже есть, и увидите, что подготовить до отправки формы. Так релиз быстрее пройдёт проверку.', left: 'Осталось подготовить',
       done: 'Можно отправлять форму',
       items: [
         { title: 'Псевдоним проверен в поиске', text: 'Нет другого артиста с тем же именем, или вы готовы добавить уточнение.' },
@@ -456,7 +456,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
     {
       kind: 'check', after: 'faq',
       title: 'Проверка ИИ-трека перед отправкой', accent: 'перед отправкой',
-      text: 'Нейросеть ошибается там, где человек не ошибся бы. Послушайте песню в наушниках и отметьте пункты.',
+      text: 'Послушайте песню в наушниках и отметьте, где всё в порядке. Останется список того, что исправить.', left: 'Осталось исправить',
       done: 'Трек можно выпускать',
       items: [
         { title: 'Слова произнесены верно', text: 'Нет странных ударений и проглоченных окончаний.' },
@@ -540,7 +540,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
     {
       kind: 'check', after: 'features',
       title: 'Можно ли выпускать песню сегодня', accent: 'сегодня',
-      text: 'Шесть вопросов, которые мы зададим при проверке. Ответьте на них заранее.',
+      text: 'Эти шесть вопросов мы зададим при проверке. Отметьте, где ответ «да», и увидите, что решить до отправки.', left: 'Осталось решить',
       done: 'Песню можно отправлять',
       items: [
         { title: 'Запись окончательная?', text: 'Вы не хотите переписать куплет или поправить громкость.' },
@@ -618,7 +618,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
     {
       kind: 'check', after: 'reviews',
       title: 'Вопросы агрегатору до оплаты', accent: 'до оплаты',
-      text: 'Задайте их любому сервису, и нам тоже. Уклончивый ответ уже многое говорит.',
+      text: 'Задайте их любому сервису, и нам тоже. Отмечайте прямые ответы и увидите, что ещё спросить.', left: 'Осталось спросить',
       done: 'Можно сравнивать условия',
       items: [
         { title: 'Кому принадлежат права?', text: 'Нормальный ответ: артисту, а сервис получает лишь право распространять.' },

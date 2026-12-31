@@ -50,13 +50,13 @@ const ld = [
     {p.tiles && <PromoTiles c={p.tiles} />}
     <PromoPacks c={p.packs} page={p.slug} packs={packsOf(p)} />
     <Features c={p.features} />
-    {deepAfter('features').map((d) => <Deep {...d} />)}
+    {deepAfter('features').map((d) => <Deep {...d} cta={{ ...cta, ready: 'Выберите, скольким людям отправить сообщение, и оформите заказ.' }} />)}
     <Guide c={p.guide} />
-    {deepAfter('guide').map((d) => <Deep {...d} />)}
+    {deepAfter('guide').map((d) => <Deep {...d} cta={{ ...cta, ready: 'Выберите, скольким людям отправить сообщение, и оформите заказ.' }} />)}
     <Steps c={p.steps} />
-    {deepAfter('steps').map((d) => <Deep {...d} />)}
+    {deepAfter('steps').map((d) => <Deep {...d} cta={{ ...cta, ready: 'Выберите, скольким людям отправить сообщение, и оформите заказ.' }} />)}
     <PromoCompare c={p.compare} art={artOf(p.slug)} service={p.service} />
-    {deepAfter('compare').map((d) => <Deep {...d} />)}
+    {deepAfter('compare').map((d) => <Deep {...d} cta={{ ...cta, ready: 'Выберите, скольким людям отправить сообщение, и оформите заказ.' }} />)}
     <Reviews c={reviews} pick={reviews.pick} />
     <Faq title={p.faq.title} items={p.faq.items} />
     {related.length > 0 && (
