@@ -14,18 +14,14 @@ import Shield from '@lucide/astro/icons/shield-check';
 import FileCheck from '@lucide/astro/icons/file-check';
 import Bot from '@lucide/astro/icons/bot';
 import Headphones from '@lucide/astro/icons/headphones';
-import Megaphone from '@lucide/astro/icons/megaphone';
 import Images from '@lucide/astro/icons/images';
 import Chart from '@lucide/astro/icons/chart-column';
 import Users from '@lucide/astro/icons/users';
-import ListMusic from '@lucide/astro/icons/list-music';
-import CalendarDays from '@lucide/astro/icons/calendar-days';
-import Clapperboard from '@lucide/astro/icons/clapperboard';
-const icons = { percent: Percent, globe: Globe, zap: Zap, shield: Shield, check: FileCheck, bot: Bot, track: Headphones, ads: Megaphone, creatives: Images, report: Chart, posts: Users, playlist: ListMusic, plan: CalendarDays, clips: Clapperboard } as const;
+const icons = { percent: Percent, globe: Globe, zap: Zap, shield: Shield, check: FileCheck, bot: Bot, track: Headphones, creatives: Images, report: Chart, posts: Users } as const;
 interface Props {
   store: string; // whose data is kept in the browser: 'order' | 'promo'
   endpoint: string; title: string; price: string; usd: string; tags: string[]; formTitle: string; formText: string;
-  included: { id?: string; hidden?: boolean; items: { icon: string; title: string; text: string }[] }[]; // several lists: one per pack
+  included: { icon: string; title: string; text: string; key?: string }[]; // key: a text the page's script changes
 }
 const { store, endpoint, title, price, usd, tags, included, formTitle, formText } = Astro.props;
 ---
@@ -42,14 +38,12 @@ const { store, endpoint, title, price, usd, tags, included, formTitle, formText 
       <ul class="product-tags">{tags.map((t) => <li>{t}</li>)}</ul>
       <h2 class="product-title">{title}</h2>
       <p class="product-price" data-sum>{price}</p>
-      <div class="product-inc" data-inc>
+      <div class="product-inc">
         <h3>Что входит</h3>
-        {included.map((l) => (
-          <ul data-inc-pack={l.id} hidden={l.hidden}>{l.items.map((t) => {
-            const Icon = icons[t.icon as keyof typeof icons];
-            return <li><span class="inc-icon" aria-hidden="true"><Icon size={22} stroke-width={1.5} /></span><span class="inc-text"><b>{t.title}</b><span>{t.text}</span></span></li>;
-          })}</ul>
-        ))}
+        <ul>{included.map((t) => {
+          const Icon = icons[t.icon as keyof typeof icons];
+          return <li><span class="inc-icon" aria-hidden="true"><Icon size={22} stroke-width={1.5} /></span><span class="inc-text"><b>{t.title}</b><span data-inc-key={t.key}>{t.text}</span></span></li>;
+        })}</ul>
       </div>
     </div>
 

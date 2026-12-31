@@ -19,7 +19,7 @@ const [before, after] = c.title.split(c.accent);
           <p class="pack-text">{p.text}</p>
           <p class="pack-price">{p.price}</p>
           <ul>{p.items.map((t) => <li><Check size={18} aria-hidden="true" />{t}</li>)}</ul>
-          <a class={i === 1 ? 'btn btn-light btn-sm' : 'btn btn-ghost btn-sm'} href={promoOrderHref(page, p.id)} aria-label={`Выбрать пакет «${p.name}»`}>Выбрать</a>
+          <a class={i === 1 ? 'btn btn-light btn-sm' : 'btn btn-ghost btn-sm'} href={promoOrderHref(page, p.id)} aria-label={`Выбрать: ${p.name}`}>Выбрать</a>
         </article>
       ))}
     </div>

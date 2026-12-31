@@ -135,23 +135,6 @@
 @media (max-width: 767px) { .order .product-inc ul { grid-template-columns: minmax(0, 1fr); } .order .product-inc li:nth-child(2) { border-top: 1px solid rgba(255, 255, 255, .06); } .order .product-inc li { padding: 20px 0; } }
 @media (prefers-reduced-motion: reduce) { .order .order-error { animation: none; } }
 
-/* promotion: the packs are three equal tiles with the price, the platform is a row of chips */
-.order .choice { min-width: 0; margin: 0; padding: 0; border: 0; }
-.order .choice legend { margin-bottom: 8px; padding: 0; font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .92); }
-.order .choice label { position: relative; cursor: pointer; }
-.order .choice input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.order .choice input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
-.order .choice-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.order .choice-packs span { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; background: #19191c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .035); white-space: nowrap; transition: background-color .2s, box-shadow .2s; }
-.order .choice-packs b { font: 600 16px/22px var(--sans); }
-.order .choice-packs i { font: 400 14px/20px var(--sans); color: var(--muted); }
-.order .choice-packs input:checked + span { background: rgba(var(--accent-rgb), .14); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.order .choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.order .choice-chips span { display: block; padding: 11px 14px; border-radius: 12px; background: #19191c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .035); font: 500 15px/22px var(--sans); color: rgba(255, 255, 255, .7); white-space: nowrap; transition: background-color .2s, color .2s; }
-.order .choice-chips input:checked + span { background: #fff; color: #000; }
-/* «Что входит» follows the pack: the new list fades in */
-.order .product-inc ul[hidden] { display: none; }
-.order .product-inc.is-switched li { animation: rise .3s both var(--ease); }
-@media (max-width: 479px) { .order .choice-packs { grid-template-columns: minmax(0, 1fr); } .order .choice-packs span { flex-direction: row; align-items: baseline; justify-content: space-between; } }
-@media (max-width: 359px) { .order .choice-chips span { padding: 11px 12px; font-size: 14px; } }
-@media (prefers-reduced-motion: reduce) { .order .product-inc.is-switched li { animation: none; } }
+/* promotion: the heading of the third step, the same as in ReachPicker.astro */
+.order .step-head { display: flex; align-items: center; gap: 12px; margin: 8px 0 -4px; font: 600 17px/24px var(--sans); color: #fff; }
+.order .step-head span { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .08); font: 600 13px/1 var(--sans); color: rgba(255, 255, 255, .85); }

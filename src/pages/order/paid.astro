@@ -9,7 +9,7 @@ import CircleCheck from '@lucide/astro/icons/circle-check';
 import Copy from '@lucide/astro/icons/copy';
 import Check from '@lucide/astro/icons/check';
 import { brand, order } from '../../site';
-import { packs } from '../../promo';
+import { reach } from '../../promo';
 const price = Number(order.price.replace(/\D/g, ''));
 ---
 <Base title={`Заказ оплачен — ${brand.name}`} description="Оплата заказа на выпуск трека получена: проверим данные релиза и отправим трек на площадки." path="/order/paid/" noindex>
@@ -29,7 +29,7 @@ const price = Number(order.price.replace(/\D/g, ''));
           <div class="paid-card">
             <span class="paid-icon" aria-hidden="true"><CircleCheck size={40} stroke-width={1.5} /></span>
             <h1>Заказ оплачен</h1>
-            <button type="button" class="paid-num" data-paid-num data-price={price} data-packs={JSON.stringify(Object.fromEntries(packs.map((p) => [p.id, p.rub])))} hidden aria-label="Скопировать номер заказа">Заказ № <b></b><span class="paid-num-ico" aria-hidden="true"><Copy size={14} /><Check size={14} /></span><span class="paid-num-done" aria-live="polite"></span></button>
+            <button type="button" class="paid-num" data-paid-num data-price={price} data-packs={JSON.stringify(Object.fromEntries(reach.map((p) => [p.id, p.rub])))} hidden aria-label="Скопировать номер заказа">Заказ № <b></b><span class="paid-num-ico" aria-hidden="true"><Copy size={14} /><Check size={14} /></span><span class="paid-num-done" aria-live="polite"></span></button>
             <p data-paid-text>Проверим данные релиза и отправим трек на площадки.</p>
             <div class="paid-contact">
               <a class="btn btn-light paid-tg" href={brand.telegram} target="_blank" rel="noopener"><SocialIcon name="tg-badge" class="tg-badge" />Написать менеджеру</a>
@@ -48,7 +48,7 @@ const price = Number(order.price.replace(/\D/g, ''));
   const promo = new URLSearchParams(location.search).get('for') === 'promo';
   const SAVED = promo ? 'relyzgo-promo' : 'relyzgo-order', PENDING = promo ? 'relyzgo-promo-pending' : 'relyzgo-pending';
   const text = document.querySelector<HTMLElement>('[data-paid-text]')!;
-  if (promo) text.textContent = 'Послушаем трек, подготовим план и напишем вам.';
+  if (promo) text.textContent = 'Послушаем трек, подготовим сообщение и напишем вам.';
   let email = '', no = '', pack = '';
   try { const o = JSON.parse(localStorage.getItem(SAVED) || '{}'); email = String(o.email || ''); pack = String(o.pack || ''); } catch {}
   // the short order number the function gave with the payment page (the same as in the owner's emails)
@@ -72,7 +72,7 @@ const price = Number(order.price.replace(/\D/g, ''));
     });
   }
   if (email) {
-    text.textContent = promo ? 'Послушаем трек, подготовим план и напишем на ' : 'Проверим данные релиза и напишем на ';
+    text.textContent = promo ? 'Послушаем трек, подготовим сообщение и напишем на ' : 'Проверим данные релиза и напишем на ';
     text.append(Object.assign(document.createElement('b'), { textContent: email }), '.');
   }
   try { localStorage.removeItem(SAVED); localStorage.removeItem(PENDING); } catch {}

@@ -165,26 +165,28 @@ const json = (r) => JSON.parse(r.body);
   assert.deepEqual(calls.find((c) => c.url.endsWith('/api/v3/invoice')).body.clientUtm, { utm_source: 'relyzgo', utm_medium: 'site', utm_campaign: 'order', utm_term: 'NOVA', utm_content: 'Ночной город' });
 
   // 12b. a promotion order: closed until the prices are approved, then an invoice for the pack's price and one email
-  const promo = { link: 'https://music.yandex.ru/album/1', email: 'a@b.ru', telegram: '@nova', platform: 'VK Музыка', pack: 'rost', similar: 'A <b>', note: '', page: 'vk-muzyka', method: 'card' };
-  const prices = require('./promo-prices.json'), rost = prices.packs.find((x) => x.id === 'rost');
+  const promo = { link: 'https://music.yandex.ru/album/1', email: 'a@b.ru', telegram: '@nova', platform: 'VK Музыка', pack: 'l5000', similar: 'A <b>', note: '', page: 'vk-muzyka', method: 'card' };
+  const prices = require('./promo-prices.json'), rost = prices.packs.find((x) => x.id === 'l5000');
+  prices.packs.forEach((x, i, all) => assert.ok(x.id === `l${x.qty}` && (!i || (x.rub > all[i - 1].rub && x.usd > all[i - 1].usd))));
   prices.approved = false; calls.length = 0; r = await post('promo', promo);
   assert.deepEqual([r.statusCode, calls.length], [503, 0]);
   prices.approved = true; calls.length = 0; r = await post('promo', { ...promo, amount: 1, price: 1, rub: 1 });
   assert.deepEqual([r.statusCode, json(r).url], [200, lava.invoice.body.paymentUrl]);
   const pInv = calls.find((c) => c.url.endsWith('/api/v3/invoice')).body;
   assert.deepEqual([pInv.amount, pInv.currency, pInv.paymentMethod, pInv.email], [rost.rub, 'RUB', 'CARD', 'a@b.ru']);
-  assert.deepEqual(pInv.clientUtm, { utm_source: 'relyzgo', utm_medium: 'site', utm_campaign: 'promo', utm_term: 'rost', utm_content: 'vk-muzyka' });
+  assert.deepEqual(pInv.clientUtm, { utm_source: 'relyzgo', utm_medium: 'site', utm_campaign: 'promo', utm_term: 'l5000', utm_content: 'vk-muzyka' });
   assert.deepEqual([pInv.successful_return_url, pInv.failure_return_url], ['https://relyzgo.ru/order/paid/?for=promo', 'https://relyzgo.ru/order/prodvizhenie/?pay=fail']);
   const pMail = calls.find((c) => c.url.includes('resend')).body;
-  assert.ok(pMail.html.includes('A &lt;b&gt;') && pMail.text.includes('Пакет: Рост') && pMail.text.includes(`${rost.rub} ₽`) && pMail.reply_to === 'a@b.ru');
+  assert.ok(pMail.html.includes('A &lt;b&gt;') && pMail.text.includes('Рассылка: 5000 слушателей') && pMail.text.includes(`${rost.rub} ₽`) && pMail.reply_to === 'a@b.ru');
   calls.length = 0; await post('promo', { ...promo, method: 'applepay', page: '../evil' });
   const pUsd = calls.find((c) => c.url.endsWith('/api/v3/invoice')).body;
   assert.deepEqual([pUsd.amount, pUsd.currency, pUsd.cancel_return_url], [rost.usd, 'USD', 'https://relyzgo.ru/order/prodvizhenie/?pay=cancel']);
   calls.length = 0;
-  for (const [field, patch] of [['link', { link: '' }], ['link', { link: 'javascript:alert(1)' }], ['email', { email: '@nova' }], [undefined, { pack: 'free' }]]) {
+  for (const [field, patch] of [['link', { link: '' }], ['link', { link: 'javascript:alert(1)' }], ['email', { email: '@nova' }], [undefined, { pack: 'l1' }], [undefined, { pack: 'l500' }], [undefined, { platform: 'Пресейв BandLink', pack: 'l100000' }]]) {
     r = await post('promo', { ...promo, ...patch }); assert.deepEqual([r.statusCode, json(r).field], [400, field]);
   }
   assert.equal(calls.length, 0);
+  r = await post('promo', { ...promo, platform: 'Пресейв BandLink', pack: 'l500' }); assert.equal(r.statusCode, 200); // the least pre-save order
   // no email about the order → no payment link
   mailOk = false; r = await post('promo', promo); assert.deepEqual([r.statusCode, json(r).url], [502, undefined]); mailOk = true;
   // the webhook names the promotion order
@@ -193,7 +195,7 @@ const json = (r) => JSON.parse(r.body);
   assert.ok(calls.find((c) => c.url.includes('resend')).body.subject.includes('Оплачено: заказ продвижения relyzgo'));
   // the reminder goes back to the promotion order page with the pack's price
   const pm = require('./index.js')._test.promoReminder(rost, '1 ₽');
-  assert.ok(pm.html.includes('/order/prodvizhenie/?pay=resume#form') && pm.html.includes('1 ₽') && pm.text.includes('«Рост»'));
+  assert.ok(pm.html.includes('/order/prodvizhenie/?pay=resume#form') && pm.html.includes('1 ₽') && pm.text.includes('5000 слушателей'));
 
   // 13. CORS preflight and an unknown site
   r = await handler({ httpMethod: 'OPTIONS', headers: { origin: 'http://localhost:4380' } });

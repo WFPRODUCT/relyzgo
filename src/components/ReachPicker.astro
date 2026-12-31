@@ -1,0 +1,103 @@
+---
+// The first two steps of the promotion order, made like the royalty calculator: where the listeners go (tiles) and how many people
+// receive the track (number, slider, quick values). The number is people who get the message, never plays.
+// Code: src/scripts/promo-order.ts. Prices: functions/pay/promo-prices.json, one row per quantity.
+import Bookmark from '@lucide/astro/icons/bookmark';
+import { reach, ranges, promoTargets, money } from '../promo';
+interface Props { start: number }
+const { start } = Astro.props;
+const now = reach.find((x) => x.qty === start)!;
+// the slider goes over the rows of the price list, so small orders have small steps and big ones large steps
+const marks = { track: [1000, 10000, 50000, 100000], presave: [500, 10000, 50000] };
+const rows = (k: 'track' | 'presave') => reach.filter((x) => x.qty >= ranges[k][0] && x.qty <= ranges[k][1]);
+const pos = (n: number, k: 'track' | 'presave') => { const r = rows(k); return (r.findIndex((x) => x.qty === n) / (r.length - 1)) * 100; };
+---
+<div class="rp" data-reach data-ranges={JSON.stringify(ranges)} data-prices={JSON.stringify(reach.map(({ id, qty, rub, usd, name }) => ({ id, qty, rub, usd, name })))}>
+  <fieldset class="rp-step">
+    <legend><span class="rp-n">1</span>Куда вести слушателей</legend>
+    <div class="rp-tiles">
+      {promoTargets.map((t, i) => (
+        <label class="rp-tile">
+          <input type="radio" name="platform" value={t.name} checked={i === 0} data-kind={t.presave ? 'presave' : 'track'} data-link={t.link} data-hint={t.hint} data-label={t.label} />
+          <span class="rp-box">
+            {t.logo ? <img src={`/logos/${t.logo}.svg`} width="40" height="40" alt="" decoding="async" /> : <span class="rp-ico" aria-hidden="true"><Bookmark size={22} /></span>}
+            <span class="rp-name">{t.presave ? <>Пресейв<span class="rp-tail"> BandLink</span></> : t.name}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <div class="rp-step">
+    <label class="rp-legend" for="reach"><span class="rp-n">2</span>Сколько слушателей</label>
+    <div class="rp-count">
+      <input id="reach" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value={money(start)} data-reach-number />
+      <b data-sum>{now.price}</b>
+    </div>
+    <input class="rp-range" type="range" min="0" max={rows('track').length - 1} step="1" value={rows('track').findIndex((x) => x.qty === start)} aria-label="Число слушателей, ползунок" style={`--p:${pos(start, 'track')}`} data-reach-range />
+    {(['track', 'presave'] as const).map((k) => (
+      <div class="rp-scale" data-reach-scale={k} hidden={k !== 'track'}>
+        {marks[k].map((n, i) => <button type="button" data-reach-preset={n} style={`--p:${pos(n, k)}`} class={i === 0 ? 'is-first' : i === marks[k].length - 1 ? 'is-last' : n === 50000 ? 'is-mid' : undefined}>{money(n)}</button>)}
+      </div>
+    ))}
+    <p class="rp-hint">Столько людей получат сообщение с вашей ссылкой. Открывать её или нет, каждый решает сам.</p>
+  </div>
+  <input type="hidden" name="pack" value={now.id} data-name={now.name} />
+</div>
+
+<style>
+  .rp { container: rp / inline-size; display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+  .rp-step { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .rp-step legend, .rp-legend { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 0; font: 600 17px/24px var(--sans); color: #fff; }
+  .rp-n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .08); font: 600 13px/1 var(--sans); color: rgba(255, 255, 255, .85); }
+  /* tiles as in the calculator: the chosen one is in colour, the rest in black and white */
+  .rp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rp-tile { position: relative; min-width: 0; cursor: pointer; }
+  .rp-tile input { position: absolute; opacity: 0; pointer-events: none; }
+  .rp-box { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 8px 18px; border-radius: 18px; background: #17171a; text-align: center; transition: background-color .25s; }
+  .rp-box img, .rp-ico { width: 40px; height: 40px; border-radius: 11px; filter: grayscale(1); opacity: .45; transition: filter .3s var(--ease), opacity .3s var(--ease), scale .3s var(--ease); }
+  .rp-ico { display: grid; place-items: center; background: #7c3aed; color: #fff; }
+  .rp-name { font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .5); white-space: nowrap; transition: color .25s; }
+  .rp-tile:hover .rp-box { background: #1c1c20; }
+  .rp-tile:hover img, .rp-tile:hover .rp-ico { opacity: .7; }
+  .rp-tile input:checked + .rp-box { background: #2a2a2f; }
+  .rp-tile input:checked + .rp-box img, .rp-tile input:checked + .rp-box .rp-ico { filter: none; opacity: 1; scale: 1.08; }
+  .rp-tile input:checked + .rp-box .rp-name { color: #fff; }
+  .rp-tile input:focus-visible + .rp-box { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* the number and its price in one field */
+  .rp-count { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 18px; border-radius: 16px; background: #17171a; transition: background-color .2s; }
+  .rp-count:hover { background: #1c1c20; }
+  .rp-count:focus-within { background: #222226; }
+  .rp-count input { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; font: 600 28px/34px var(--sans); letter-spacing: -.01em; color: #fff; color-scheme: dark; outline: none; }
+  .rp-count b { flex: none; font: 600 16px/22px var(--sans); color: rgba(255, 255, 255, .6); white-space: nowrap; }
+  /* the thumb is 26px wide, so its centre goes from 13px to 100% - 13px: the fill and the marks follow the same line */
+  .rp-range, .rp-scale button { --x: calc(13px + (100% - 26px) * var(--p) / 100); }
+  .rp-range { width: 100%; height: 28px; margin: 18px 0 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+  .rp-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--x), rgba(255, 255, 255, .12) var(--x)); }
+  .rp-range::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--x), rgba(255, 255, 255, .12) var(--x)); }
+  .rp-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(255, 255, 255, .12), 0 4px 12px rgba(0, 0, 0, .5); transition: box-shadow .2s; }
+  .rp-range::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(255, 255, 255, .12), 0 4px 12px rgba(0, 0, 0, .5); }
+  .rp-range:hover::-webkit-slider-thumb { box-shadow: 0 0 0 9px rgba(255, 255, 255, .16), 0 4px 12px rgba(0, 0, 0, .5); }
+  .rp-range:focus { outline: none; }
+  .rp-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  .rp-scale[hidden] { display: none; }
+  .rp-scale { position: relative; height: 32px; margin-top: 6px; }
+  .rp-scale button { position: absolute; left: var(--x); height: 32px; padding: 0 2px; border: 0; background: none; font: 500 13px/18px var(--sans); color: rgba(255, 255, 255, .45); white-space: nowrap; cursor: pointer; translate: -50% 0; transition: color .2s; }
+  .rp-scale .is-first { left: 0; translate: 0 0; }
+  .rp-scale .is-last { left: auto; right: 0; translate: 0 0; }
+  .rp-scale button:hover { color: #fff; }
+  .rp-hint { margin: 8px 0 0; font: 400 14px/20px var(--sans); color: rgba(255, 255, 255, .5); }
+  /* global.css sets 16px on every field of a touch screen (no zoom on tap); this one is bigger anyway */
+  @media (pointer: coarse) { .rp-count input { font-size: 28px !important; } }
+  @container rp (max-width: 360px) { .rp-scale .is-mid { display: none; } }
+  @container rp (max-width: 260px) {
+    .rp-tail { display: none; }
+    .rp-step legend, .rp-legend { gap: 10px; font-size: 15px; line-height: 22px; }
+    .rp-n { width: 24px; height: 24px; font-size: 12px; }
+    .rp-box { padding: 16px 4px 14px; gap: 10px; }
+    .rp-name { font-size: 12px; }
+    .rp-count { padding: 0 14px; }
+    .rp-count input { font-size: 20px !important; }
+    .rp-count b { font-size: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .rp-box img, .rp-ico { transition: none; } }
+</style>

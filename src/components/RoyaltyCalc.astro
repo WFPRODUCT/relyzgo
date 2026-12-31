@@ -203,6 +203,8 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
   .calc-more:hover { color: #fff; }
   .calc-cta { width: 100%; margin-top: 24px; }
 
+  /* global.css sets 16px on every field of a touch screen (no zoom on tap); this one is bigger anyway */
+  @media (pointer: coarse) { .calc-streams { font-size: 28px !important; } }
   @container calc (max-width: 520px) {
     .calc-head { margin-bottom: 24px; }
     .calc-title { font-size: 20px; line-height: 26px; }

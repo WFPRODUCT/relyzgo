@@ -26,7 +26,7 @@ const ld = [
   <PageHero crumbs={[['Главная', '/'], [order.crumb]]} h1={order.h1} breakAfter="Выпустить трек" lead={order.lead} platforms={order.platforms} compact />
   <main>
     <OrderShell store="order" endpoint={order.endpoint} title={order.productTitle} price={order.price} usd="19 $" tags={['Официальный релиз', 'Zvonko Digital']}
-      included={[{ items: order.included }]} formTitle="Данные релиза" formText="Файлы присылайте ссылками на облако.">
+      included={order.included} formTitle="Данные релиза" formText="Файлы присылайте ссылками на облако.">
       <div class="field-row">
         <div class="field">
           <label for="artist">Исполнитель<span class="req" aria-hidden="true">*</span></label>

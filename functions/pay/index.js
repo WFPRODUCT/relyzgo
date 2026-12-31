@@ -207,11 +207,12 @@ async function handleOrder(event) {
 
 // ---------- promotion order ----------
 
-// The packs and their prices: one file for the site (src/promo.ts) and for this function, so the page and the invoice
+// The numbers of listeners (people who receive the track, never plays) and their prices: one file for the site (src/promo.ts) and for this function, so the page and the invoice
 // cannot show different sums. Orders are not taken until the owner approves the prices ("approved": true).
 const PROMO = require('./promo-prices.json');
 const PROMO_PAGES = ['muzyki', 'yandeks-muzyka', 'vk-muzyka'];
-const PROMO_PLATFORMS = ['Яндекс Музыка', 'VK Музыка', 'Обе площадки'];
+const PROMO_PRESAVE = 'Пресейв BandLink';
+const PROMO_PLATFORMS = ['Яндекс Музыка', 'VK Музыка', 'Spotify', PROMO_PRESAVE];
 const promoOpen = () => PROMO.approved === true || env('PROMO_OPEN') === '1';
 const packPrice = (pack, method) => (PAY[method].currency === 'USD' ? { currency: 'USD', amount: pack.usd, text: `${pack.usd} $` } : { currency: 'RUB', amount: pack.rub, text: `${pack.rub} ₽` });
 
@@ -219,10 +220,13 @@ const packPrice = (pack, method) => (PAY[method].currency === 'USD' ? { currency
 function checkPromo(body) {
   if (!body || typeof body !== 'object') return { error: 'Не получилось прочитать заказ. Обновите страницу и попробуйте ещё раз.' };
   const pack = PROMO.packs.find((x) => x.id === body.pack);
-  if (!pack) return { error: 'Выберите пакет и попробуйте ещё раз.' };
+  if (!pack) return { error: 'Выберите число слушателей и попробуйте ещё раз.' };
+  // a pre-save and a track have their own least and most
+  const [lo, hi] = PROMO.ranges[body.platform === PROMO_PRESAVE ? 'presave' : 'track'];
+  if (pack.qty < lo || pack.qty > hi) return { error: 'Выберите число слушателей и попробуйте ещё раз.' };
   const p = {
     pack, link: text(body.link, 1000), similar: text(body.similar, 300), note: text(body.note, 2000), telegram: text(body.telegram, 100), email: text(body.email, 254),
-    platform: PROMO_PLATFORMS.includes(body.platform) ? body.platform : 'Обе площадки',
+    platform: PROMO_PLATFORMS.includes(body.platform) ? body.platform : PROMO_PLATFORMS[0],
     page: PROMO_PAGES.includes(body.page) ? body.page : PROMO_PAGES[0],
     method: Object.hasOwn(PAY, body.method) ? body.method : 'sbp',
   };
@@ -254,7 +258,7 @@ async function handlePromo(event) {
       note: `Новый заказ на продвижение, ждёт оплаты ${price.text}. Когда покупатель заплатит, придёт письмо «Оплачено» с тем же номером заказа.`,
       replyTo: p.email,
       rows: [
-        ['Пакет', p.pack.name], ['Сумма', price.text], ['Ссылка', p.link], ['Площадка', p.platform],
+        ['Рассылка', p.pack.name], ['Сумма', price.text], ['Ссылка', p.link], ['Куда ведём', p.platform],
         ...(p.similar ? [['Похожие артисты', p.similar]] : []), ...(p.note ? [['О релизе', p.note]] : []),
         ['Почта', p.email], ...(p.telegram ? [['Telegram', p.telegram]] : []), ['Способ оплаты', PAY[p.method].label], ['Счёт lava', invoice.id],
       ],
@@ -381,11 +385,11 @@ function reminderMail(artist, release, price = `${PRICE_RUB} ₽`) {
 function promoReminder(pack, price) {
   const link = `${SITE_URL}/order/prodvizhenie/?pay=resume#form`;
   const html = `<div style="font:15px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111;max-width:520px"><p>Здравствуйте!</p>`
-    + `<p>Вы оформили продвижение трека на relyzgo, пакет «${esc(pack.name)}», но оплата не завершилась. Деньги не списаны.</p>`
+    + `<p>Вы оформили продвижение трека на relyzgo: рассылка на ${esc(pack.name)}. Но оплата не завершилась. Деньги не списаны.</p>`
     + `<p style="margin:24px 0"><a href="${esc(link)}" style="display:inline-block;padding:14px 22px;border-radius:14px;text-decoration:none;font-weight:600;background:#e8174f;color:#fff">Завершить оплату — ${esc(price)}</a></p>`
     + `<p>Остались вопросы? Напишите менеджеру: <a href="${esc(TELEGRAM_URL)}">${esc(TELEGRAM_URL.replace('https://t.me/', '@'))}</a>.</p>`
     + `<p style="color:#777;font-size:13px">Это единственное напоминание о заказе, больше писем не будет.</p></div>`;
-  const plain = `Здравствуйте!\n\nВы оформили продвижение трека на relyzgo, пакет «${pack.name}», но оплата не завершилась. Деньги не списаны.\n\nЗавершить оплату (${price}): ${link}\n\nВопросы — менеджеру в Telegram: ${TELEGRAM_URL}\n\nЭто единственное напоминание о заказе.`;
+  const plain = `Здравствуйте!\n\nВы оформили продвижение трека на relyzgo: рассылка на ${pack.name}. Но оплата не завершилась. Деньги не списаны.\n\nЗавершить оплату (${price}): ${link}\n\nВопросы — менеджеру в Telegram: ${TELEGRAM_URL}\n\nЭто единственное напоминание о заказе.`;
   return { subject: 'Ваш заказ на продвижение ждёт оплаты', html, text: plain };
 }
 
