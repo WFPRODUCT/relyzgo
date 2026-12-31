@@ -4,7 +4,7 @@
 //   «Импульс» and «Нитро» — bandlink.media/impulse1, cnews.ru 2025-07-21, upsound.org (5 000 listeners, donations, verification);
 //   «ФастТрек» — vk.ru/@vkmusic-fasttrek-bystryi-put-vashego-treka-k-novym-slushatelyam; Spotify — support.spotify.com/artists;
 //   the 71% and 89% of «Моя волна» — band.link/blog/presave-guide.
-export type ArtName = 'mail' | 'wave' | 'curve' | 'price' | 'odds' | 'shares' | 'presave' | 'calendar' | 'flow' | 'card' | 'tags' | 'rights' | 'player' | 'globe' | 'tracks' | 'lyrics';
+export type ArtName = 'mail' | 'wave' | 'curve' | 'price' | 'odds' | 'shares' | 'presave' | 'calendar' | 'flow' | 'card' | 'tags' | 'rights' | 'player' | 'globe' | 'tracks' | 'lyrics' | 'cup';
 interface Common { after: string; title: string; accent: string }
 export type DeepBlock =
   | (Common & { kind: 'story'; art: ArtName; alt: string; cover?: string; logo?: string; flip?: boolean; text: string[]; list?: [string, string][] })
@@ -24,7 +24,7 @@ export const promoReviews: Record<string, { title: string; accent: string; pick:
 export const promoDeep: Record<string, DeepBlock[]> = {
   muzyki: [
     {
-      kind: 'story', after: 'features', art: 'mail', cover: 'release-04', alt: 'Сообщение с треком расходится слушателям: обложка, название и кнопка «Слушать»',
+      kind: 'story', after: 'features', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Как песня доходит до нового слушателя', accent: 'до нового слушателя',
       text: [
         'Человек получает сообщение: пара фраз о песне, обложка и ссылка. Одно нажатие, и трек открывается на площадке, где его можно дослушать и сохранить.',

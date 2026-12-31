@@ -15,6 +15,7 @@ const parts = c.text.split(new RegExp(`(${names.map(([n]) => n).join('|')})`)).m
     <div class="places-box">
       <canvas class="aurora" data-aurora="places" data-glow-rgb="22, 179, 100" data-glow-boost="1.45" aria-hidden="true"></canvas>
       <div class="grain" aria-hidden="true"></div>
+      <div class="places-grid" aria-hidden="true"></div>
       <div class="places-copy">
         <h2 id="places-title" class="reveal">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
         <p class="places-text reveal" style="transition-delay:.08s">{parts.map((x) => (x.href ? <a href={x.href}>{x.t}</a> : x.t))}</p>
@@ -36,6 +37,8 @@ const parts = c.text.split(new RegExp(`(${names.map(([n]) => n).join('|')})`)).m
     position: relative; overflow: hidden; isolation: isolate; display: grid; align-items: center; min-height: 380px; padding: 48px 56px; border-radius: var(--radius-xl); background: #080b09; box-shadow: inset 0 0 0 1px var(--line); }
   /* the same flowing light as in the page's main banner, in green */
   .places-box > .aurora, .places-box > .grain { z-index: -1; }
+  /* a thin even grid that melts away from the lit corner */
+  .places-grid { position: absolute; z-index: -1; inset: 0; pointer-events: none; background: linear-gradient(rgba(255, 255, 255, .16) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .16) 1px, transparent 1px); background-size: 28px 28px; -webkit-mask-image: radial-gradient(ellipse 58% 100% at 0% 0%, #000, transparent); mask-image: radial-gradient(ellipse 58% 100% at 0% 0%, #000, transparent); }
   .places-copy { position: relative; z-index: 1; width: 56%; min-width: 0; }
   h2 { font-size: 44px; line-height: 50px; font-weight: 500; letter-spacing: -.8px; text-wrap: balance; }
   .places-text { max-width: 540px; margin-top: 18px; font: 300 15px/24px var(--mono); color: rgba(255, 255, 255, .82); }
@@ -57,7 +60,8 @@ const parts = c.text.split(new RegExp(`(${names.map(([n]) => n).join('|')})`)).m
   @keyframes places-float { from { transform: translateY(-6px); } to { transform: translateY(8px) rotate(1.5deg); } }
   @media (max-width: 1023px) {
     .places-box { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding: 0; }
-    .places-pic { position: relative; right: auto; order: -1; width: 100%; height: 400px; overflow: hidden; translate: none; }
+    .places-pic { position: relative; right: auto; order: -1; width: 100%; height: 400px; overflow: hidden; translate: none; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+    .places-grid { -webkit-mask-image: radial-gradient(ellipse 90% 45% at 0% 0%, #000, transparent); mask-image: radial-gradient(ellipse 90% 45% at 0% 0%, #000, transparent); }
     .places-in { width: 560px; margin: 28px auto 0; }
     .places-copy { width: 100%; padding: 36px 40px 40px; text-align: center; }
     .places-text { margin-inline: auto; }

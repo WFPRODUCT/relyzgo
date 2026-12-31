@@ -978,7 +978,11 @@ img, svg { display: block; }
 
 /* Info tiles, one look on every page: tips on the landings, rates and notes in the calculator, cards in articles.
    Dark gradient, a soft glow of the tile's colour (--c) from the top and a fine grid in it, as on the «Что входит» cards */
-.guide-item, .how-card, .how-tips > div, .post-cards > div { --c: var(--accent); position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(90% 100% at 0% 0, color-mix(in srgb, var(--c) 24%, transparent), transparent 72%), linear-gradient(#121212, #090909); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 color-mix(in srgb, var(--c) 30%, transparent); }
+.guide-item, .how-card, .how-tips > div, .post-cards > div { --c: var(--accent); position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(90% 100% at var(--gx, 0%) var(--gy, 0%), color-mix(in srgb, var(--c) 24%, transparent), transparent 72%), linear-gradient(#121212, #090909); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 color-mix(in srgb, var(--c) 30%, transparent); }
+/* the light comes from a different corner on every card */
+:is(.guide-item, .how-card, .post-cards > div):nth-child(4n + 2) { --gx: 100%; --gy: 100%; }
+:is(.guide-item, .how-card, .post-cards > div):nth-child(4n + 3) { --gx: 100%; }
+:is(.guide-item, .how-card, .post-cards > div):nth-child(4n + 4) { --gx: 0%; --gy: 100%; }
 .guide-item::before, .how-card::before, .how-tips > div::before, .post-cards > div::before { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: .05; background-image: linear-gradient(#d0d0d0 1px, transparent 1px), linear-gradient(90deg, #d0d0d0 1px, transparent 1px); background-size: 28px 28px; background-position: 50% 0; -webkit-mask-image: radial-gradient(circle 150px at 0% 0, #000, transparent); mask-image: radial-gradient(circle 150px at 0% 0, #000, transparent); }
 /* neighbours differ in colour on the pages without a theme; themed landings keep their one accent */
 :root:not([data-theme]) .post-cards > div:nth-child(4n+2) { --c: #3b82f6; }
@@ -1072,7 +1076,7 @@ img, svg { display: block; }
 .post-compare p { overflow-wrap: anywhere; }
 @media (max-width: 400px) {
   .prose table { table-layout: fixed; }
-  .prose th, .prose td { padding: 9px 4px; font-size: 11px; line-height: 15px; overflow-wrap: anywhere; hyphens: auto; }
+  .prose th, .prose td { padding: 11px 5px; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .8); overflow-wrap: anywhere; hyphens: auto; }
 }
 .page-hero h1, .prose h2, .post-title { overflow-wrap: break-word; }
 .h1-br { display: none; }

@@ -25,8 +25,9 @@ const cities = [[238, 168], [352, 142], [300, 232], [402, 226], [214, 282], [330
 const days = Array.from({ length: 28 }, (_, i) => i + 1);
 const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресейв', 17: 'Рассылка', 26: 'Релиз' };
 ---
-<div class={`art${wide ? ' is-wide' : ''}`} role="img" aria-label={alt}>
+<div class={`art${wide ? ' is-wide' : ''}${name === 'cup' ? ' is-cup' : ''}${name === 'price' || name === 'odds' ? ' is-chart' : ''}`} role="img" aria-label={alt}>
   <div class="art-box"><div class="art-in" aria-hidden="true">
+  {name === 'cup' && <><img class="cup" src="/renders/cup.webp" srcset="/renders/cup-sm.webp 560w, /renders/cup.webp 1100w" sizes="(max-width: 767px) 110vw, 640px" width="1100" height="1038" alt="" loading="lazy" decoding="async" /></>}
   {name === 'mail' && <>
     <svg class="fill" viewBox="0 0 600 500" preserveAspectRatio="xMidYMid slice">{[120, 185, 250, 315].map((r, i) => <circle cx="300" cy="250" r={r} class="ring" style={`opacity:${0.5 - i * 0.1}`} />)}</svg>
     {[[14, 20], [84, 16], [91, 56], [9, 62], [24, 88], [77, 87], [50, 8]].map(([x, y], i) => <span class="dot" style={`left:${x}%;top:${y}%;--d:${i * 0.35}s`}><Headphones /></span>)}
@@ -53,13 +54,15 @@ const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресей
       <text x="548" y="176" text-anchor="end" class="hi">Песню дослушали</text><text x="548" y="354" text-anchor="end">Переключили</text>
     </svg>
   </>}
-  {name === 'price' && <div class="chart">
-    <small>Цена за одного получателя</small>
-    <div class="cols">{each.map((e) => <div><b>{rub(e.v)}</b><i style={`--h:${e.v / each[0].v}`}></i><span>{String(e.n).replace(/\B(?=(\d{3})+$)/g, e.n > 9999 ? '\u00a0' : '')}</span></div>)}</div>
+  {name === 'price' && <div class="eq">
+    <div class="eq-head"><span><small>Цена за одного получателя</small><b>от {rub(each[3].v)}</b></span><em>−{Math.round((1 - each[3].v / each[0].v) * 100)}%</em></div>
+    {/* one segment is 10 kopecks */}
+    <div class="eq-cols">{each.map((e, c) => <div><p>{Array.from({ length: 18 }, (_, s) => <i class:list={[s < Math.round(e.v * 10) && 'on']} style={`--s:${s};--c:${c}`}></i>)}</p><b>{rub(e.v)}</b><small>{e.n > 9999 ? '10\u00a0000' : e.n}</small></div>)}</div>
   </div>}
-  {name === 'odds' && <div class="chart is-two">
-    <small>Шанс попасть в «Мою волну» на следующий день</small>
-    <div class="cols"><div><b>71%</b><i style="--h:.71"></i><span>10 слушателей</span></div><div><b>89%</b><i style="--h:.89"></i><span>100 слушателей</span></div></div>
+  {name === 'odds' && <div class="eq">
+    <div class="eq-head"><small>Шанс попасть в «Мою волну» на следующий день</small></div>
+    {/* one dot is one percent */}
+    <div class="dots">{[[71, '10 слушателей'], [89, '100 слушателей']].map(([n, l], c) => <div><p>{Array.from({ length: 100 }, (_, s) => <i class:list={[s < Number(n) && 'on']} style={`--s:${Math.floor(s / 10)};--c:${c * 3}`}></i>)}</p><b>{n}%</b><small>{l}</small></div>)}</div>
   </div>}
   {name === 'shares' && <div class="shares">
     <small>Песня заработала 10 000 ₽. Сколько получит артист</small>
@@ -128,6 +131,12 @@ const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресей
   .art img { object-fit: cover; }
   .art b { font-weight: 600; } .art i, .art em { font-style: normal; } .art small { font-size: 1em; color: var(--dim); }
   .art .fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* cup: stands in the shared panel of its block (Deep.astro, .is-box), rises above it and is cut by the bottom and right edges */
+  .is-cup { position: absolute; inset: 0; aspect-ratio: auto; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+  .is-cup .art-box { inset: -56px 0 0 -12%; overflow: hidden; clip-path: inset(0 round 0 0 var(--radius-xl) 0); }
+  .cup { position: absolute; top: 0; right: -27%; width: 116%; max-width: none; height: 112%; } .art .cup { object-fit: contain; object-position: 100% 100%; }
+  @media (max-width: 900px) { .cup { right: -31%; width: 128%; height: 117%; } }
+  @media (max-width: 767px) { .is-cup .art-box { top: 0; left: 0; } .cup { right: -18%; width: 114%; height: auto; } }
   .ring { fill: none; stroke: var(--accent); stroke-width: 1; }
   .wire { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 8; stroke-linecap: round; opacity: .75; vector-effect: non-scaling-stroke; }
   .pill { display: inline-flex; align-items: center; justify-content: center; gap: .5em; padding: .65em 1.1em; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 700; white-space: nowrap; }
@@ -153,13 +162,17 @@ const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресей
   .area { fill: rgba(var(--accent-rgb), .13); } .line { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; } .line.is-dim { stroke: rgba(255, 255, 255, .42); }
   .art text { fill: var(--dim); font: 500 17px var(--sans); } .art text.hi { fill: #fff; font-weight: 600; }
   /* price, odds */
-  .chart { display: grid; grid-template-rows: auto 1fr; gap: 4cqw; width: 80cqw; height: 66cqw; text-align: center; }
-  .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4cqw; min-height: 0; }
-  .is-two .cols { grid-template-columns: repeat(2, 24cqw); justify-content: center; gap: 9cqw; }
-  .cols > div { display: flex; flex-direction: column; justify-content: flex-end; gap: 1.6cqw; min-height: 0; }
-  .cols b { font-size: 1.35em; white-space: nowrap; } .cols span { color: var(--dim); white-space: nowrap; }
-  .cols i { height: calc(var(--h) * 46cqw); border-radius: 2cqw 2cqw .6cqw .6cqw; background: linear-gradient(rgba(var(--accent-rgb), .55), rgba(var(--accent-rgb), .08)); }
-  .cols > div:last-child i { background: linear-gradient(var(--accent), rgba(var(--accent-rgb), .25)); }
+  /* price: columns like an equaliser; odds: a hundred dots each. They light up once, when the picture comes into view */
+  .is-chart { background: linear-gradient(150deg, #1b1c1e, #0e0f10 70%); }
+  .eq { display: flex; flex-direction: column; justify-content: space-between; width: 80cqw; height: 67cqw; }
+  .eq-head { display: flex; align-items: flex-start; justify-content: space-between; } .eq-head b { display: block; margin-top: .1em; font-size: 2.7em; line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; }
+  .eq-head em { padding: .45em .8em; border-radius: 99px; background: rgba(var(--accent-rgb), .16); color: var(--accent-light); font-size: 1.15em; font-weight: 600; }
+  .eq p { margin: 0; } .eq p i { background: rgba(255, 255, 255, .07); }
+  .eq-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4cqw; }
+  .eq-cols p { display: flex; flex-direction: column-reverse; gap: .7cqw; margin-bottom: 2cqw; } .eq-cols p i { height: 1.3cqw; border-radius: .5cqw; }
+  .eq-cols b, .dots b { display: block; font-size: 1.3em; white-space: nowrap; } .eq-cols small, .dots small { white-space: nowrap; }
+  .eq p i.on { background: rgba(var(--accent-rgb), calc(.3 + var(--s) * .02)); } .eq > div > div:last-child p i.on { background: var(--accent); }
+  .dots { display: grid; grid-template-columns: 1fr 1fr; gap: 8cqw; } .dots p { display: grid; grid-template-columns: repeat(10, 1fr); gap: 1.1cqw; margin-bottom: 3cqw; } .dots p i { aspect-ratio: 1; border-radius: 50%; } .dots b { font-size: 2.2em; line-height: 1.25; }
   /* shares */
   .shares { display: grid; gap: 5cqw; width: 78cqw; }
   .shares > div { display: grid; grid-template-columns: 1fr auto; gap: 1.6cqw; color: var(--dim); }
@@ -213,7 +226,7 @@ const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресей
   .album { display: grid; grid-template-columns: 34cqw 40cqw; align-items: center; gap: 5cqw; } .album > img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 3.4cqw; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 0 14cqw rgba(var(--accent-rgb), .35); }
   .album span { display: flex; align-items: baseline; gap: 2cqw; padding: 2.2cqw 0; color: var(--dim); white-space: nowrap; } .album span + span { border-top: 1px solid rgba(255, 255, 255, .09); } .album span b { flex: 1; font-weight: 500; } .album .is-on { color: #fff; } .album .is-on i { color: var(--accent-light); }
   /* iPhone and iPad: the same fix as at the end of global.css */
-  @supports (-webkit-touch-callout: none) { .art { clip-path: inset(0 round var(--radius-xl)); } .hs-bg { clip-path: inset(14.3%); } .acard { clip-path: inset(0 round 5cqw 5cqw 0 0); } }
+  @supports (-webkit-touch-callout: none) { .art:not(.is-cup) { clip-path: inset(0 round var(--radius-xl)); } .hs-bg { clip-path: inset(14.3%); } .acard { clip-path: inset(0 round 5cqw 5cqw 0 0); } }
   /* lyrics */
   .lyrics { width: 68cqw; } .lyrics .clip-top { margin-bottom: 4cqw; } .lyrics .clip-top img { width: 12cqw; height: 12cqw; border-radius: 2.2cqw; } .lyrics .clip-top b { font-size: 1.3em; }
   .lyrics p { margin: 0; padding: 1.1cqw 0; font-size: 1.75em; font-weight: 600; line-height: 1.3; color: rgba(255, 255, 255, .3); white-space: nowrap; } .lyrics p.is-on { color: #fff; }
@@ -225,10 +238,12 @@ const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресей
     .acard { width: 80cqw; height: 78cqw; } .handset { width: 60cqw; height: 80cqw; } .hs-cover { width: 21cqw; height: 21cqw; }
     .album { grid-template-columns: 28cqw 56cqw; gap: 4cqw; } .album span { padding: 1.7cqw 0; }
     .cal { width: 86cqw; } .cal-grid span { height: 8cqw; } .cal-keys { display: grid; grid-template-columns: repeat(2, auto); gap: 1.4cqw 4cqw; margin-top: 3cqw; }
-    .lyrics { width: 82cqw; } .lyrics p { font-size: 1.5em; } .src b { inset-inline: -4cqw; } .msg { width: 56cqw; } .shares, .chart { width: 86cqw; }
+    .lyrics { width: 82cqw; } .lyrics p { font-size: 1.5em; } .src b { inset-inline: -4cqw; } .msg { width: 56cqw; } .shares, .eq { width: 86cqw; }
   }
-  @container (max-width: 300px) { .art-in { font-size: 9.5px; } .lyrics p { font-size: 1.2em; } .album { grid-template-columns: 22cqw 66cqw; gap: 3cqw; } .acard-top b { font-size: 1.25em; } .acard-top .pill { font-size: .9em; padding-inline: 1em; } .acard-top .pill :global(svg) { display: none; } .is-two .cols { grid-template-columns: repeat(2, 32cqw); gap: 6cqw; } }
+  @media (max-width: 339px) { .is-chart { aspect-ratio: 1; } .is-chart .eq { height: 84cqw; } }
+  @container (max-width: 300px) { .art-in { font-size: 9.5px; } .lyrics p { font-size: 1.2em; } .eq-head b { font-size: 2.1em; } .dots { gap: 7cqw; } .dots b { font-size: 1.7em; } .album { grid-template-columns: 22cqw 66cqw; gap: 3cqw; } .acard-top b { font-size: 1.25em; } .acard-top .pill { font-size: .9em; padding-inline: 1em; } .acard-top .pill :global(svg) { display: none; } }
   @media (prefers-reduced-motion: no-preference) {
+    :global(.reveal.in) .eq p i.on { animation: seg .4s calc(.15s + var(--s) * 35ms + var(--c) * 90ms) backwards; } @keyframes seg { from { background: rgba(255, 255, 255, .07); } }
     .dot { animation: art-dot 4.2s ease-in-out var(--d) infinite; }
     .waves path { animation: art-wave var(--t) linear infinite; }
     .pulse { animation: art-pulse 3s ease-out var(--d) infinite; }

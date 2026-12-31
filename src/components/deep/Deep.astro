@@ -2,6 +2,7 @@
 // One deep block of a promotion page or a landing (src/deep.ts): a story with a picture, a table, a plan by days or a checklist.
 import Art from './Art.astro';
 import Rich from './Rich.astro';
+import { rowIcons } from './row-icons';
 import type { DeepBlock } from '../../deep';
 interface Props { b: DeepBlock; id: string }
 const { b, id } = Astro.props;
@@ -12,28 +13,36 @@ const [before, after] = glue(b.title).split(accent);
 ---
 <section class={`section deep deep-${b.kind}`} aria-labelledby={`${id}-title`}>
   {b.kind === 'story' && (
-    <div class={`container duo${b.flip ? ' is-flip' : ''}`}>
+    <div class="container"><div class={`duo${b.flip ? ' is-flip' : ''}${b.art === 'cup' ? ' is-box' : ''}`}>
+      {b.art === 'cup' && <div class="plate plate-side" aria-hidden="true"></div>}
       <div class="copy reveal">
         <h2 id={`${id}-title`}>{before.trimEnd()} <span class="red-grad">{accent}</span>{after}</h2>
         {b.text.map((p) => <p><Rich t={p} /></p>)}
-        {b.list && <ul>{b.list.map(([k, v]) => <li><b>{k}</b> <Rich t={v} /></li>)}</ul>}
+        {b.list && <ul class={b.list.length === 3 ? 'is-three' : undefined}>{b.list.map(([k, v]) => <li><b>{k.replace(/[.:]$/, '')}<i>{k.match(/[.:]$/)?.[0]}</i></b> <span><Rich t={v} /></span></li>)}</ul>}
       </div>
       <div class="pic reveal" style="transition-delay:.1s"><Art name={b.art} alt={b.alt} cover={b.cover} logo={b.logo} /></div>
-    </div>
+    </div></div>
   )}
-  {b.kind === 'table' && <>
-    <div class="container head reveal">
+  {b.kind === 'table' && (
+    <div class="container"><div class="split">
+    <div class="plate plate-down" aria-hidden="true"></div>
+    <div class="split-head">
+      <div class="plate plate-up" aria-hidden="true"></div>
+      <div class="reveal">
       <h2 id={`${id}-title`}>{before.trimEnd()} <span class="red-grad">{accent}</span>{after}</h2>
       {b.text && <p>{b.text}</p>}
+      </div>
+      <div class="balls reveal"><img src="/renders/balls.webp" srcset="/renders/balls-sm.webp 520w, /renders/balls.webp 960w" sizes="(min-width: 1101px) 430px, 340px" width="960" height="885" alt="Логотипы музыкальных площадок на цветных шарах" loading="lazy" decoding="async" /></div>
     </div>
-    <div class="container">
-      <table class="reveal" aria-labelledby={`${id}-title`}>
+    <div>
+      <table class={`reveal${b.head.length > 3 ? ' is-four' : ''}`} aria-labelledby={`${id}-title`}>
         <thead><tr>{b.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
-        <tbody>{b.rows.map((r) => <tr>{r.map((c, i) => (i ? <td data-label={b.head[i]}><div><Rich t={c} /></div></td> : <th scope="row">{c}</th>))}</tr>)}</tbody>
+        <tbody>{b.rows.map((r) => { const Icon = rowIcons[r[0]]; return <tr>{r.map((c, i) => (i ? <td data-label={b.head[i]}><div><Rich t={c} /></div></td> : <th scope="row">{Icon && <Icon class="row-icon" aria-hidden="true" />}{c}</th>))}</tr>; })}</tbody>
       </table>
       {b.note && <p class="note reveal"><Rich t={b.note} /></p>}
     </div>
-  </>}
+    </div></div>
+  )}
   {(b.kind === 'time' || b.kind === 'check') && (
     <div class="container side">
       <div class="side-head reveal">
@@ -55,23 +64,51 @@ const [before, after] = glue(b.title).split(accent);
 
 <style>
   h2 { font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -.6px; text-wrap: balance; }
-  .head h2 { font-size: 48px; line-height: 56px; letter-spacing: -.5px; }
   .deep :global(a) { color: #fff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .35); }
   .deep :global(a:hover) { text-decoration-color: currentColor; }
-  /* story */
-  .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 72px; }
-  .is-flip .pic { order: -1; }
-  .copy > p, .copy li { font-size: 17px; line-height: 27px; color: rgba(255, 255, 255, .78); }
-  .copy > p { margin-top: 16px; } .copy h2 + p { margin-top: 24px; }
-  .copy ul { margin-top: 24px; }
-  .copy li { padding: 13px 0; border-top: 1px solid var(--line); } .copy li b { color: #fff; font-weight: 600; }
-  /* table: thin lines, no boxes; on phones every row is a small group with its labels */
-  table { width: 100%; margin-top: 64px; border-collapse: collapse; table-layout: fixed; text-align: left; }
-  th, td { padding: 20px 24px 20px 0; vertical-align: top; font: 400 16px/24px var(--sans); color: rgba(255, 255, 255, .78); overflow-wrap: break-word; }
-  thead th { padding-block: 0 14px; font-size: 14px; line-height: 20px; color: var(--dim); }
+  /* story: a low picture beside the text, the points under the text stand in columns */
+  .duo { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: 64px; }
+  .duo.is-flip { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } .is-flip .pic { order: -1; }
+  .copy h2 { font-size: 36px; line-height: 44px; }
+  @media (min-width: 901px) { .pic > :global(.art:not(.is-cup)) { aspect-ratio: 3 / 2; } .pic > :global(.art:not(.is-cup) > .art-box) { inset-inline: 10%; } }
+  /* one panel for the text and the render: the render rises above it and is cut by its bottom and right edges */
+  .is-box { position: relative; isolation: isolate; gap: 24px; padding: 48px 0 48px 52px; }
+  /* the dark panel is a layer of its own: lit beside the render, with a thin even grid melting from that corner, and dissolving into the page on the far side */
+  .plate { position: absolute; z-index: -1; inset: 0; border-radius: var(--radius-xl); pointer-events: none; background: radial-gradient(60% 90% at 88% 8%, #2b2d31, transparent 75%), linear-gradient(200deg, #1b1c1f, #101113 60%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .12); }
+  .plate::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(rgba(255, 255, 255, .11) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .11) 1px, transparent 1px); background-size: 28px 28px; -webkit-mask-image: radial-gradient(ellipse 60% 95% at 100% 0%, #000, transparent); mask-image: radial-gradient(ellipse 60% 95% at 100% 0%, #000, transparent); }
+  .plate-side { -webkit-mask-image: linear-gradient(to bottom left, #000 38%, rgba(0, 0, 0, .1) 88%); mask-image: linear-gradient(to bottom left, #000 38%, rgba(0, 0, 0, .1) 88%); }
+  .plate-down { -webkit-mask-image: linear-gradient(195deg, #000 25%, transparent 92%); mask-image: linear-gradient(195deg, #000 25%, transparent 92%); }
+  .plate-up { display: none; }
+  .is-box .pic { position: relative; align-self: stretch; margin-block: -48px; }
+  .copy > p { margin-top: 10px; font-size: 16px; line-height: 25px; color: rgba(255, 255, 255, .78); } .copy h2 + p { margin-top: 16px; }
+  .copy ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .copy ul.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .copy li { font-size: 15px; line-height: 22px; color: rgba(255, 255, 255, .7); } .copy li b { display: block; margin-bottom: 2px; color: #fff; font-weight: 600; } .copy li i { display: none; }
+  .copy li > span { display: block; } .copy li > span::first-letter { text-transform: uppercase; }
+  /* table: one panel, the heading on top, the rows under it; the render rises above the panel and goes behind the first line */
+  .split { position: relative; isolation: isolate; padding: 40px 48px 20px; }
+  .split-head { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 132px; padding: 0 420px 32px 0; }
+  .split-head h2 { font-size: 36px; line-height: 44px; } .split-head p { margin-top: 12px; font-size: 16px; line-height: 25px; text-wrap: pretty; color: rgba(255, 255, 255, .78); }
+  .balls { position: absolute; top: -84px; right: 0; bottom: 0; width: 480px; overflow: hidden; }
+  .balls img { position: absolute; top: 0; right: 0; width: auto; max-width: none; height: calc(100% + 50px); }
+  /* on a computer the render stands behind the panel: the panel is glass and blurs it, and it stays sharp above and to the right, up to the edge of the site's grid */
+  @media (min-width: 1101px) {
+    .split { margin-right: 64px; } .split-head { padding-right: 340px; }
+    .balls { z-index: -2; top: -108px; right: -112px; bottom: auto; width: 430px; overflow: visible; } .balls img { position: static; width: 100%; height: auto; }
+    /* the blur is a layer without a mask: a masked one would let the sharp render through where the panel dissolves */
+    .split::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: var(--radius-xl); background: rgba(6, 6, 8, .42); -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5); }
+    .plate-down { background: radial-gradient(60% 90% at 88% 8%, rgba(70, 74, 82, .28), transparent 75%), linear-gradient(200deg, rgba(27, 28, 31, .4), rgba(16, 17, 19, .8) 60%); }
+  }
+  /* rows: thin lines, no boxes; on phones every row is a card of its own in a row to swipe, a label above each answer */
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; }
+  th, td { padding: 11px 20px 11px 0; text-wrap: pretty; vertical-align: top; font: 400 15px/22px var(--sans); color: rgba(255, 255, 255, .78); overflow-wrap: break-word; }
+  @media (min-width: 768px) { th:first-child { width: 27%; } .is-four th:first-child { width: 17%; } .is-four th:nth-child(2) { width: 35%; } .is-four th:nth-child(3) { width: 25%; } tr > :last-child { padding-right: 0; } }
+  @media (min-width: 768px) and (max-width: 1100px) { th, td { padding-right: 14px; } .is-four th:first-child { width: 21%; } .is-four th:nth-child(2) { width: 31%; } }
+  thead tr { border-top: 1px solid var(--line); } thead th { padding-block: 12px; font-size: 14px; line-height: 20px; color: var(--dim); }
   tbody tr { border-top: 1px solid var(--line); }
   tbody th { font-weight: 600; color: #fff; }
-  .note { max-width: 760px; margin: 24px auto 0; font-size: 14px; line-height: 22px; text-align: center; color: var(--dim); }
+  th :global(.row-icon) { display: none; }
+  .note { padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; line-height: 22px; color: var(--dim); }
   /* plan and checklist: the heading stays in view beside the list */
   .side { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 72px; align-items: start; }
   .side-head { position: sticky; top: 112px; }
@@ -99,28 +136,45 @@ const [before, after] = glue(b.title).split(accent);
   .meter circle + circle { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 0 200; opacity: 0; transition: stroke-dasharray .5s var(--ease), opacity .2s; }
   .meter p { font-size: 22px; line-height: 30px; font-weight: 500; }
   .meter b { font-weight: 600; } .meter small { display: block; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--dim); }
-  @media (max-width: 1100px) { .duo, .side { gap: 48px; } h2 { font-size: 34px; line-height: 42px; } .days li { grid-template-columns: 130px minmax(0, 1fr); gap: 20px; } }
+  @media (max-width: 1100px) { .duo, .side { gap: 48px; } h2, .copy h2 { font-size: 34px; line-height: 42px; } .copy ul.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .is-box .copy ul.is-three { grid-template-columns: minmax(0, 1fr); gap: 12px; } .days li { grid-template-columns: 130px minmax(0, 1fr); gap: 20px; } }
+  @media (max-width: 1100px) {
+    .split { padding-inline: 32px; } .split-head { padding-right: 330px; } .split-head h2 { font-size: 30px; line-height: 38px; } .balls { top: -64px; width: 360px; } .balls img { height: calc(100% + 34px); }
+  }
   @media (max-width: 900px) {
-    .duo, .side { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .duo, .duo.is-flip, .side { grid-template-columns: minmax(0, 1fr); gap: 32px; } .copy ul.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .is-flip .pic { order: 0; }
     .pic { width: 100%; max-width: 600px; margin-inline: auto; }
+    .duo.is-box { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; padding: 40px 0 40px 36px; } .is-box .pic { max-width: none; margin-block: -40px; } .is-box .copy h2 { text-align: left; } .is-box .copy ul { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .side-head { position: static; } .copy h2, .side-head h2, .side-head > p { text-align: center; }
     .meter { justify-content: center; margin-top: 24px; }
   }
   @media (max-width: 767px) {
-    h2, .head h2 { font-size: 28px; line-height: 36px; letter-spacing: -.4px; }
-    .copy > p, .copy li, .side-head > p { font-size: 16px; line-height: 25px; }
-    table { margin-top: 32px; }
-    table, tbody, tr, th, td { display: block; width: auto; } thead { display: none; }
-    tbody tr { padding: 18px 0; } tbody tr:first-child { border-top: 0; padding-top: 0; }
-    th, td { padding: 0; } tbody th { margin-bottom: 8px; font-size: 18px; line-height: 26px; }
-    td { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 12px; padding: 4px 0; font-size: 15px; line-height: 22px; }
-    td::before { content: attr(data-label); color: var(--dim); }
+    h2, .split-head h2, .copy h2 { font-size: 28px; line-height: 36px; letter-spacing: -.4px; }
+    .side-head > p { font-size: 16px; line-height: 25px; }
+    .duo.is-box { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 32px 20px 0; } .is-box .pic { width: auto; height: 70vw; margin: 0 -20px; } .is-box .copy h2 { text-align: center; }
+    .plate-side, .plate-up { -webkit-mask-image: linear-gradient(to top, #000 35%, rgba(0, 0, 0, .15)); mask-image: linear-gradient(to top, #000 35%, rgba(0, 0, 0, .15)); }
+    .copy ul, .copy ul.is-three { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    /* the panel holds the heading and the render, the cards to swipe lie under it */
+    .plate::after { -webkit-mask-image: radial-gradient(ellipse 110% 60% at 100% 100%, #000, transparent); mask-image: radial-gradient(ellipse 110% 60% at 100% 100%, #000, transparent); }
+    .split { padding: 0; } .plate-down { display: none; } .plate-up { display: block; }
+    .split-head { min-height: 0; margin-bottom: 12px; padding: 32px 12px 0; isolation: isolate; text-align: center; } .split-head p { text-wrap: balance; }
+    .balls { position: static; width: 100%; height: 48vw; margin-top: 20px; } .balls img { position: static; width: 100%; height: auto; }
+    .note { margin-top: 16px; padding: 0; border: 0; text-align: center; }
+    tr, th, td { display: block; } thead { display: none; }
+    table { display: block; width: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+    table::-webkit-scrollbar { display: none; }
+    tbody { display: grid; grid-auto-flow: column; grid-auto-columns: min(84%, 320px); gap: 12px; }
+    tbody tr { padding: 18px 18px 20px; border: 0; border-radius: var(--radius-lg); background: linear-gradient(160deg, #1b1c1f, #0e0f10 70%); scroll-snap-align: start; }
+    th, td { padding: 0; } tbody th { display: flex; gap: 10px; font-size: 18px; line-height: 24px; }
+    th :global(.row-icon) { display: block; flex: none; width: 20px; height: 20px; margin-top: 2px; color: #4ade80; }
+    tr:nth-child(5n + 2) :global(.row-icon) { color: #60a5fa; } tr:nth-child(5n + 3) :global(.row-icon) { color: #fbbf24; } tr:nth-child(5n + 4) :global(.row-icon) { color: #c084fc; } tr:nth-child(5n) :global(.row-icon) { color: #fb7185; }
+    td { margin-top: 10px; font-size: 15px; line-height: 21px; color: #fff; }
+    td::before { content: attr(data-label); display: block; margin-bottom: 1px; font-size: 13px; line-height: 18px; color: var(--dim); }
     .days li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 20px 0; } .days li > b { font-size: 15px; line-height: 22px; }
     .days h3 { font-size: 18px; line-height: 26px; }
     .meter svg { width: 76px; height: 76px; }
   }
-  @media (max-width: 339px) { h2, .head h2 { font-size: 24px; line-height: 31px; } td { grid-template-columns: 88px minmax(0, 1fr); } .checks label { gap: 14px; } }
+  @media (max-width: 339px) { h2, .split-head h2, .copy h2 { font-size: 24px; line-height: 31px; } .checks label { gap: 14px; } }
 </style>
 
 <script>
