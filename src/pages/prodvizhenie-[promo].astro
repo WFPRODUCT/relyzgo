@@ -11,7 +11,7 @@ import PromoCompare from '../components/PromoCompare.astro';
 import Faq from '../components/Faq.astro';
 import PostCard from '../components/PostCard.astro';
 import Footer from '../components/Footer.astro';
-import { promos, promoTargets, packsOf, promoPath, promoOrderHref, promoReady, type Promo } from '../promo';
+import { promos, promoTargets, artOf, packsOf, promoPath, promoOrderHref, promoReady, type Promo } from '../promo';
 import { posts } from '../blog';
 import { site } from '../site';
 export const getStaticPaths = () => {
@@ -42,13 +42,13 @@ const ld = [
     <Features c={p.features} />
     <Guide c={p.guide} />
     <Steps c={p.steps} />
-    <PromoCompare c={p.compare} />
+    <PromoCompare c={p.compare} art={artOf(p.slug)} />
     <Faq title={p.faq.title} items={p.faq.items} />
     {related.length > 0 && (
       <section class="section related" aria-labelledby="related-title">
         <div class="container">
           <h2 id="related-title" class="related-title">{p.related.title}</h2>
-          <div class="post-grid is-two">{related.map((x, i) => <PostCard post={x} i={i} level={3} />)}</div>
+          <div class="post-grid is-small">{related.map((x, i) => <PostCard post={x} i={i} level={3} small />)}</div>
         </div>
       </section>
     )}

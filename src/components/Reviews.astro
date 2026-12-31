@@ -5,6 +5,7 @@ import { reviews as base } from '../site';
 // a landing page may retitle the block and pick its own three reviews (by photo name): a still row on desktop, a drifting one on phones
 const pick: string[] | undefined = Astro.props.pick;
 const reviews = { ...base, ...(Astro.props.c ?? {}), items: pick ? pick.map((p) => base.items.find((r) => r.photo === p)!) : base.items } as typeof base;
+const home = Astro.url.pathname === '/';
 const half = pick ? pick.length : Math.ceil(reviews.items.length / 2);
 const rows = [reviews.items.slice(0, half), reviews.items.slice(half)].filter((r) => r.length);
 // Card looks alternate so the rows don't feel uniform: dark, red glow at a random spot, grey
@@ -17,6 +18,8 @@ const parts = (t: string) => t.split(/(\{e:[^}]+\})/).filter(Boolean).map((p) =>
       <h2 id="reviews-title">{reviews.title}<br /> <span class="red-grad">{reviews.accent}</span></h2>
     </div>
   </div>
+  {/* the same reviews are on several pages: Yandex takes them from the home page only */}
+  {!home && <Fragment set:html="<!--noindex-->" />}
   <div class={`reviews-rows reveal${pick ? ' is-own' : ''}`}>
     {rows.map((row, r) => (
       <div class={`reviews-row${r ? ' is-reverse' : ''}`}>
@@ -39,4 +42,5 @@ const parts = (t: string) => t.split(/(\{e:[^}]+\})/).filter(Boolean).map((p) =>
       </div>
     ))}
   </div>
+  {!home && <Fragment set:html="<!--/noindex-->" />}
 </section>

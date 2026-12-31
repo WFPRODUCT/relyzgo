@@ -113,7 +113,7 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
       <section class="section related" aria-labelledby="related-title">
         <div class="container">
           <h2 id="related-title" class="related-title">Сколько платят площадки</h2>
-          <div class="post-grid is-two">{related.map((x, i) => <PostCard post={x} i={i} level={3} />)}</div>
+          <div class="post-grid is-small">{related.map((x, i) => <PostCard post={x} i={i} level={3} small />)}</div>
         </div>
       </section>
     )}

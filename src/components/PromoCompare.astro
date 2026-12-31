@@ -1,5 +1,7 @@
 ---
-// Fake or paid plays against promotion, row by row (src/promo.ts → compare). The icon of a row is its `icon` there.
+// Fake or paid plays against promotion, row by row (src/promo.ts → compare; an answer is one short line). The icon of a row is its `icon` there.
+// A low banner like PromoPlaces: the text on the left, the keychain of the page's platform on the right (the general page: of three platforms),
+// it goes out over the right edge. On phones and tablets it is on top, hanging: the start of the carabiner is seen at the upper edge, the lowest ball goes out a little below.
 import Headphones from '@lucide/astro/icons/headphones';
 import ShoppingBag from '@lucide/astro/icons/shopping-bag';
 import Repeat from '@lucide/astro/icons/repeat';
@@ -19,67 +21,112 @@ import Eye from '@lucide/astro/icons/eye';
 import Bot from '@lucide/astro/icons/bot';
 import Megaphone from '@lucide/astro/icons/megaphone';
 import type { Promo } from '../promo';
-interface Props { c: Promo['compare'] }
-const { c } = Astro.props;
+interface Props { c: Promo['compare']; art: string }
+const { c, art } = Astro.props;
 const icons = { headphones: Headphones, bag: ShoppingBag, repeat: Repeat, risk: ShieldExclamationPoint, wave: AudioLines, heart: Heart, wallet: Wallet, users: Users, chart: ChartColumn, disc: Disc3, growth: TrendingUp, album: DiscAlbum, list: ListMusic, pointer: Pointer, calendar: CalendarDays, eye: Eye } as const;
 const [before, after] = c.title.split(c.accent);
 ---
 <section class="section" aria-labelledby="compare-title">
-  <div class="container head reveal">
-    <h2 id="compare-title">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
-    <p>{c.text} <a href="/blog/nakrutka-proslushivanij/">Подробно о накрутке</a></p>
-  </div>
   <div class="container">
-    <div class="cmp reveal">
-      <table>
-        <thead><tr>
-          <td></td>
-          <th scope="col"><span class="cmp-top"><Bot size={22} stroke-width={1.75} aria-hidden="true" />Накрутка</span></th>
-          <th scope="col"><span class="cmp-top"><Megaphone size={22} stroke-width={1.75} aria-hidden="true" />Продвижение</span></th>
-        </tr></thead>
-        <tbody>{c.rows.map((r) => {
-          const Icon = icons[r.icon as keyof typeof icons];
-          return (
-            <tr>
-              <th scope="row"><span class="cmp-top"><Icon size={22} stroke-width={1.75} aria-hidden="true" />{r.q}</span></th>
-              <td data-l="Накрутка">{r.bad}</td>
-              <td data-l="Продвижение">{r.good}</td>
-            </tr>
-          );
-        })}</tbody>
-      </table>
+    <div class="cmp">
+      <div class="cmp-copy">
+        <h2 id="compare-title" class="reveal">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
+        <p class="cmp-text reveal" style="transition-delay:.08s">{c.text} <a href="/blog/nakrutka-proslushivanij/">Подробно о накрутке</a></p>
+        <table class="reveal" style="transition-delay:.16s">
+          <thead><tr>
+            <td></td>
+            <th scope="col"><span class="cmp-top"><Bot size={16} stroke-width={1.75} aria-hidden="true" />Накрутка</span></th>
+            <th scope="col"><span class="cmp-top"><Megaphone size={16} stroke-width={1.75} aria-hidden="true" />Продвижение</span></th>
+          </tr></thead>
+          <tbody>{c.rows.map((r) => {
+            const Icon = icons[r.icon as keyof typeof icons];
+            return (
+              <tr>
+                <th scope="row"><span class="cmp-top"><Icon size={16} stroke-width={1.75} aria-hidden="true" />{r.q}</span></th>
+                <td>{r.bad}</td>
+                <td>{r.good}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+      {/* the same three layers as in PromoPlaces: comes in, turns a little on hover, floats */}
+      <div class="cmp-pic" aria-hidden="true">
+        <div class="cmp-in reveal">
+          <div class="cmp-art"><img src={`/renders/${art}.webp`} srcset={`/renders/${art}-md.webp 720w, /renders/${art}.webp 1280w`} sizes="(max-width: 767px) 72vw, 400px" width="1280" height="1730" alt="" loading="lazy" decoding="async" /></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
 <style>
-  .head a { color: #fff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .35); }
-  /* one card, no boxes inside it: the icons stand on their own */
-  .cmp { max-width: 1040px; margin: 80px auto 0; padding: 8px 32px; border-radius: var(--radius-lg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
-  table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; }
-  th, td { padding: 22px 0; vertical-align: top; font: 400 15px/22px var(--sans); color: var(--muted); }
-  th + td, td + td, td + th, th + th { padding-left: 32px; }
-  tr > :first-child { width: 28%; }
+  .cmp { position: relative; overflow: hidden; isolation: isolate; padding: 44px 56px 36px; border-radius: var(--radius-xl); background: #0b0b0c; box-shadow: inset 0 0 0 1px var(--line); }
+  .cmp::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(50% 120% at 92% 55%, rgba(var(--accent-rgb), .3), rgba(var(--accent-rgb), .09) 50%, transparent 78%); opacity: .85; transition: opacity .8s var(--ease); }
+  .cmp-copy { position: relative; z-index: 1; width: 66%; min-width: 0; }
+  h2 { font-size: 40px; line-height: 46px; font-weight: 500; letter-spacing: -.8px; text-wrap: balance; }
+  .cmp-text { margin-top: 14px; font: 300 15px/24px var(--mono); color: var(--muted); }
+  .cmp-text a { color: #fff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .35); }
+  /* no boxes inside the banner: thin lines and bare icons */
+  table { width: 100%; margin-top: 20px; border-collapse: collapse; table-layout: fixed; text-align: left; }
+  th, td { padding: 12px 0; vertical-align: top; font: 400 15px/22px var(--sans); color: var(--muted); }
+  th + td, td + td, td + th, th + th { padding-left: 24px; }
+  tr > :first-child { width: 31%; }
   thead th { font-weight: 600; color: var(--dim); }
   thead th:last-child { color: var(--accent-light); }
   tbody tr { border-top: 1px solid var(--line); }
   tbody th { font-weight: 600; color: #fff; }
   tbody td:last-child { color: #fff; }
-  .cmp-top { display: flex; align-items: flex-start; gap: 12px; }
-  .cmp-top :global(svg) { flex: none; }
-  tbody .cmp-top :global(svg) { color: var(--accent-light); }
-  @media (max-width: 1023px) and (min-width: 768px) { .cmp { padding-inline: 24px; } th + td, td + td, td + th, th + th { padding-left: 24px; } .cmp-top { gap: 10px; } }
-  @media (max-width: 767px) {
-    .cmp { margin-top: 48px; padding: 4px 20px; }
-    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    table, tbody, tr, tbody th, tbody td { display: block; width: auto; }
-    tr > :first-child { width: auto; }
-    tbody tr { padding: 24px 0; }
-    tbody tr:first-child { border-top: 0; }
-    tbody th, tbody td { padding: 0 !important; }
-    tbody th { font-size: 17px; line-height: 24px; }
-    tbody td { margin-top: 16px; }
-    tbody td::before { content: attr(data-l); display: block; margin-bottom: 2px; font: 500 12px/18px var(--mono); color: var(--dim); }
-    tbody td:last-child::before { color: var(--accent-light); }
+  .cmp-top { display: flex; align-items: flex-start; gap: 8px; }
+  .cmp-top :global(svg) { flex: none; margin-top: 3px; }
+  .cmp-pic { position: absolute; top: 50%; right: -150px; width: 400px; translate: 0 -50%; pointer-events: none; }
+  .cmp-art { rotate: 62deg; transition: scale .9s var(--ease), rotate .9s var(--ease); }
+  .cmp-art img { display: block; width: 100%; height: auto; }
+  @media (hover: hover) { .cmp:hover::before { opacity: 1; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .cmp-in.reveal { transform: translateX(140px) rotate(14deg) scale(.9); transition-duration: 1.3s; }
+    .cmp-in.reveal.in { transform: none; }
+    .cmp-art img { animation: cmp-float 7s ease-in-out infinite alternate; }
   }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { .cmp:hover .cmp-art { scale: 1.02; rotate: 61deg; } }
+  @keyframes cmp-float { from { transform: translateY(-5px); } to { transform: translateY(6px) rotate(1deg); } }
+  @media (max-width: 1199px) and (min-width: 1024px) { .cmp { padding-inline: 40px; } .cmp-copy { width: 70%; } .cmp-pic { right: -190px; } }
+  @media (max-width: 1023px) {
+    .cmp { display: flex; flex-direction: column; padding: 0; }
+    .cmp::before { display: none; }
+    .cmp-pic { position: relative; top: auto; right: auto; order: -1; width: 100%; height: 310px; overflow: hidden; translate: none; background: radial-gradient(70% 100% at 50% 70%, rgba(var(--accent-rgb), .3), transparent 100%), color-mix(in srgb, var(--accent) 6%, #08080a); }
+    .cmp-in { position: absolute; bottom: -34px; left: calc(50% - 170px); width: 340px; }
+    .cmp-art { rotate: none; }
+    .cmp-copy { width: 100%; padding: 32px 40px 28px; text-align: center; }
+  }
+  @media (max-width: 1023px) and (hover: hover) and (prefers-reduced-motion: no-preference) { .cmp:hover .cmp-art { rotate: -1deg; } }
+  @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) { .cmp-in.reveal { transform: translateY(-80px) rotate(-6deg); } }
+  @media (max-width: 767px) {
+    .cmp-pic { height: auto; aspect-ratio: 1 / .66; }
+    .cmp-in { bottom: -11%; left: 12%; width: 76%; }
+    .cmp-copy { padding: 24px 20px 12px; }
+    h2 { font-size: 28px; line-height: 34px; letter-spacing: -.5px; }
+    .cmp-text { margin-top: 12px; font-size: 14px; line-height: 22px; }
+    /* everything is on the middle line: the question, under it two equal columns, every answer as tall as two lines */
+    table { margin-top: 20px; }
+    table, thead, tbody, th, td { display: block; width: auto; }
+    tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 10px; padding: 16px 0; }
+    tr > :first-child { width: auto; }
+    thead td { display: none; }
+    thead tr { padding: 0 0 14px; }
+    thead th { font-size: 16px; }
+    tbody th { grid-column: 1 / -1; font-weight: 500; color: var(--dim); }
+    .cmp-top { justify-content: center; gap: 6px; }
+    .cmp-top :global(svg) { margin-top: 2px; }
+    th, td, th + td, td + td, td + th, th + th { padding: 0; font-size: 14px; line-height: 20px; }
+    tbody td { display: grid; place-items: center; min-height: 44px; padding-inline: 10px !important; font-size: 15px !important; line-height: 21px !important; text-align: center; text-wrap: balance; }
+    tbody td:last-child { font-weight: 500; background: linear-gradient(var(--line), var(--line)) left / 1px 100% no-repeat; }
+  }
+  @media (max-width: 359px) {
+    h2 { font-size: 23px; line-height: 29px; }
+    .cmp-copy { padding-inline: 16px; }
+    thead .cmp-top :global(svg) { display: none; }
+    tbody td { min-height: 60px; padding-inline: 6px !important; font-size: 14px !important; line-height: 20px !important; }
+  }
+  @media (max-width: 319px) { thead th { font-size: 14px; } tbody td { padding-inline: 4px !important; font-size: 13px !important; line-height: 18px !important; } }
 </style>

@@ -15,7 +15,7 @@ const { Content } = post;
 const url = `${site.url}/blog/${post.slug}/`;
 const others = posts.filter((p) => p.slug !== post.slug);
 const start = posts.findIndex((p) => p.slug === post.slug);
-const related = [others[start % others.length], others[(start + 1) % others.length]];
+const related = [0, 1, 2, 3].map((k) => others[(start + k) % others.length]);
 const ld = [
   { '@type': 'BlogPosting', '@id': `${url}#article`, headline: post.h1, description: post.description, url, mainEntityOfPage: url, inLanguage: 'ru',
     datePublished: post.date, dateModified: post.updated, image: [...post.covers.map((c: string) => `${site.url}/works/${c}-lg.webp`), `${site.url}/og.png`],
@@ -84,7 +84,7 @@ const ld = [
     <section class="section related" aria-labelledby="related-title">
       <div class="container">
         <h2 id="related-title" class="related-title">Читайте также</h2>
-        <div class="post-grid is-two">{related.map((p, i) => <PostCard post={p} i={i} level={3} />)}</div>
+        <div class="post-grid is-small">{related.map((p, i) => <PostCard post={p} i={i} level={3} small />)}</div>
       </div>
     </section>
   </main>

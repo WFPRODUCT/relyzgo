@@ -2,7 +2,6 @@
 // Three packs of promotion work (src/promo.ts → packs). «Выбрать» opens the order page with this pack chosen.
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Check from '@lucide/astro/icons/check';
-import Bookmark from '@lucide/astro/icons/bookmark';
 import PromoRange from './PromoRange.astro';
 import { promoOrderHref, targetsOf, type Pack, type Promo } from '../promo';
 interface Props { c: Promo['packs']; page: string; packs: Pack[] }
@@ -24,7 +23,7 @@ const [before, after] = c.title.split(c.accent);
           <div class="pack-row">
             <p class="pack-price">{p.price}</p>
             <span class="pack-logos" role="img" aria-label={targets.map((t) => t.tile).join(', ')}>
-              {targets.map((t) => (t.logo ? <img src={`/logos/${t.logo}.svg`} width="36" height="36" alt="" loading="lazy" decoding="async" /> : <span class="pack-ico"><Bookmark size={20} /></span>))}
+              {targets.map((t) => <img src={`/logos/${t.logo}.svg`} width="36" height="36" alt="" loading="lazy" decoding="async" />)}
             </span>
           </div>
           <ul>{p.items.map((t) => <li><Check size={18} aria-hidden="true" />{t}</li>)}</ul>
@@ -45,9 +44,8 @@ const [before, after] = c.title.split(c.accent);
   .pack-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
   /* the platform of the page; on the general page all three, overlapping */
   .pack-logos { display: flex; flex: none; }
-  .pack-logos img, .pack-ico { width: 36px; height: 36px; border-radius: 50%; }
+  .pack-logos img { width: 36px; height: 36px; border-radius: 50%; }
   .pack-logos img + img { margin-left: -5px; box-shadow: 0 0 0 2px #0c0c0c; }
-  .pack-ico { display: grid; place-items: center; background: #7c3aed; color: #fff; }
   .pack-price { font: 700 28px/36px var(--sans); white-space: nowrap; }
   .pack ul { display: grid; gap: 12px; margin: 24px 0 32px; padding: 24px 0 0; border-top: 1px solid var(--line); list-style: none; }
   .pack li { display: flex; gap: 10px; font: 400 15px/22px var(--sans); }

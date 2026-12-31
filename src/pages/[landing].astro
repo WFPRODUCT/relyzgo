@@ -48,7 +48,7 @@ const ld = [
         <section class="section related" aria-labelledby="related-title">
           <div class="container">
             <h2 id="related-title" class="related-title">{l.related.title}</h2>
-            <div class="post-grid is-two">{related.map((p, i) => <PostCard post={p} i={i} level={3} />)}</div>
+            <div class="post-grid is-small">{related.map((p, i) => <PostCard post={p} i={i} level={3} small />)}</div>
           </div>
         </section>
       ) : null

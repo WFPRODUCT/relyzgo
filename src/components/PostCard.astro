@@ -2,13 +2,14 @@
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import type { Post } from '../blog';
 import { works, copy } from '../site';
+// small: a suggested article under a page, four in a row: cover and title only
 // level: the card title's heading level under the section it sits in (h2 in the blog list, h3 under «Читайте также»)
-interface Props { post: Post; i?: number; level?: 2 | 3 }
-const { post, i = 0, level = 2 } = Astro.props;
+interface Props { post: Post; i?: number; level?: 2 | 3; small?: boolean }
+const { post, i = 0, level = 2, small = false } = Astro.props;
 const Title = `h${level}`;
 const nameOf = (f: string) => works.items.find((w) => w.file === f)?.name ?? f;
 ---
-<a class={`post-card reveal look-${i % 3}`} href={`/blog/${post.slug}/`} style={`transition-delay:${(i % 3) * 0.08}s`}>
+<a class={`post-card reveal look-${i % 3}${small ? ' is-small' : ''}`} href={`/blog/${post.slug}/`} style={`transition-delay:${(i % 4) * 0.08}s`}>
   {post.emoji ? (
     <span class="post-cover is-emoji" aria-hidden="true">
       <img class="post-emo" src={`/emoji/${post.emoji}.webp`} width="160" height="160" alt="" loading="lazy" decoding="async" />
@@ -21,7 +22,7 @@ const nameOf = (f: string) => works.items.find((w) => w.file === f)?.name ?? f;
   <span class="post-body">
     <span class="post-meta">{post.tag} · {post.minutes} мин</span>
     <Title class="post-title">{post.h1}</Title>
-    <span class="post-desc">{post.description}</span>
-    <span class="post-more">Читать<ArrowUpRight size={16} /></span>
+    {!small && <span class="post-desc">{post.description}</span>}
+    {!small && <span class="post-more">Читать<ArrowUpRight size={16} /></span>}
   </span>
 </a>

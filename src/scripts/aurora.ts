@@ -53,9 +53,11 @@ export function aurora(canvas: HTMLCanvasElement) {
   const paint = (p: Rgb[]) => p.forEach((c, i) => gl.uniform3f(uCol[i], c[0] / 255, c[1] / 255, c[2] / 255));
   // data-glow-rgb: a canvas with a colour of its own (the promotion order: the platform's); data-punch as --aurora-punch below
   // data-glow-narrow: only on phones and tablets, and brighter, as there is text and no picture over most of it
+  // data-glow-boost: how much brighter than that (1 by default)
+  const boost = Number(canvas.dataset.glowBoost ?? 1);
   const small = matchMedia('(max-width: 1023px)'), wide = 'glowNarrow' in canvas.dataset;
   const lit = () => !!canvas.dataset.glowRgb && (!wide || small.matches);
-  const own = () => { if (!lit()) return palette(canvas.dataset.tone === 'blue'); const b = canvas.dataset.glowRgb!.split(',').map(Number) as Rgb, k = canvas.dataset.punch ? 0.05 : 0.16; return [0.36, 0.01, k, 0.28, 0.5].map((m) => b.map((v) => v * m * (wide ? 1.7 : 1)) as Rgb); };
+  const own = () => { if (!lit()) return palette(canvas.dataset.tone === 'blue'); const b = canvas.dataset.glowRgb!.split(',').map(Number) as Rgb, k = canvas.dataset.punch ? 0.05 : 0.16; return [0.36, 0.01, k, 0.28, 0.5].map((m) => b.map((v) => v * m * boost * (wide ? 1.7 : 1)) as Rgb); };
   const punch = () => (lit() ? Number(canvas.dataset.punch ?? 0) : Number(getComputedStyle(document.documentElement).getPropertyValue('--aurora-punch')) || 0);
   let colours = own();
   paint(colours);
