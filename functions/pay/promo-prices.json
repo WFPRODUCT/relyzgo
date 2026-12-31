@@ -1,0 +1,8 @@
+{
+  "approved": false,
+  "packs": [
+    { "id": "start", "name": "Старт", "rub": 4990, "usd": 59 },
+    { "id": "rost", "name": "Рост", "rub": 9990, "usd": 115 },
+    { "id": "artist", "name": "Артист", "rub": 19990, "usd": 229 }
+  ]
+}

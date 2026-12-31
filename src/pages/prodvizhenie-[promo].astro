@@ -1,0 +1,55 @@
+---
+// A music promotion page (src/promo.ts): what we do, how it works, prices, why not fake plays. The order itself is on /order/prodvizhenie/.
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Features from '../components/Features.astro';
+import Guide from '../components/Guide.astro';
+import Steps from '../components/Steps.astro';
+import PromoPacks from '../components/PromoPacks.astro';
+import PromoCompare from '../components/PromoCompare.astro';
+import Faq from '../components/Faq.astro';
+import PostCard from '../components/PostCard.astro';
+import Footer from '../components/Footer.astro';
+import { promos, packs, promoPath, promoOrderHref, promoReady, type Promo } from '../promo';
+import { posts } from '../blog';
+import { site } from '../site';
+export const getStaticPaths = () => {
+  // pages with prices the owner has not approved must not reach the live site; PROMO_DRAFT=1 builds them for a local check
+  if (import.meta.env.PROD && !promoReady && !process.env.PROMO_DRAFT) throw new Error('functions/pay/promo-prices.json: the prices are not approved yet (PROMO_DRAFT=1 for a local check)');
+  return promos.map((p) => ({ params: { promo: p.slug }, props: { p } }));
+};
+const { p } = Astro.props as { p: Promo };
+const path = promoPath(p);
+const url = `${site.url}${path}`;
+const related = p.related.posts.map((s) => posts.find((x) => x.slug === s)).filter((x): x is NonNullable<typeof x> => !!x);
+const cta = { label: 'Продвинуть трек', short: 'Продвинуть', href: promoOrderHref(p.slug) };
+const prices = packs.map((x) => x.rub);
+const ld = [
+  { '@type': 'Service', name: p.h1, serviceType: p.service, description: p.description, url, areaServed: 'RU', provider: { '@id': `${site.url}/#organization` },
+    offers: { '@type': 'AggregateOffer', url: `${url}#packs`, priceCurrency: 'RUB', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length } },
+  { '@type': 'FAQPage', mainEntity: p.faq.items.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })) },
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Главная', item: `${site.url}/` },
+    { '@type': 'ListItem', position: 2, name: p.service, item: url } ] },
+];
+---
+<Base title={p.title} description={p.description} path={path} ld={ld} theme={p.theme}>
+  <Hero h1Parts={p.h1Parts} intro={p.intro} ticker={p.ticker} crumbs={[['Главная', '/'], [p.service]]} cta={cta} ghost={{ label: 'Посмотреть цены', href: '#packs' }} />
+  <main>
+    <Features c={p.features} />
+    <Guide c={p.guide} />
+    <Steps c={p.steps} />
+    <PromoPacks c={p.packs} page={p.slug} />
+    <PromoCompare c={p.compare} />
+    <Faq title={p.faq.title} items={p.faq.items} />
+    {related.length > 0 && (
+      <section class="section related" aria-labelledby="related-title">
+        <div class="container">
+          <h2 id="related-title" class="related-title">{p.related.title}</h2>
+          <div class="post-grid is-two">{related.map((x, i) => <PostCard post={x} i={i} level={3} />)}</div>
+        </div>
+      </section>
+    )}
+  </main>
+  <Footer c={p.footer} cta={cta} />
+</Base>

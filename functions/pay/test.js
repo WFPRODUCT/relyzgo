@@ -164,6 +164,37 @@ const json = (r) => JSON.parse(r.body);
   calls.length = 0; await post('order', order);
   assert.deepEqual(calls.find((c) => c.url.endsWith('/api/v3/invoice')).body.clientUtm, { utm_source: 'relyzgo', utm_medium: 'site', utm_campaign: 'order', utm_term: 'NOVA', utm_content: 'Ночной город' });
 
+  // 12b. a promotion order: closed until the prices are approved, then an invoice for the pack's price and one email
+  const promo = { link: 'https://music.yandex.ru/album/1', email: 'a@b.ru', telegram: '@nova', platform: 'VK Музыка', pack: 'rost', similar: 'A <b>', note: '', page: 'vk-muzyka', method: 'card' };
+  const prices = require('./promo-prices.json'), rost = prices.packs.find((x) => x.id === 'rost');
+  prices.approved = false; calls.length = 0; r = await post('promo', promo);
+  assert.deepEqual([r.statusCode, calls.length], [503, 0]);
+  prices.approved = true; calls.length = 0; r = await post('promo', { ...promo, amount: 1, price: 1, rub: 1 });
+  assert.deepEqual([r.statusCode, json(r).url], [200, lava.invoice.body.paymentUrl]);
+  const pInv = calls.find((c) => c.url.endsWith('/api/v3/invoice')).body;
+  assert.deepEqual([pInv.amount, pInv.currency, pInv.paymentMethod, pInv.email], [rost.rub, 'RUB', 'CARD', 'a@b.ru']);
+  assert.deepEqual(pInv.clientUtm, { utm_source: 'relyzgo', utm_medium: 'site', utm_campaign: 'promo', utm_term: 'rost', utm_content: 'vk-muzyka' });
+  assert.deepEqual([pInv.successful_return_url, pInv.failure_return_url], ['https://relyzgo.ru/order/paid/?for=promo', 'https://relyzgo.ru/order/prodvizhenie/?pay=fail']);
+  const pMail = calls.find((c) => c.url.includes('resend')).body;
+  assert.ok(pMail.html.includes('A &lt;b&gt;') && pMail.text.includes('Пакет: Рост') && pMail.text.includes(`${rost.rub} ₽`) && pMail.reply_to === 'a@b.ru');
+  calls.length = 0; await post('promo', { ...promo, method: 'applepay', page: '../evil' });
+  const pUsd = calls.find((c) => c.url.endsWith('/api/v3/invoice')).body;
+  assert.deepEqual([pUsd.amount, pUsd.currency, pUsd.cancel_return_url], [rost.usd, 'USD', 'https://relyzgo.ru/order/prodvizhenie/?pay=cancel']);
+  calls.length = 0;
+  for (const [field, patch] of [['link', { link: '' }], ['link', { link: 'javascript:alert(1)' }], ['email', { email: '@nova' }], [undefined, { pack: 'free' }]]) {
+    r = await post('promo', { ...promo, ...patch }); assert.deepEqual([r.statusCode, json(r).field], [400, field]);
+  }
+  assert.equal(calls.length, 0);
+  // no email about the order → no payment link
+  mailOk = false; r = await post('promo', promo); assert.deepEqual([r.statusCode, json(r).url], [502, undefined]); mailOk = true;
+  // the webhook names the promotion order
+  calls.length = 0; r = await post('lava', { eventType: 'payment.success', contractId: 'inv-9', product: { id: 'product-1' }, amount: rost.rub, currency: 'RUB', clientUtm: { utm_source: 'relyzgo', utm_campaign: 'promo' }, buyer: { email: 'a@b.ru' } }, { 'X-Api-Key': 'hook-secret' });
+  assert.equal(r.statusCode, 200);
+  assert.ok(calls.find((c) => c.url.includes('resend')).body.subject.includes('Оплачено: заказ продвижения relyzgo'));
+  // the reminder goes back to the promotion order page with the pack's price
+  const pm = require('./index.js')._test.promoReminder(rost, '1 ₽');
+  assert.ok(pm.html.includes('/order/prodvizhenie/?pay=resume#form') && pm.html.includes('1 ₽') && pm.text.includes('«Рост»'));
+
   // 13. CORS preflight and an unknown site
   r = await handler({ httpMethod: 'OPTIONS', headers: { origin: 'http://localhost:4380' } });
   assert.equal(r.statusCode, 204); assert.equal(r.headers['Access-Control-Allow-Origin'], 'http://localhost:4380');

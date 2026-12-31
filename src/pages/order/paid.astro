@@ -9,6 +9,7 @@ import CircleCheck from '@lucide/astro/icons/circle-check';
 import Copy from '@lucide/astro/icons/copy';
 import Check from '@lucide/astro/icons/check';
 import { brand, order } from '../../site';
+import { packs } from '../../promo';
 const price = Number(order.price.replace(/\D/g, ''));
 ---
 <Base title={`Заказ оплачен — ${brand.name}`} description="Оплата заказа на выпуск трека получена: проверим данные релиза и отправим трек на площадки." path="/order/paid/" noindex>
@@ -28,7 +29,7 @@ const price = Number(order.price.replace(/\D/g, ''));
           <div class="paid-card">
             <span class="paid-icon" aria-hidden="true"><CircleCheck size={40} stroke-width={1.5} /></span>
             <h1>Заказ оплачен</h1>
-            <button type="button" class="paid-num" data-paid-num data-price={price} hidden aria-label="Скопировать номер заказа">Заказ № <b></b><span class="paid-num-ico" aria-hidden="true"><Copy size={14} /><Check size={14} /></span><span class="paid-num-done" aria-live="polite"></span></button>
+            <button type="button" class="paid-num" data-paid-num data-price={price} data-packs={JSON.stringify(Object.fromEntries(packs.map((p) => [p.id, p.rub])))} hidden aria-label="Скопировать номер заказа">Заказ № <b></b><span class="paid-num-ico" aria-hidden="true"><Copy size={14} /><Check size={14} /></span><span class="paid-num-done" aria-live="polite"></span></button>
             <p data-paid-text>Проверим данные релиза и отправим трек на площадки.</p>
             <div class="paid-contact">
               <a class="btn btn-light paid-tg" href={brand.telegram} target="_blank" rel="noopener"><SocialIcon name="tg-badge" class="tg-badge" />Написать менеджеру</a>
@@ -43,10 +44,13 @@ const price = Number(order.price.replace(/\D/g, ''));
 </Base>
 
 <script>
-  // the same keys as the order page
-  const SAVED = 'relyzgo-order', PENDING = 'relyzgo-pending';
-  let email = '', no = '';
-  try { email = String(JSON.parse(localStorage.getItem(SAVED) || '{}').email || ''); } catch {}
+  // the same keys as the order forms (src/scripts/pay-form.ts); ?for=promo — a promotion order
+  const promo = new URLSearchParams(location.search).get('for') === 'promo';
+  const SAVED = promo ? 'relyzgo-promo' : 'relyzgo-order', PENDING = promo ? 'relyzgo-promo-pending' : 'relyzgo-pending';
+  const text = document.querySelector<HTMLElement>('[data-paid-text]')!;
+  if (promo) text.textContent = 'Послушаем трек, подготовим план и напишем вам.';
+  let email = '', no = '', pack = '';
+  try { const o = JSON.parse(localStorage.getItem(SAVED) || '{}'); email = String(o.email || ''); pack = String(o.pack || ''); } catch {}
   // the short order number the function gave with the payment page (the same as in the owner's emails)
   try { no = String(JSON.parse(localStorage.getItem(PENDING) || '{}').order || ''); } catch {}
   if (/^[0-9A-F]{8}$/.test(no)) {
@@ -54,7 +58,7 @@ const price = Number(order.price.replace(/\D/g, ''));
     n.querySelector('b')!.textContent = no;
     n.hidden = false;
     // counted once: the saved order is cleared below, so a reload of this page is not a second purchase
-    (window as any).goal?.('ym-purchase', { order_id: no, order_price: Number(n.dataset.price) || 0, currency: 'RUB' });
+    (window as any).goal?.('ym-purchase', { order_id: no, order_price: Number(promo ? JSON.parse(n.dataset.packs || '{}')[pack] : n.dataset.price) || 0, currency: 'RUB' });
     // a tap copies the number; the icon turns into a check and «Скопировано» shows for a moment
     let t = 0;
     n.addEventListener('click', async () => {
@@ -68,9 +72,8 @@ const price = Number(order.price.replace(/\D/g, ''));
     });
   }
   if (email) {
-    const p = document.querySelector<HTMLElement>('[data-paid-text]')!;
-    p.textContent = 'Проверим данные релиза и напишем на ';
-    p.append(Object.assign(document.createElement('b'), { textContent: email }), '.');
+    text.textContent = promo ? 'Послушаем трек, подготовим план и напишем на ' : 'Проверим данные релиза и напишем на ';
+    text.append(Object.assign(document.createElement('b'), { textContent: email }), '.');
   }
   try { localStorage.removeItem(SAVED); localStorage.removeItem(PENDING); } catch {}
 </script>

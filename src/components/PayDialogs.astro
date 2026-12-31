@@ -1,0 +1,85 @@
+---
+// The payment windows shared by the order forms: «Способ оплаты» and «Оплата не прошла». Their code is src/scripts/pay-form.ts.
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import LoaderCircle from '@lucide/astro/icons/loader-circle';
+import X from '@lucide/astro/icons/x';
+import SocialIcon from './SocialIcon.astro';
+import { brand } from '../site';
+interface Props { sum: string; usd: string }
+const { sum, usd } = Astro.props;
+---
+{/* «Оплатить»: a small window to choose how to pay; the chosen way shows the wait until the lava page opens */}
+<dialog class="payfail paym" aria-labelledby="paym-title" data-paym>
+  <div class="payfail-card" data-paym-card tabindex="-1">
+    <button class="round payfail-close" type="button" aria-label="Закрыть" data-paym-close><X size={18} /></button>
+    <h2 id="paym-title">Способ оплаты</h2>
+    <p class="payfail-text">К оплате <span data-paym-sum>{sum}</span></p>
+    <div class="paym-opts">
+      <button class="paym-opt" type="button" data-paym-opt="sbp" data-busy="Открываем…"><img src="/logos/pay-sbp.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>СБП</b><small>В приложении банка</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
+      <button class="paym-opt" type="button" data-paym-opt="card" data-busy="Открываем…"><img src="/logos/pay-mir.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>Картой</b><small>Карты банков РФ</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
+      <button class="paym-opt" type="button" data-paym-opt="applepay" data-busy="Открываем…"><img src="/logos/pay-apple.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>Apple Pay · {usd}</b><small>Зарубежные карты</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
+    </div>
+  </div>
+</dialog>
+{/* back from lava with a failed or cancelled payment: what happened and what to do next */}
+<dialog class="payfail" aria-labelledby="payfail-title" data-payfail>
+  <div class="payfail-card" data-payfail-card tabindex="-1">
+    <button class="round payfail-close" type="button" aria-label="Закрыть" data-payfail-close><X size={18} /></button>
+    <img class="payfail-emo" src="/emoji/crying-face_1f622.webp" width="160" height="160" alt="" data-payfail-emo />
+    <h2 id="payfail-title" data-payfail-title>Оплата не прошла</h2>
+    <p class="payfail-text">Деньги не списаны, данные заказа сохранены.</p>
+    <button class="btn payfail-retry" type="button" data-payfail-retry><span data-label>Попробовать ещё раз</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
+    <a class="btn btn-light payfail-tg" href={brand.telegram} target="_blank" rel="noopener" data-payfail-tg><SocialIcon name="tg-badge" class="tg-badge" />Написать менеджеру</a>
+    <p class="payfail-note" data-payfail-note aria-live="polite">Текст с данными заказа скопируется — вставьте его в чат</p>
+  </div>
+</dialog>
+
+<style>
+  /* waiting for the payment page: a turning ring takes the arrow's place */
+  .btn-spin { display: none; flex: none; }
+  .is-busy .btn-arrow { display: none; }
+  .is-busy .btn-spin { display: block; animation: btn-spin .8s linear infinite; }
+  @keyframes btn-spin { to { transform: rotate(360deg); } }
+  /* "Payment failed" window: same behaviour as the gift card (fade/rise in, drag down on phones), red glow of the pay button */
+  .payfail { width: min(calc(100vw - 32px), 420px); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: transparent; color: #fff; overflow: visible; }
+  .payfail::backdrop { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0); transition: background .35s, backdrop-filter .35s; }
+  .payfail.is-in::backdrop { background: rgba(0, 0, 0, .72); backdrop-filter: blur(10px); }
+  .payfail-card { position: relative; display: flex; flex-direction: column; align-items: center; padding: 48px 32px 32px; border-radius: 28px; text-align: center; outline: none;
+    background: radial-gradient(120% 70% at 50% 0%, rgba(234, 45, 87, .22), transparent 60%), #0a0a0a;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 40px 120px -30px rgba(234, 45, 87, .45);
+    opacity: 0; transform: translateY(24px) scale(.96); transition: opacity .4s var(--ease), transform .5s var(--ease); }
+  .payfail.is-in .payfail-card { opacity: 1; transform: translateY(var(--drag, 0px)); }
+  .payfail-close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; background: rgba(255, 255, 255, .06); }
+  .payfail-close::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+  .payfail-emo { width: 64px; height: 64px; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .5)); }
+  .payfail h2 { margin: 20px 0 0; font: 600 28px/34px var(--sans); letter-spacing: -.4px; text-wrap: balance; }
+  .payfail-text { margin: 12px 0 0; font: 300 14px/20px var(--mono); color: var(--muted); text-wrap: balance; }
+  .payfail-retry { width: 100%; margin-top: 32px; gap: 10px; color: #fff; font-weight: 600; background: linear-gradient(135deg, #ff3d6e 0%, #e8174f 50%, #c0104a 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 14px 36px -14px rgba(255, 46, 99, .8); transition: filter .2s; }
+  .payfail-tg { width: 100%; margin-top: 12px; gap: 10px; }
+  .payfail-tg .tg-badge { width: 22px; height: 22px; border-radius: 6px; }
+  @media (hover: hover) { .payfail-retry:hover { filter: brightness(1.08); } }
+  .payfail-retry:active { filter: brightness(.94); }
+  .payfail-retry:disabled { cursor: progress; filter: none; }
+  /* «Способ оплаты»: the same window, no emoji; two full-width ways to pay */
+  .paym h2 { margin-top: 0; }
+  .paym-opts { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 28px; }
+  .paym-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 16px; text-align: left; color: #fff; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); cursor: pointer; transition: background-color .2s, box-shadow .2s, opacity .2s; }
+  .paym-opt img { flex: none; width: 32px; height: 32px; border-radius: 8px; }
+  .paym-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .paym-txt b { font: 600 16px/22px var(--sans); white-space: nowrap; }
+  .paym-txt small { font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); }
+  .paym-opt .btn-arrow, .paym-opt .btn-spin { flex: none; color: rgba(255, 255, 255, .6); }
+  @media (hover: hover) { .paym-opt:not(:disabled):hover { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); } }
+  .paym-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .paym-opt.is-busy { cursor: progress; box-shadow: inset 0 0 0 1.5px #fff; }
+  .paym-opt.is-busy small { display: none; }
+  .paym-opt:disabled:not(.is-busy) { opacity: .4; cursor: default; }
+  @media (max-width: 359px) { .paym-opt { gap: 10px; padding: 12px; } .paym-opt img { width: 28px; height: 28px; } }
+  .payfail-note { margin: 16px 0 0; font: 400 12px/16px var(--sans); color: var(--dim); text-wrap: balance; transition: color .2s; }
+  .payfail-note.is-done { color: #6ee7a0; }
+  @media (max-width: 767px) {
+    .payfail-card { padding: 44px 20px 28px; border-radius: 24px; }
+    .payfail h2 { font-size: 24px; line-height: 30px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .payfail-card, .payfail::backdrop { transition: none; } }
+</style>

@@ -1,0 +1,42 @@
+---
+// Three packs of promotion work (src/promo.ts → packs). «Выбрать» opens the order page with this pack chosen.
+import Check from '@lucide/astro/icons/check';
+import { packs, promoOrderHref, type Promo } from '../promo';
+interface Props { c: Promo['packs']; page: string }
+const { c, page } = Astro.props;
+const [before, after] = c.title.split(c.accent);
+---
+<section class="section" id="packs" aria-labelledby="packs-title">
+  <div class="container head reveal">
+    <h2 id="packs-title">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
+    <p>{c.text}</p>
+  </div>
+  <div class="container">
+    <div class="packs">
+      {packs.map((p, i) => (
+        <article class="pack reveal" style={`transition-delay:${i * 0.08}s`}>
+          <h3>{p.name}</h3>
+          <p class="pack-text">{p.text}</p>
+          <p class="pack-price">{p.price}</p>
+          <ul>{p.items.map((t) => <li><Check size={18} aria-hidden="true" />{t}</li>)}</ul>
+          <a class={i === 1 ? 'btn btn-light btn-sm' : 'btn btn-ghost btn-sm'} href={promoOrderHref(page, p.id)} aria-label={`Выбрать пакет «${p.name}»`}>Выбрать</a>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 80px; }
+  .pack { display: flex; flex-direction: column; min-width: 0; padding: 32px; border-radius: var(--radius-lg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+  .pack:nth-child(2) { background: radial-gradient(120% 70% at 50% 0%, rgba(var(--accent-rgb), .2), transparent 70%), var(--panel); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .45); }
+  .pack h3 { font-size: 24px; line-height: 32px; font-weight: 600; }
+  .pack-text { margin-top: 8px; font: 300 14px/20px var(--mono); color: var(--muted); }
+  .pack-price { margin-top: 24px; font: 700 28px/36px var(--sans); white-space: nowrap; }
+  .pack ul { display: grid; gap: 12px; margin: 24px 0 32px; padding: 24px 0 0; border-top: 1px solid var(--line); list-style: none; }
+  .pack li { display: flex; gap: 10px; font: 400 15px/22px var(--sans); }
+  .pack li :global(svg) { flex: none; margin-top: 2px; color: var(--accent-light); }
+  .pack .btn { width: 100%; margin-top: auto; }
+  @media (max-width: 1023px) { .packs { grid-template-columns: minmax(0, 1fr); max-width: 560px; margin-inline: auto; } }
+  @media (max-width: 767px) { .packs { gap: 12px; margin-top: 48px; } .pack { padding: 24px 20px; } }
+</style>

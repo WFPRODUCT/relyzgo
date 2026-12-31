@@ -1,0 +1,75 @@
+---
+// The order page's main block, one for every service: the product on the left (cover, price, «Что входит»), the form on the right,
+// then the payment windows. The page puts its own fields in the slot. Styles: src/styles/order.css, code: src/scripts/pay-form.ts.
+import '../styles/order.css';
+import MusicShowcase from './showcase/Music.astro';
+import Logo from './Logo.astro';
+import PayDialogs from './PayDialogs.astro';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import LoaderCircle from '@lucide/astro/icons/loader-circle';
+import Percent from '@lucide/astro/icons/badge-percent';
+import Globe from '@lucide/astro/icons/globe';
+import Zap from '@lucide/astro/icons/zap';
+import Shield from '@lucide/astro/icons/shield-check';
+import FileCheck from '@lucide/astro/icons/file-check';
+import Bot from '@lucide/astro/icons/bot';
+import Headphones from '@lucide/astro/icons/headphones';
+import Megaphone from '@lucide/astro/icons/megaphone';
+import Images from '@lucide/astro/icons/images';
+import Chart from '@lucide/astro/icons/chart-column';
+import Users from '@lucide/astro/icons/users';
+import ListMusic from '@lucide/astro/icons/list-music';
+import CalendarDays from '@lucide/astro/icons/calendar-days';
+import Clapperboard from '@lucide/astro/icons/clapperboard';
+const icons = { percent: Percent, globe: Globe, zap: Zap, shield: Shield, check: FileCheck, bot: Bot, track: Headphones, ads: Megaphone, creatives: Images, report: Chart, posts: Users, playlist: ListMusic, plan: CalendarDays, clips: Clapperboard } as const;
+interface Props {
+  store: string; // whose data is kept in the browser: 'order' | 'promo'
+  endpoint: string; title: string; price: string; usd: string; tags: string[]; formTitle: string; formText: string;
+  included: { id?: string; hidden?: boolean; items: { icon: string; title: string; text: string }[] }[]; // several lists: one per pack
+}
+const { store, endpoint, title, price, usd, tags, included, formTitle, formText } = Astro.props;
+---
+<section class="order" aria-label="Форма заказа">
+  <div class="container order-grid">
+    <div class="product">
+      {/* the music-app phone from the home promo card on the same blue aurora, a big logo watermark behind it */}
+      <div class="product-cover" aria-hidden="true">
+        <canvas class="aurora" data-aurora="product" data-tone="blue"></canvas>
+        <span class="pc-mark"><Logo /></span>
+        <div class="grain"></div>
+        <MusicShowcase still />
+      </div>
+      <ul class="product-tags">{tags.map((t) => <li>{t}</li>)}</ul>
+      <h2 class="product-title">{title}</h2>
+      <p class="product-price" data-sum>{price}</p>
+      <div class="product-inc" data-inc>
+        <h3>Что входит</h3>
+        {included.map((l) => (
+          <ul data-inc-pack={l.id} hidden={l.hidden}>{l.items.map((t) => {
+            const Icon = icons[t.icon as keyof typeof icons];
+            return <li><span class="inc-icon" aria-hidden="true"><Icon size={22} stroke-width={1.5} /></span><span class="inc-text"><b>{t.title}</b><span>{t.text}</span></span></li>;
+          })}</ul>
+        ))}
+      </div>
+    </div>
+
+    <form class="order-form" id="form" data-order-form data-store={store} data-endpoint={endpoint} novalidate>
+      <div class="order-fields" data-order-fields>
+        <div class="form-head">
+          <h2>{formTitle}</h2>
+          <p>{formText}</p>
+        </div>
+        <slot />
+        {/* set by the «Способ оплаты» window; kept with the order, so a retry pays the same way */}
+        <input type="hidden" name="method" value="sbp" />
+        <div class="form-foot">
+          <div class="sum-total"><span>Итого</span><b data-sum>{price}</b></div>
+          <p class="order-error" role="alert" data-order-error hidden></p>
+          <button class="btn order-submit" type="button" data-order-submit><span data-pay-label data-label>Оплатить {price}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /><i class="pay-shine" aria-hidden="true"></i></button>
+          <p class="order-note">Нажимая «Оплатить», вы принимаете <a href="/oferta/" target="_blank">оферту</a> и даёте <a href="/soglasie/" target="_blank">согласие на обработку персональных данных</a>. <a href="/politika/" target="_blank">Политика данных</a>.</p>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+<PayDialogs sum={price} usd={usd} />

@@ -10,21 +10,8 @@ import Footer from '../../components/Footer.astro';
 import Faq from '../../components/Faq.astro';
 import Reviews from '../../components/Reviews.astro';
 import RoyaltyCalc from '../../components/RoyaltyCalc.astro';
-import MusicShowcase from '../../components/showcase/Music.astro';
-import Logo from '../../components/Logo.astro';
-import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
-import Percent from '@lucide/astro/icons/badge-percent';
-import Globe from '@lucide/astro/icons/globe';
-import Zap from '@lucide/astro/icons/zap';
-import Shield from '@lucide/astro/icons/shield-check';
-import FileCheck from '@lucide/astro/icons/file-check';
-import Bot from '@lucide/astro/icons/bot';
-const incIcons = { percent: Percent, globe: Globe, zap: Zap, shield: Shield, check: FileCheck, bot: Bot } as const;
-import { order, works, site, copy, brand } from '../../site';
-import SocialIcon from '../../components/SocialIcon.astro';
-import X from '@lucide/astro/icons/x';
-import LoaderCircle from '@lucide/astro/icons/loader-circle';
-// product picture: the music-app phone from the home promo card on the same blue aurora, a big logo watermark behind it
+import OrderShell from '../../components/OrderShell.astro';
+import { order, site, copy } from '../../site';
 const price = Number(order.price.replace(/\D/g, ''));
 const ld = [
   { '@type': 'Service', name: order.h1, serviceType: copy.serviceType, provider: { '@id': `${site.url}/#organization` }, areaServed: 'RU', url: `${site.url}/order/`,
@@ -38,130 +25,69 @@ const ld = [
 <Base title={order.title} description={order.description} path="/order/" ld={ld}>
   <PageHero crumbs={[['Главная', '/'], [order.crumb]]} h1={order.h1} breakAfter="Выпустить трек" lead={order.lead} platforms={order.platforms} compact />
   <main>
-    <section class="order" aria-label="Форма заказа">
-      <div class="container order-grid">
-        <div class="product">
-          <div class="product-cover" aria-hidden="true">
-            <canvas class="aurora" data-aurora="product" data-tone="blue"></canvas>
-            <span class="pc-mark"><Logo /></span>
-            <div class="grain"></div>
-            <MusicShowcase still />
-          </div>
-          <ul class="product-tags"><li>Официальный релиз</li><li>Zvonko Digital</li></ul>
-          <h2 class="product-title">{order.productTitle}</h2>
-          <p class="product-price">{order.price}</p>
-          <div class="product-inc">
-            <h3>Что входит</h3>
-            <ul>{order.included.map((t) => {
-              const Icon = incIcons[t.icon as keyof typeof incIcons];
-              return <li><span class="inc-icon" aria-hidden="true"><Icon size={22} stroke-width={1.5} /></span><span class="inc-text"><b>{t.title}</b><span>{t.text}</span></span></li>;
-            })}</ul>
-          </div>
+    <OrderShell store="order" endpoint={order.endpoint} title={order.productTitle} price={order.price} usd="19 $" tags={['Официальный релиз', 'Zvonko Digital']}
+      included={[{ items: order.included }]} formTitle="Данные релиза" formText="Файлы присылайте ссылками на облако.">
+      <div class="field-row">
+        <div class="field">
+          <label for="artist">Исполнитель<span class="req" aria-hidden="true">*</span></label>
+          <input id="artist" name="artist" type="text" autocomplete="nickname" placeholder="NOVA" required maxlength="120" />
+          <small>Псевдоним</small>
         </div>
-
-        <form class="order-form" id="form" data-order-form data-endpoint={order.endpoint} novalidate>
-          <div class="order-fields" data-order-fields>
-            <div class="form-head">
-              <h2>Данные релиза</h2>
-              <p>Файлы присылайте ссылками на облако.</p>
-            </div>
-            <div class="field-row">
-              <div class="field">
-                <label for="artist">Исполнитель<span class="req" aria-hidden="true">*</span></label>
-                <input id="artist" name="artist" type="text" autocomplete="nickname" placeholder="NOVA" required maxlength="120" />
-                <small>Псевдоним</small>
-              </div>
-              <div class="field">
-                <label for="release">Название релиза<span class="req" aria-hidden="true">*</span></label>
-                <input id="release" name="release" type="text" placeholder="Ночной город" required maxlength="160" />
-                <small>Как на обложке</small>
-              </div>
-            </div>
-            <div class="field">
-              <label for="owner">ФИО правообладателя <span class="opt">необязательно</span></label>
-              <input id="owner" class="ym-disable-keys" name="owner" type="text" autocomplete="name" placeholder="Иванов Иван Иванович" maxlength="160" />
-            </div>
-            <div class="field-row">
-              <div class="field">
-                <label for="audio">Ссылка на трек<span class="req" aria-hidden="true">*</span></label>
-                <input id="audio" class="ym-disable-keys" name="audio" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
-                <small>WAV или MP3</small>
-              </div>
-              <div class="field">
-                <label for="cover">Ссылка на обложку<span class="req" aria-hidden="true">*</span></label>
-                <input id="cover" class="ym-disable-keys" name="cover" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
-                <small>3000×3000 px</small>
-              </div>
-            </div>
-            <div class="field">
-              <label for="lyrics">Текст трека <span class="opt">необязательно</span></label>
-              <textarea id="lyrics" class="ym-disable-keys" name="lyrics" rows="4" maxlength="10000" placeholder="Слова песни"></textarea>
-              <small>Для караоке-версии</small>
-            </div>
-            <div class="toggles">
-              <fieldset class="toggle">
-                <legend>Нецензурная лексика</legend>
-                <div class="seg">
-                  <label><input type="radio" name="explicit" value="Нет" checked /><span>Нет</span></label>
-                  <label><input type="radio" name="explicit" value="Да" /><span>Да</span></label>
-                </div>
-              </fieldset>
-              <fieldset class="toggle">
-                <legend>Трек создан ИИ</legend>
-                <div class="seg">
-                  <label><input type="radio" name="ai" value="Нет" checked /><span>Нет</span></label>
-                  <label><input type="radio" name="ai" value="Да" /><span>Да</span></label>
-                </div>
-              </fieldset>
-            </div>
-            <div class="field">
-              <label for="email">Ваша почта<span class="req" aria-hidden="true">*</span></label>
-              <input id="email" name="email" class="ym-disable-keys" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" required maxlength="254" />
-              <small>Для чека и связи по заказу</small>
-            </div>
-            <!-- set by the «Способ оплаты» window; kept with the order, so a retry pays the same way -->
-            <input type="hidden" name="method" value="sbp" />
-            <div class="form-foot">
-              <div class="sum-total"><span>Итого</span><b>{order.price}</b></div>
-              <p class="order-error" role="alert" data-order-error hidden></p>
-              <button class="btn order-submit" type="button" data-order-submit><span data-pay-label data-label>Оплатить {order.price}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /><i class="pay-shine" aria-hidden="true"></i></button>
-              <p class="order-note">Нажимая «Оплатить», вы принимаете <a href="/oferta/" target="_blank">оферту</a> и даёте <a href="/soglasie/" target="_blank">согласие на обработку персональных данных</a>. <a href="/politika/" target="_blank">Политика данных</a>.</p>
-            </div>
-          </div>
-        </form>
+        <div class="field">
+          <label for="release">Название релиза<span class="req" aria-hidden="true">*</span></label>
+          <input id="release" name="release" type="text" placeholder="Ночной город" required maxlength="160" />
+          <small>Как на обложке</small>
+        </div>
       </div>
-    </section>
+      <div class="field">
+        <label for="owner">ФИО правообладателя <span class="opt">необязательно</span></label>
+        <input id="owner" class="ym-disable-keys" name="owner" type="text" autocomplete="name" placeholder="Иванов Иван Иванович" maxlength="160" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="audio">Ссылка на трек<span class="req" aria-hidden="true">*</span></label>
+          <input id="audio" class="ym-disable-keys" name="audio" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
+          <small>WAV или MP3</small>
+        </div>
+        <div class="field">
+          <label for="cover">Ссылка на обложку<span class="req" aria-hidden="true">*</span></label>
+          <input id="cover" class="ym-disable-keys" name="cover" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
+          <small>3000×3000 px</small>
+        </div>
+      </div>
+      <div class="field">
+        <label for="lyrics">Текст трека <span class="opt">необязательно</span></label>
+        <textarea id="lyrics" class="ym-disable-keys" name="lyrics" rows="4" maxlength="10000" placeholder="Слова песни"></textarea>
+        <small>Для караоке-версии</small>
+      </div>
+      <div class="toggles">
+        <fieldset class="toggle">
+          <legend>Нецензурная лексика</legend>
+          <div class="seg">
+            <label><input type="radio" name="explicit" value="Нет" checked /><span>Нет</span></label>
+            <label><input type="radio" name="explicit" value="Да" /><span>Да</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="toggle">
+          <legend>Трек создан ИИ</legend>
+          <div class="seg">
+            <label><input type="radio" name="ai" value="Нет" checked /><span>Нет</span></label>
+            <label><input type="radio" name="ai" value="Да" /><span>Да</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="field">
+        <label for="email">Ваша почта<span class="req" aria-hidden="true">*</span></label>
+        <input id="email" name="email" class="ym-disable-keys" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" required maxlength="254" />
+        <small>Для чека и связи по заказу</small>
+      </div>
+    </OrderShell>
     <!-- under the form: the buyer can see what the track earns on each platform before paying -->
     <section class="order-calc" aria-label="Калькулятор">
       <div class="container">
         <RoyaltyCalc id="order-calc" />
       </div>
     </section>
-    <!-- «Оплатить»: a small window to choose how to pay; the chosen way shows the wait until the lava page opens -->
-    <dialog class="payfail paym" aria-labelledby="paym-title" data-paym>
-      <div class="payfail-card" data-paym-card tabindex="-1">
-        <button class="round payfail-close" type="button" aria-label="Закрыть" data-paym-close><X size={18} /></button>
-        <h2 id="paym-title">Способ оплаты</h2>
-        <p class="payfail-text">К оплате {order.price}</p>
-        <div class="paym-opts">
-          <button class="paym-opt" type="button" data-paym-opt="sbp" data-busy="Открываем…"><img src="/logos/pay-sbp.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>СБП</b><small>В приложении банка</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
-          <button class="paym-opt" type="button" data-paym-opt="card" data-busy="Открываем…"><img src="/logos/pay-mir.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>Картой</b><small>Карты банков РФ</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
-          <button class="paym-opt" type="button" data-paym-opt="applepay" data-busy="Открываем…"><img src="/logos/pay-apple.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>Apple Pay · 19 $</b><small>Зарубежные карты</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
-        </div>
-      </div>
-    </dialog>
-    <!-- back from lava with a failed or cancelled payment: what happened and what to do next -->
-    <dialog class="payfail" aria-labelledby="payfail-title" data-payfail>
-      <div class="payfail-card" data-payfail-card tabindex="-1">
-        <button class="round payfail-close" type="button" aria-label="Закрыть" data-payfail-close><X size={18} /></button>
-        <img class="payfail-emo" src="/emoji/crying-face_1f622.webp" width="160" height="160" alt="" data-payfail-emo />
-        <h2 id="payfail-title" data-payfail-title>Оплата не прошла</h2>
-        <p class="payfail-text">Деньги не списаны, данные заказа сохранены.</p>
-        <button class="btn payfail-retry" type="button" data-payfail-retry><span data-label>Попробовать ещё раз</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
-        <a class="btn btn-light payfail-tg" href={brand.telegram} target="_blank" rel="noopener" data-payfail-tg><SocialIcon name="tg-badge" class="tg-badge" />Написать менеджеру</a>
-        <p class="payfail-note" data-payfail-note aria-live="polite">Текст с данными заказа скопируется — вставьте его в чат</p>
-      </div>
-    </dialog>
     <Reviews />
     <Faq title={order.faqTitle} items={order.faq} />
   </main>
@@ -169,446 +95,5 @@ const ld = [
 </Base>
 
 <script>
-  const form = document.querySelector<HTMLFormElement>('[data-order-form]')!;
-  const btn = document.querySelector<HTMLButtonElement>('[data-order-submit]')!;
-  const SAVED = 'relyzgo-order';
-  // the payment page the buyer was sent to and when: coming back with the browser's «Назад» (lava adds nothing
-  // to the address then) brings up «Оплата не завершена» with the same page one press away
-  const PENDING = 'relyzgo-pending';
-  const RESUME_SAME_MIN = 30; // a fresher payment page is reopened as is, an older one gets a new invoice
-  let payFailBound = false;
-  let payFailState: { saved: Record<string, string>; pending: { url: string; at: number } | null } = { saved: {}, pending: null };
-  const err = document.querySelector<HTMLElement>('[data-order-error]')!;
-  const showError = (text: string) => { err.textContent = text; err.hidden = false; };
-  // the message under a field: what is missing, or what looks wrong
-  const empty: Record<string, string> = { artist: 'Укажите исполнителя', release: 'Укажите название релиза', audio: 'Добавьте ссылку на трек', cover: 'Добавьте ссылку на обложку', email: 'Укажите почту' };
-  const wrong: Record<string, string> = { audio: 'Проверьте ссылку', cover: 'Проверьте ссылку', email: 'Проверьте почту' };
-  const mark = (i: HTMLInputElement, text?: string) => {
-    const field = i.closest<HTMLElement>('.field')!;
-    let msg = field.querySelector<HTMLElement>('.field-err');
-    if (!msg) { msg = Object.assign(document.createElement('p'), { className: 'field-err', id: `${i.id}-err` }); field.append(msg); }
-    msg.textContent = text ?? (i.value.trim() ? (wrong[i.name] ?? 'Проверьте поле') : (empty[i.name] ?? 'Заполните поле'));
-    i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', msg.id);
-    field.classList.remove('bad'); void field.offsetWidth; field.classList.add('bad'); // restart the short shake
-  };
-  const unmark = (field: Element | null) => {
-    if (!field?.classList.contains('bad')) return;
-    field.classList.remove('bad'); field.querySelector('.field-err')?.remove();
-    field.querySelector('input')?.removeAttribute('aria-invalid'); field.querySelector('input')?.removeAttribute('aria-describedby');
-  };
-
-  // a field the user fixes stops being marked as wrong
-  form.addEventListener('input', (e) => unmark((e.target as HTMLElement).closest('.field')));
-  // links may be pasted without the scheme (the placeholder shows «disk.yandex.ru/…»): add https:// so the url field accepts them
-  const fixUrls = () => form.querySelectorAll<HTMLInputElement>('input[type="url"]').forEach((i) => {
-    const v = i.value.trim();
-    if (v && !/^[a-z][\w+.-]*:\/\//i.test(v)) i.value = `https://${v.replace(/^\/+/, '')}`;
-  });
-  form.addEventListener('focusout', (e) => { if ((e.target as HTMLInputElement).type === 'url') fixUrls(); });
-
-  // Metrika goals (Base.astro); without the counter it is a no-op
-  const goal = (name: string, params?: object): Promise<void> => (window as any).goal?.(name, params) ?? Promise.resolve();
-  const AGAIN = 'Не получилось перейти к оплате. Деньги не списаны, данные сохранены — нажмите ещё раз.';
-  // a pay button while the payment page is being made: a spinner in place of the arrow and «Переходим к оплате…»
-  const setBusy = (b: HTMLButtonElement, on: boolean) => {
-    const t = b.querySelector<HTMLElement>('[data-label]')!;
-    if (on) { b.dataset.idle ??= t.textContent || ''; t.textContent = b.dataset.busy || 'Переходим к оплате…'; }
-    else if (b.dataset.idle !== undefined) { t.textContent = b.dataset.idle; delete b.dataset.idle; }
-    b.disabled = on; b.classList.toggle('is-busy', on); b.setAttribute('aria-busy', String(on));
-  };
-
-  // «Оплатить» and «Попробовать ещё раз» in the payment-failed window are the same press. The window's button
-  // shows the wait itself and stays open until the payment page opens; leave() closes it before a problem is shown in the form.
-  // required fields must be filled; optional ones are checked only for format when filled (a typo in the email).
-  // Returns the first wrong field, if any, after marking them all.
-  function check() {
-    err.hidden = true;
-    form.querySelectorAll('.field.bad').forEach(unmark);
-    fixUrls();
-    const invalid = [...form.querySelectorAll<HTMLInputElement>('.field input')].filter((i) => !i.checkValidity() || (i.required && !i.value.trim()));
-    invalid.forEach((i) => mark(i));
-    return invalid;
-  }
-  function showInvalid(invalid: HTMLInputElement[]) {
-    showError(invalid.length > 1 ? 'Заполните отмеченные поля' : 'Заполните отмеченное поле');
-    invalid[0].focus({ preventScroll: true });
-    invalid[0].closest('.field')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-  }
-
-  async function pay(trigger: HTMLButtonElement, leave?: () => Promise<void>) {
-    const invalid = check();
-    if (invalid.length) { await leave?.(); showInvalid(invalid); return; }
-    const endpoint = form.dataset.endpoint;
-    if (!endpoint) { await leave?.(); showError('Оплата пока не подключена. Попробуйте позже.'); return; }
-    const data = Object.fromEntries(new FormData(form).entries());
-    // the form's button waits too, so a second press under a closed window cannot make another invoice
-    const buttons = trigger === btn ? [btn] : [trigger, btn];
-    buttons.forEach((b) => setBusy(b, true));
-    let fail: () => void;
-    try {
-      // text/plain keeps the request "simple": no CORS preflight before the payment function.
-      // A dropped connection or a bare gateway error is retried twice before the buyer sees anything:
-      // at worst lava gets an extra unpaid invoice, nobody is charged twice.
-      let res: Response | null = null, pay: any = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        if (attempt) await new Promise((r) => setTimeout(r, 1200 * attempt));
-        try {
-          res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(data) });
-          pay = await res.json().catch(() => null);
-          if (res.status < 500 || pay?.error) break;
-        } catch (e) { if (attempt === 2 || !navigator.onLine) throw e; }
-      }
-      if (!res) throw new Error('no response');
-      if (res.ok && pay?.url) {
-        try {
-          localStorage.setItem(SAVED, JSON.stringify(data));
-          localStorage.setItem(PENDING, JSON.stringify({ url: pay.url, at: Date.now(), order: pay.order || '' }));
-        } catch { /* private mode: the form still works */ }
-        await goal('pay_start', { method: data.method });
-        location.href = pay.url;
-        return; // the buttons keep spinning while the payment page opens
-      }
-      // the function names the field it did not accept; anything else is shown under the button
-      const field = pay?.field && form.querySelector<HTMLInputElement>(`[name="${pay.field}"]`);
-      fail = res.status === 400 && field ? () => { mark(field, pay.error); field.focus(); showError('Проверьте отмеченное поле'); } : () => showError(pay?.error || AGAIN);
-    } catch {
-      fail = () => showError(navigator.onLine ? AGAIN : 'Нет подключения к интернету. Данные сохранены, нажмите «Оплатить», когда связь вернётся.');
-    }
-    await leave?.();
-    buttons.forEach((b) => setBusy(b, false));
-    fail();
-  }
-  // «Оплатить»: the fields are checked first, then «Способ оплаты» opens; the chosen way makes the invoice
-  const paym = document.querySelector<HTMLDialogElement>('[data-paym]')!;
-  const pmCard = paym.querySelector<HTMLElement>('[data-paym-card]')!;
-  const pmOpts = [...paym.querySelectorAll<HTMLButtonElement>('[data-paym-opt]')];
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const closePaym = () => new Promise<void>((done) => {
-    if (!paym.open) return done();
-    paym.classList.remove('is-in');
-    setTimeout(() => { paym.close(); pmCard.style.removeProperty('--drag'); done(); }, reduceMotion ? 0 : 320);
-  });
-  btn.addEventListener('click', () => {
-    const invalid = check();
-    if (invalid.length) { showInvalid(invalid); return; }
-    pmOpts.forEach((o) => { setBusy(o, false); o.disabled = false; });
-    paym.showModal();
-    pmCard.focus({ preventScroll: true });
-    requestAnimationFrame(() => requestAnimationFrame(() => paym.classList.add('is-in')));
-  });
-  pmOpts.forEach((o) => o.addEventListener('click', () => {
-    if (o.disabled) return;
-    form.querySelector<HTMLInputElement>('[name="method"]')!.value = o.dataset.paymOpt!;
-    pmOpts.forEach((x) => { if (x !== o) x.disabled = true; }); // the other way waits too: one invoice per press
-    pay(o, closePaym).finally(() => pmOpts.forEach((x) => { if (!x.classList.contains('is-busy')) x.disabled = false; }));
-  }));
-  paym.querySelector('[data-paym-close]')!.addEventListener('click', () => closePaym());
-  paym.addEventListener('cancel', (e) => { e.preventDefault(); closePaym(); });
-  paym.addEventListener('click', (e) => { if (e.target === paym) closePaym(); });
-  // phones: drag the window down to close it, as the other sheets on the site
-  {
-    let y0: number | null = null, dy = 0;
-    pmCard.addEventListener('touchstart', (e) => { if ((e.target as HTMLElement).closest('a,button')) return; y0 = e.touches[0].clientY; dy = 0; pmCard.style.transition = 'none'; }, { passive: true });
-    pmCard.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); pmCard.style.setProperty('--drag', `${dy}px`); }, { passive: true });
-    pmCard.addEventListener('touchend', () => { if (y0 === null) return; pmCard.style.transition = ''; y0 = null; if (dy > 90) closePaym(); else pmCard.style.setProperty('--drag', '0px'); });
-  }
-  form.addEventListener('input', () => goal('form_start'), { once: true });
-
-  const readStore = (key: string) => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
-  const dropStore = (...keys: string[]) => keys.forEach((k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
-  const refill = (saved: Record<string, string>) => {
-    for (const [name, value] of Object.entries(saved)) {
-      const els = form.querySelectorAll<HTMLInputElement>(`[name="${name}"]`);
-      els.forEach((el) => { if (el.type === 'radio') el.checked = el.value === value; else el.value = value; });
-    }
-  };
-
-  // The buyer left the payment page without paying: the browser's «Назад», a reopened tab, or the link in the
-  // reminder email (?pay=resume). The form comes back filled and «Оплата не завершена» offers to go on.
-  function resumePending(fromEmail: boolean) {
-    setBusy(btn, false);
-    // «Назад» can bring the page back with «Способ оплаты» still open and spinning
-    pmOpts.forEach((o) => { setBusy(o, false); o.disabled = false; });
-    if (paym.open) { paym.classList.remove('is-in'); paym.close(); }
-    const pending = readStore(PENDING) as { url: string; at: number } | null;
-    const saved = (readStore(SAVED) || {}) as Record<string, string>;
-    if ((!pending && !fromEmail) || !Object.keys(saved).length) {
-      if (fromEmail) form.scrollIntoView({ block: 'start' }); // another device: the empty form is right there
-      return;
-    }
-    dropStore(PENDING); // shown once; the filled form stays
-    refill(saved);
-    showError('Оплата не завершена, деньги не списаны. Данные сохранены — нажмите «Оплатить», когда будете готовы.');
-    const fresh = pending && Date.now() - pending.at < RESUME_SAME_MIN * 60000 ? pending : null;
-    openPayFail('pending', saved, fresh);
-    form.scrollIntoView({ block: 'start' });
-  }
-  // «Назад» from lava often restores this page from the browser's memory, with the button still «Переходим к оплате…»
-  addEventListener('pageshow', (e) => { if (e.persisted) resumePending(false); });
-
-  // back from the lava payment page: lava adds ?pay=ok|fail|cancel (our return addresses) to /order/
-  const back = new URLSearchParams(location.search).get('pay');
-  if (!back || back === 'resume') goal('order_open'); // a return from lava is the same visit, already counted
-  if (back === 'resume') {
-    history.replaceState(null, '', `${location.pathname}#form`);
-    resumePending(true);
-  } else if (!back) {
-    resumePending(false);
-  } else if (back === 'ok') {
-    // paid: its own page (it reads the saved email, then clears what was kept for the payment)
-    location.replace('/order/paid/');
-  } else {
-    const saved = (readStore(SAVED) || {}) as Record<string, string>;
-    history.replaceState(null, '', `${location.pathname}#form`);
-    dropStore(PENDING);
-    // the same filled form, one press from paying again
-    refill(saved);
-    // a short line stays under the button after the window is closed
-    showError(back === 'cancel' ? 'Оплата отменена. Данные сохранены — нажмите «Оплатить», чтобы попробовать ещё раз.' : 'Оплата не прошла, деньги не списаны. Данные сохранены — нажмите «Оплатить» ещё раз.');
-    openPayFail(back === 'cancel' ? 'cancel' : 'fail', saved, null);
-    form.scrollIntoView({ block: 'start' });
-  }
-
-  // The "payment failed" window: retry in one press, or write to the manager with the order text copied.
-  // kind: fail — the bank refused; cancel — «Отмена» on the lava page; pending — left the payment page unpaid.
-  function openPayFail(kind: 'fail' | 'cancel' | 'pending', saved: Record<string, string>, pending: { url: string; at: number } | null) {
-    const dlg = document.querySelector<HTMLDialogElement>('[data-payfail]')!;
-    const retry = dlg.querySelector<HTMLButtonElement>('[data-payfail-retry]')!;
-    setBusy(retry, false); // «Назад» from the payment page can bring the window back still spinning
-    const card = dlg.querySelector<HTMLElement>('[data-payfail-card]')!;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const cancelled = kind === 'cancel';
-    if (kind !== 'fail') {
-      dlg.querySelector('[data-payfail-title]')!.textContent = cancelled ? 'Оплата отменена' : 'Оплата не завершена';
-      dlg.querySelector<HTMLImageElement>('[data-payfail-emo]')!.src = '/emoji/thinking-face_1f914.webp';
-    }
-    if (kind === 'pending') dlg.querySelector('[data-payfail-retry] span')!.textContent = 'Продолжить оплату';
-    dlg.dataset.kind = kind;
-    goal('pay_fail', { kind });
-    payFailState = { saved, pending };
-    if (dlg.open) return;
-    if (payFailBound) { show(); return; }
-    payFailBound = true;
-    const close = () => {
-      if (!dlg.open) return;
-      dlg.classList.remove('is-in');
-      setTimeout(() => { dlg.close(); card.style.removeProperty('--drag'); }, reduce ? 0 : 320);
-    };
-    dlg.querySelectorAll('[data-payfail-close]').forEach((b) => b.addEventListener('click', close));
-    dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
-    // retry: the form is already filled again, so this is the same press as «Оплатить»;
-    // a payment page left minutes ago is reopened as is, so no second invoice is made
-    retry.addEventListener('click', () => {
-      if (retry.disabled) return;
-      const p = payFailState.pending;
-      if (p) {
-        try { localStorage.setItem(PENDING, JSON.stringify(p)); } catch { /* ignore */ }
-        setBusy(retry, true);
-        goal('pay_start').then(() => { location.href = p.url; });
-        return;
-      }
-      pay(retry, () => new Promise((r) => { close(); setTimeout(r, reduce ? 0 : 340); }));
-    });
-    // Telegram cannot prefill a message to a person: the order text goes to the clipboard instead
-    const note = dlg.querySelector<HTMLElement>('[data-payfail-note]')!;
-    dlg.querySelector('[data-payfail-tg]')!.addEventListener('click', () => {
-      const k = dlg.dataset.kind, saved = payFailState.saved;
-      const text = [k === 'cancel' ? 'Здравствуйте! Оплата заказа на relyzgo была отменена, хочу оплатить снова.' : k === 'pending' ? 'Здравствуйте! Не получилось завершить оплату заказа на relyzgo.' : 'Здравствуйте! Не прошла оплата заказа на relyzgo.', saved.artist && `Исполнитель: ${saved.artist}`, saved.release && `Релиз: ${saved.release}`, saved.email && `Почта: ${saved.email}`].filter(Boolean).join('\n');
-      navigator.clipboard?.writeText(text).then(() => { note.textContent = 'Текст скопирован — вставьте его в чат с менеджером'; note.classList.add('is-done'); }, () => {});
-    });
-    // phones: drag the card down to dismiss, like the other sheets on the site
-    let y0: number | null = null, dy = 0;
-    card.addEventListener('touchstart', (e) => { if ((e.target as HTMLElement).closest('a,button')) return; y0 = e.touches[0].clientY; dy = 0; card.style.transition = 'none'; }, { passive: true });
-    card.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); card.style.setProperty('--drag', `${dy}px`); }, { passive: true });
-    card.addEventListener('touchend', () => { if (y0 === null) return; card.style.transition = ''; y0 = null; if (dy > 90) close(); else card.style.setProperty('--drag', '0px'); });
-    show();
-  }
-  function show() {
-    const dlg = document.querySelector<HTMLDialogElement>('[data-payfail]')!;
-    dlg.showModal();
-    dlg.querySelector<HTMLElement>('[data-payfail-card]')!.focus({ preventScroll: true });
-    requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('is-in')));
-  }
+  import '../../scripts/pay-form';
 </script>
-
-<style>
-  .order { padding: 48px 0 0; }
-  /* the calculator block under the form: the same gap as between the other sections */
-  .order-calc { padding-top: 128px; }
-  .order [hidden] { display: none; }
-  .order-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 32px; align-items: start; }
-
-  /* left: the product */
-  .product { display: flex; flex-direction: column; min-width: 0; }
-  .product-cover { position: relative; aspect-ratio: 16 / 10; overflow: hidden; isolation: isolate; border-radius: var(--radius-xl); background: #0a1a4a; }
-  .product-cover .aurora, .product-cover .grain { z-index: 0; }
-  .pc-mark { position: absolute; z-index: 0; right: -10%; top: -12%; width: 48%; pointer-events: none; color: #fff; opacity: .14; rotate: -14deg; }
-  .pc-mark :global(svg) { display: block; width: 100%; height: auto; }
-  /* the phone stands on the bottom edge, cut by the card like on the home page */
-  .product-cover :global(.phone) { position: absolute; z-index: 1; left: 50%; bottom: 0; width: 300px; max-width: none; margin: 0; transform: translateX(-50%); }
-  .product-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; }
-  .product-tags li { padding: 6px 12px; border-radius: 99px; background: rgba(255, 255, 255, .06); font: 500 12px/16px var(--mono); color: var(--muted); white-space: nowrap; }
-  /* «Официальный релиз» in green: a trust mark, not an accent */
-  .product-tags li:first-child { background: rgba(34, 197, 94, .14); color: #6ee7a0; }
-  .product-title { margin: 16px 0 0; font: 600 clamp(28px, 3vw, 40px)/1.1 var(--sans); letter-spacing: -.02em; text-wrap: balance; }
-  .product-price { margin: 12px 0 0; font: 700 28px/32px var(--sans); }
-  /* «Что входит»: a quiet list — plain line icons, hairline dividers, no boxes; a faint red glow in the corner */
-  .product-inc { position: relative; overflow: hidden; margin-top: 32px; padding: 28px 28px 12px; border-radius: var(--radius-xl); background: radial-gradient(120% 80% at 100% 0%, rgba(224, 35, 78, .12), transparent 55%), var(--panel); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); }
-  .product-inc h3 { margin: 0 0 8px; font: 600 18px/24px var(--sans); }
-  .product-inc ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; margin: 0; padding: 0; list-style: none; }
-  .product-inc li { display: flex; align-items: flex-start; gap: 14px; min-width: 0; padding: 18px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
-  /* dividers only between rows: the first row sits under the heading without a line */
-  .product-inc li:nth-child(-n+2) { border-top: 0; }
-  .inc-icon { flex: none; display: flex; margin-top: 1px; color: rgba(255, 255, 255, .9); }
-  .inc-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .inc-text b { font: 600 15px/20px var(--sans); color: #fff; }
-  .inc-text span { font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); }
-
-  /* right: the form */
-  .order-form { padding: 32px; border-radius: var(--radius-xl); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
-  .order-fields { display: flex; flex-direction: column; gap: 20px; }
-  .form-head { margin-bottom: 4px; }
-  .form-head h2 { margin: 0; font: 600 22px/28px var(--sans); }
-  .form-head p { margin: 6px 0 0; font: 400 14px/20px var(--sans); color: rgba(255, 255, 255, .5); }
-  /* fields as on calm, expensive services: clear label, filled field a step lighter than the card, short hint below */
-  /* every field on its own line, on desktop too */
-  .field-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .field { display: flex; flex-direction: column; min-width: 0; }
-  .field label { margin-bottom: 8px; font: 500 14px/20px var(--sans); color: rgba(255, 255, 255, .92); }
-  /* required mark: a small red star right after the label */
-  .req { margin-left: 3px; color: #ff4d6d; }
-  .opt { margin-left: 6px; font: 400 13px/20px var(--sans); color: rgba(255, 255, 255, .4); }
-  .field small { margin-top: 6px; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .45); }
-  .field input, .field textarea {
-    width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: #19191c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .035);
-    font: 400 16px/22px var(--sans); color: #fff; color-scheme: dark; outline: none; transition: box-shadow .2s, background-color .2s;
-  }
-  .field textarea { height: auto; min-height: 112px; padding: 13px 14px; resize: vertical; }
-  .field input::placeholder, .field textarea::placeholder { color: rgba(255, 255, 255, .3); }
-  .field input:hover, .field textarea:hover { background: #1e1e22; }
-  /* focus and error each draw one thin line around the field, no second ring */
-  .field input:focus, .field textarea:focus { background: #1e1e22; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32); }
-  .field.bad input, .field.bad textarea { background: rgba(255, 77, 109, .07); box-shadow: inset 0 0 0 1px rgba(255, 77, 109, .85); animation: field-shake .35s var(--ease); }
-  .field.bad small { display: none; }
-  /* .field-err is created by the script, so it has no scoped attribute: style it through :global */
-  .field :global(.field-err) { display: block; margin: 6px 0 0; font: 400 13px/18px var(--sans); color: #ff8fa3; animation: rise .25s both var(--ease); }
-  @keyframes field-shake { 0%, 100% { translate: 0; } 25% { translate: -4px; } 50% { translate: 3px; } 75% { translate: -2px; } }
-  @media (prefers-reduced-motion: reduce) { .field.bad input, .field.bad textarea, .field :global(.field-err) { animation: none; } }
-
-  /* yes/no questions: compact rows with a small pill switch on the right */
-  .toggles { display: flex; flex-direction: column; border-radius: 12px; background: #19191c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .035); }
-  .toggle { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 10px 10px 16px; border: 0; min-width: 0; }
-  .toggle + .toggle { border-top: 1px solid rgba(255, 255, 255, .06); }
-  /* the switch never drops under the question: on narrow screens the question wraps to two lines instead */
-  .toggle legend { float: left; flex: 1 1 0; min-width: 0; padding: 0; font: 400 15px/20px var(--sans); color: rgba(255, 255, 255, .92); }
-  .seg { flex: none; display: inline-flex; gap: 2px; margin-left: auto; padding: 3px; border-radius: 99px; background: rgba(255, 255, 255, .07); }
-  .seg label { position: relative; cursor: pointer; }
-  .seg input { position: absolute; opacity: 0; pointer-events: none; }
-  .seg span { display: block; min-width: 44px; padding: 6px 12px; border-radius: 99px; text-align: center; font: 600 13px/18px var(--sans); color: rgba(255, 255, 255, .6); transition: background-color .2s, color .2s; }
-  .seg input:checked + span { background: #fff; color: #000; }
-  .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  .form-foot { display: flex; flex-direction: column; gap: 16px; padding-top: 22px; border-top: 1px solid var(--line); }
-  /* quiet total: small label, the sum only a bit larger, extra air before the pay button */
-  .sum-total { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font: 400 14px/20px var(--sans); color: var(--muted); }
-  .sum-total b { font: 600 18px/24px var(--sans); color: #fff; white-space: nowrap; }
-  /* the pay button is the one red button on the page */
-  /* the pay button: a light top-to-bottom red gradient, a thin highlight on the top edge and a quiet shine passing every few seconds */
-  .order-submit { position: relative; overflow: hidden; isolation: isolate; width: 100%; gap: 10px; color: #fff; font-weight: 600; letter-spacing: .01em;
-    background: linear-gradient(135deg, #ff3d6e 0%, #e8174f 50%, #c0104a 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 14px 36px -14px rgba(255, 46, 99, .8), 0 0 0 1px rgba(255, 120, 150, .25);
-    transition: filter .2s, transform .2s var(--ease), box-shadow .3s; }
-  .pay-shine { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, .22) 50%, transparent 60%); transform: translateX(-100%); animation: pay-shine 5s 1.5s ease-in-out infinite; }
-  @keyframes pay-shine { 0% { transform: translateX(-100%); } 30%, 100% { transform: translateX(100%); } }
-  @media (hover: hover) { .order-submit:hover { filter: brightness(1.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 18px 44px -12px rgba(255, 46, 99, .95), 0 0 0 1px rgba(255, 120, 150, .35); } }
-  .order-submit:active { filter: brightness(.94); }
-  .order-submit:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-  @media (prefers-reduced-motion: reduce) { .pay-shine { animation: none; display: none; } }
-  .order-submit:disabled { opacity: .6; cursor: progress; }
-  /* waiting for the payment page: a turning ring takes the arrow's place */
-  .btn-spin { display: none; flex: none; }
-  .is-busy .btn-arrow { display: none; }
-  .is-busy .btn-spin { display: block; animation: btn-spin .8s linear infinite; }
-  @keyframes btn-spin { to { transform: rotate(360deg); } }
-  .order-note a { color: rgba(255, 255, 255, .7); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .3); }
-  .order-note a:hover { color: #fff; }
-  .order-note { margin: 0; text-align: center; font: 300 11px/15px var(--mono); color: var(--dim); }
-  .order-error { margin: 0; padding: 14px 16px; border-radius: 14px; background: rgba(255, 77, 109, .1); font: 300 13px/18px var(--mono); color: #ffb3c1; animation: rise .3s both var(--ease); }
-
-
-  /* the product column stays in view while the long form scrolls, when the screen is tall enough */
-  @media (min-width: 1024px) and (min-height: 820px) { .product { position: sticky; top: 112px; } }
-  /* one column: the form comes first, right under the hero; cover, title, price and «Что входит» follow */
-  @media (max-width: 1023px) {
-    .order-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .product > * { min-width: 0; }
-    .product { display: contents; }
-    .order-form { order: -1; }
-    .product-cover { margin-top: 40px; }
-  }
-  @media (max-width: 767px) {
-    .order { padding-top: 32px; }
-    .order-calc { padding-top: 96px; }
-    .product-cover { display: none; }
-    .product-tags { margin-top: 32px; }
-    .order-form { padding: 20px; border-radius: var(--radius-lg); }
-    .product-inc { padding: 24px 20px 4px; border-radius: var(--radius-lg); }
-    .product-cover { border-radius: var(--radius-lg); }
-    .product-inc { margin-top: 24px; }
-  }
-  /* phones and tablets: the product part is centred — tags, title, price, and «Что входит» as centred tiles (icon above the text) */
-  @media (max-width: 1023px) {
-    .product-tags { justify-content: center; }
-    .product-title, .product-price, .product-inc h3 { text-align: center; }
-    .product-inc li { flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-    .inc-text { align-items: center; }
-  }
-  @media (max-width: 359px) { .toggle { padding-left: 14px; gap: 8px; } .seg span { min-width: 38px; padding: 6px 10px; } }
-  /* phones: one item per row */
-  @media (max-width: 767px) { .product-inc ul { grid-template-columns: minmax(0, 1fr); } .product-inc li:nth-child(2) { border-top: 1px solid rgba(255, 255, 255, .06); } .product-inc li { padding: 20px 0; } }
-  @media (prefers-reduced-motion: reduce) { .order-error { animation: none; } }
-
-  /* "Payment failed" window: same behaviour as the gift card (fade/rise in, drag down on phones), red glow of the pay button */
-  .payfail { width: min(calc(100vw - 32px), 420px); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: transparent; color: #fff; overflow: visible; }
-  .payfail::backdrop { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0); transition: background .35s, backdrop-filter .35s; }
-  .payfail.is-in::backdrop { background: rgba(0, 0, 0, .72); backdrop-filter: blur(10px); }
-  .payfail-card { position: relative; display: flex; flex-direction: column; align-items: center; padding: 48px 32px 32px; border-radius: 28px; text-align: center; outline: none;
-    background: radial-gradient(120% 70% at 50% 0%, rgba(234, 45, 87, .22), transparent 60%), #0a0a0a;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 40px 120px -30px rgba(234, 45, 87, .45);
-    opacity: 0; transform: translateY(24px) scale(.96); transition: opacity .4s var(--ease), transform .5s var(--ease); }
-  .payfail.is-in .payfail-card { opacity: 1; transform: translateY(var(--drag, 0px)); }
-  .payfail-close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; background: rgba(255, 255, 255, .06); }
-  .payfail-close::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
-  .payfail-emo { width: 64px; height: 64px; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .5)); }
-  .payfail h2 { margin: 20px 0 0; font: 600 28px/34px var(--sans); letter-spacing: -.4px; text-wrap: balance; }
-  .payfail-text { margin: 12px 0 0; font: 300 14px/20px var(--mono); color: var(--muted); text-wrap: balance; }
-  .payfail-retry { width: 100%; margin-top: 32px; gap: 10px; color: #fff; font-weight: 600; background: linear-gradient(135deg, #ff3d6e 0%, #e8174f 50%, #c0104a 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 14px 36px -14px rgba(255, 46, 99, .8); transition: filter .2s; }
-  .payfail-tg { width: 100%; margin-top: 12px; gap: 10px; }
-  .payfail-tg .tg-badge { width: 22px; height: 22px; border-radius: 6px; }
-  @media (hover: hover) { .payfail-retry:hover { filter: brightness(1.08); } }
-  .payfail-retry:active { filter: brightness(.94); }
-  .payfail-retry:disabled { cursor: progress; filter: none; }
-  /* «Способ оплаты»: the same window, no emoji; two full-width ways to pay */
-  .paym h2 { margin-top: 0; }
-  .paym-opts { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 28px; }
-  .paym-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 16px; text-align: left; color: #fff; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); cursor: pointer; transition: background-color .2s, box-shadow .2s, opacity .2s; }
-  .paym-opt img { flex: none; width: 32px; height: 32px; border-radius: 8px; }
-  .paym-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-  .paym-txt b { font: 600 16px/22px var(--sans); white-space: nowrap; }
-  .paym-txt small { font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); }
-  .paym-opt .btn-arrow, .paym-opt .btn-spin { flex: none; color: rgba(255, 255, 255, .6); }
-  @media (hover: hover) { .paym-opt:not(:disabled):hover { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); } }
-  .paym-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .paym-opt.is-busy { cursor: progress; box-shadow: inset 0 0 0 1.5px #fff; }
-  .paym-opt.is-busy small { display: none; }
-  .paym-opt:disabled:not(.is-busy) { opacity: .4; cursor: default; }
-  @media (max-width: 359px) { .paym-opt { gap: 10px; padding: 12px; } .paym-opt img { width: 28px; height: 28px; } }
-  .payfail-note { margin: 16px 0 0; font: 400 12px/16px var(--sans); color: var(--dim); text-wrap: balance; transition: color .2s; }
-  .payfail-note.is-done { color: #6ee7a0; }
-  @media (max-width: 767px) {
-    .payfail-card { padding: 44px 20px 28px; border-radius: 24px; }
-    .payfail h2 { font-size: 24px; line-height: 30px; }
-  }
-  @media (prefers-reduced-motion: reduce) { .payfail-card, .payfail::backdrop { transition: none; } }
-</style>

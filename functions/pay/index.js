@@ -9,6 +9,8 @@
  *   POST ?r=lava   — lava.top webhook. Accepts only requests with our X-Api-Key, only for relyzgo
  *                    invoices; on payment.success sends «оплачено», on payment.failed «оплата не прошла»
  *                    (with lava's reason and the buyer's email, so the manager can write to them).
+ *   POST ?r=promo  — the order form on /order/prodvizhenie/: the same as ?r=order, the price is the chosen pack's
+ *                    (promo-prices.json; closed until "approved" is true there).
  *   timer (every 15 min, Yandex Cloud trigger) — reminds buyers who left the payment page: a relyzgo
  *                    invoice still unpaid an hour after it was made gets one email to the buyer
  *                    («Ваш релиз ждёт оплаты», link back to the order page), with a copy to the owner.
@@ -115,26 +117,27 @@ function checkOrder(body) {
   return { order: o };
 }
 
-async function createInvoice(o) {
+/** The release order by default; a promotion order brings its own price, marks and return page. */
+async function createInvoice({ email, method, price, utm, paid = '/order/paid/', back = '/order/' }) {
   const res = await fetch(`${LAVA_BASE}/api/v3/invoice`, {
     method: 'POST',
     headers: { 'X-Api-Key': env('LAVA_API_KEY'), 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      email: o.email,
+      email,
       offerId: env('LAVA_OFFER_ID'),
-      currency: priceOf(o.method).currency,
-      amount: priceOf(o.method).amount,
+      currency: price.currency,
+      amount: price.amount,
       periodicity: 'ONE_TIME',
       buyerLanguage: 'RU',
       // СБП or a Russian card (the card form on the lava page works since 19.12.2026), or Apple Pay in dollars
-      paymentProvider: PAY[o.method].paymentProvider,
-      paymentMethod: PAY[o.method].paymentMethod,
+      paymentProvider: PAY[method].paymentProvider,
+      paymentMethod: PAY[method].paymentMethod,
       // the mark that tells relyzgo invoices from coverplace ones on the shared product
       // utm_term / utm_content carry the artist and the release, so the reminder can name the release
-      clientUtm: { utm_source: MARK, utm_medium: 'site', utm_campaign: 'order', utm_term: o.artist.slice(0, 100), utm_content: o.release.slice(0, 100) },
-      successful_return_url: `${SITE_URL}/order/paid/`,
-      failure_return_url: `${SITE_URL}/order/?pay=fail`,
-      cancel_return_url: `${SITE_URL}/order/?pay=cancel`,
+      clientUtm: { utm_source: MARK, utm_medium: 'site', ...utm },
+      successful_return_url: `${SITE_URL}${paid}`,
+      failure_return_url: `${SITE_URL}${back}?pay=fail`,
+      cancel_return_url: `${SITE_URL}${back}?pay=cancel`,
     }),
     signal: AbortSignal.timeout(12000),
   });
@@ -189,12 +192,73 @@ async function handleOrder(event) {
   if (!checked.order) return reply(event, 400, { error: checked.error, field: checked.field });
   let invoice;
   try {
-    invoice = await createInvoice(checked.order);
+    const o = checked.order;
+    invoice = await createInvoice({ email: o.email, method: o.method, price: priceOf(o.method), utm: { utm_campaign: 'order', utm_term: o.artist.slice(0, 100), utm_content: o.release.slice(0, 100) } });
   } catch {
     return reply(event, 502, { error: 'Не получилось создать оплату. Деньги не списаны — попробуйте ещё раз.' });
   }
   try {
     await sendOrder(checked.order, invoice.id);
+  } catch {
+    return reply(event, 502, { error: 'Не получилось отправить заказ. Деньги не списаны — попробуйте ещё раз.' });
+  }
+  return reply(event, 200, { url: invoice.url, order: orderNo(invoice.id) });
+}
+
+// ---------- promotion order ----------
+
+// The packs and their prices: one file for the site (src/promo.ts) and for this function, so the page and the invoice
+// cannot show different sums. Orders are not taken until the owner approves the prices ("approved": true).
+const PROMO = require('./promo-prices.json');
+const PROMO_PAGES = ['muzyki', 'yandeks-muzyka', 'vk-muzyka'];
+const PROMO_PLATFORMS = ['Яндекс Музыка', 'VK Музыка', 'Обе площадки'];
+const promoOpen = () => PROMO.approved === true || env('PROMO_OPEN') === '1';
+const packPrice = (pack, method) => (PAY[method].currency === 'USD' ? { currency: 'USD', amount: pack.usd, text: `${pack.usd} $` } : { currency: 'RUB', amount: pack.rub, text: `${pack.rub} ₽` });
+
+/** Returns { promo } or { field, error } for the first bad field. */
+function checkPromo(body) {
+  if (!body || typeof body !== 'object') return { error: 'Не получилось прочитать заказ. Обновите страницу и попробуйте ещё раз.' };
+  const pack = PROMO.packs.find((x) => x.id === body.pack);
+  if (!pack) return { error: 'Выберите пакет и попробуйте ещё раз.' };
+  const p = {
+    pack, link: text(body.link, 1000), similar: text(body.similar, 300), note: text(body.note, 2000), telegram: text(body.telegram, 100), email: text(body.email, 254),
+    platform: PROMO_PLATFORMS.includes(body.platform) ? body.platform : 'Обе площадки',
+    page: PROMO_PAGES.includes(body.page) ? body.page : PROMO_PAGES[0],
+    method: Object.hasOwn(PAY, body.method) ? body.method : 'sbp',
+  };
+  if (!p.link) return { field: 'link', error: 'Добавьте ссылку на трек' };
+  if (!isLink(p.link)) return { field: 'link', error: 'Проверьте ссылку на трек' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) return { field: 'email', error: 'Проверьте почту' };
+  return { promo: p };
+}
+
+async function handlePromo(event) {
+  if (!promoOpen()) return reply(event, 503, { error: 'Заказы на продвижение пока не принимаем. Напишите менеджеру в Telegram.' });
+  const checked = checkPromo(readJson(event));
+  if (!checked.promo) return reply(event, 400, { error: checked.error, field: checked.field });
+  const p = checked.promo;
+  const price = packPrice(p.pack, p.method);
+  let invoice;
+  try {
+    invoice = await createInvoice({
+      email: p.email, method: p.method, price,
+      utm: { utm_campaign: 'promo', utm_term: p.pack.id, utm_content: p.page },
+      paid: '/order/paid/?for=promo', back: '/order/prodvizhenie/',
+    });
+  } catch {
+    return reply(event, 502, { error: 'Не получилось создать оплату. Деньги не списаны — попробуйте ещё раз.' });
+  }
+  try {
+    await mail({
+      subject: `Заказ продвижения relyzgo № ${orderNo(invoice.id)}: ${p.pack.name}, ${p.platform} (ждёт оплаты)`,
+      note: `Новый заказ на продвижение, ждёт оплаты ${price.text}. Когда покупатель заплатит, придёт письмо «Оплачено» с тем же номером заказа.`,
+      replyTo: p.email,
+      rows: [
+        ['Пакет', p.pack.name], ['Сумма', price.text], ['Ссылка', p.link], ['Площадка', p.platform],
+        ...(p.similar ? [['Похожие артисты', p.similar]] : []), ...(p.note ? [['О релизе', p.note]] : []),
+        ['Почта', p.email], ...(p.telegram ? [['Telegram', p.telegram]] : []), ['Способ оплаты', PAY[p.method].label], ['Счёт lava', invoice.id],
+      ],
+    });
   } catch {
     return reply(event, 502, { error: 'Не получилось отправить заказ. Деньги не списаны — попробуйте ещё раз.' });
   }
@@ -209,7 +273,7 @@ async function invoiceStatus(id) {
     const res = await fetch(`${LAVA_BASE}/api/v1/invoices/${encodeURIComponent(id)}`, { headers: { 'X-Api-Key': env('LAVA_API_KEY'), Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
     const data = await res.json();
-    return { status: String(data.status || ''), amount: Number(data.receipt?.amount), utm: String(data.clientUtm?.utm_source || '') };
+    return { status: String(data.status || ''), amount: Number(data.receipt?.amount), utm: String(data.clientUtm?.utm_source || ''), campaign: String(data.clientUtm?.utm_campaign || '') };
   } catch {
     return null;
   }
@@ -239,12 +303,15 @@ async function handleLava(event) {
     return reply(event, 200, { ok: true, ignored: 'not relyzgo' });
   }
 
+  // which form the order came from: the owner looks for the matching first email by its name
+  const promo = (body.clientUtm?.utm_campaign || check?.campaign) === 'promo';
+  const what = promo ? 'заказ продвижения relyzgo' : 'заказ relyzgo', first = promo ? 'Данные заказа — в письме «Заказ продвижения relyzgo»' : 'Данные релиза — в письме «Заказ relyzgo»';
   try {
     if (type === 'payment.failed') {
       await mail({
         key: `failed-${id}`,
-        subject: `Оплата не прошла: заказ relyzgo № ${orderNo(id)}`,
-        note: 'Покупатель не смог оплатить. Данные релиза — в письме «Заказ relyzgo» с тем же номером заказа. Можно ответить на это письмо: ответ уйдёт покупателю.',
+        subject: `Оплата не прошла: ${what} № ${orderNo(id)}`,
+        note: `Покупатель не смог оплатить. ${first} с тем же номером заказа. Можно ответить на это письмо: ответ уйдёт покупателю.`,
         replyTo: body.buyer?.email,
         rows: [['Причина от lava', body.errorMessage || 'не указана'], ['Счёт lava', id], ...(body.buyer?.email ? [['Почта', body.buyer.email]] : [])],
       });
@@ -253,8 +320,8 @@ async function handleLava(event) {
     const confirmed = check?.status === 'COMPLETED';
     await mail({
       key: `paid-${id}`,
-      subject: `Оплачено: заказ relyzgo № ${orderNo(id)}`,
-      note: confirmed ? 'Оплата подтверждена в lava. Данные релиза — в письме «Заказ relyzgo» с тем же номером заказа.' : 'lava не подтвердила статус по запросу — проверьте счёт в кабинете lava.',
+      subject: `Оплачено: ${what} № ${orderNo(id)}`,
+      note: confirmed ? `Оплата подтверждена в lava. ${first} с тем же номером заказа.` : 'lava не подтвердила статус по запросу — проверьте счёт в кабинете lava.',
       replyTo: body.buyer?.email,
       rows: [['Сумма', `${body.amount ?? ''} ${body.currency || 'RUB'}`], ['Счёт lava', id], ...(body.buyer?.email ? [['Почта', body.buyer.email]] : [])],
     });
@@ -310,6 +377,18 @@ function reminderMail(artist, release, price = `${PRICE_RUB} ₽`) {
   return { subject: `Ваш релиз${release ? ` «${release}»` : ''} ждёт оплаты`, html, text };
 }
 
+/** The same single reminder for a promotion order: it goes back to its own order page. */
+function promoReminder(pack, price) {
+  const link = `${SITE_URL}/order/prodvizhenie/?pay=resume#form`;
+  const html = `<div style="font:15px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111;max-width:520px"><p>Здравствуйте!</p>`
+    + `<p>Вы оформили продвижение трека на relyzgo, пакет «${esc(pack.name)}», но оплата не завершилась. Деньги не списаны.</p>`
+    + `<p style="margin:24px 0"><a href="${esc(link)}" style="display:inline-block;padding:14px 22px;border-radius:14px;text-decoration:none;font-weight:600;background:#e8174f;color:#fff">Завершить оплату — ${esc(price)}</a></p>`
+    + `<p>Остались вопросы? Напишите менеджеру: <a href="${esc(TELEGRAM_URL)}">${esc(TELEGRAM_URL.replace('https://t.me/', '@'))}</a>.</p>`
+    + `<p style="color:#777;font-size:13px">Это единственное напоминание о заказе, больше писем не будет.</p></div>`;
+  const plain = `Здравствуйте!\n\nВы оформили продвижение трека на relyzgo, пакет «${pack.name}», но оплата не завершилась. Деньги не списаны.\n\nЗавершить оплату (${price}): ${link}\n\nВопросы — менеджеру в Telegram: ${TELEGRAM_URL}\n\nЭто единственное напоминание о заказе.`;
+  return { subject: 'Ваш заказ на продвижение ждёт оплаты', html, text: plain };
+}
+
 /** Finds relyzgo invoices unpaid for over an hour and reminds each buyer once. */
 async function handleRemind(now = Date.now()) {
   const begin = new Date(now - REMIND_WINDOW_H * 3600e3).toISOString();
@@ -334,7 +413,9 @@ async function handleRemind(now = Date.now()) {
     try {
       // the sum the buyer saw: dollars for an Apple Pay invoice, roubles otherwise
       const cur = String(inv.amountTotal?.currency || full.amountTotal?.currency || full.receipt?.currency || 'RUB').toUpperCase();
-      const m = reminderMail(String(utm.utm_term || ''), String(utm.utm_content || ''), cur === 'USD' ? `${PRICE_USD} $` : `${PRICE_RUB} ₽`);
+      const promoPack = utm.utm_campaign === 'promo' && PROMO.packs.find((x) => x.id === utm.utm_term);
+      if (utm.utm_campaign === 'promo' && !promoPack) { result.skipped++; continue; }
+      const m = promoPack ? promoReminder(promoPack, packPrice(promoPack, cur === 'USD' ? 'applepay' : 'sbp').text) : reminderMail(String(utm.utm_term || ''), String(utm.utm_content || ''), cur === 'USD' ? `${PRICE_USD} $` : `${PRICE_RUB} ₽`);
       const hash = crypto.createHash('sha256').update(email).digest('hex').slice(0, 24);
       result[await mailBuyer({ to: email, key: `remind-${hash}`, ...m })]++;
     } catch { result.failed++; }
@@ -355,8 +436,9 @@ module.exports.handler = async (event) => {
   const route = event.queryStringParameters?.r || 'order';
   if (route === 'lava') return handleLava(event);
   if (route === 'order') return handleOrder(event);
+  if (route === 'promo') return handlePromo(event);
   return reply(event, 404, { error: 'not found' });
 };
 
 // exported for the local test only
-module.exports._test = { checkOrder, sameSecret, handleRemind, reminderMail };
+module.exports._test = { checkOrder, sameSecret, handleRemind, reminderMail, promoReminder };

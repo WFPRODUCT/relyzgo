@@ -1,6 +1,7 @@
 import { site, works, order } from '../site';
 import { posts, blogUpdated } from '../blog';
 import { landings, worksOf } from '../landings';
+import { promos, promoPath, promoOrder } from '../promo';
 import { calcPage } from '../royalty';
 import { legalPages } from '../legal';
 // lastmod: home from site.updated, blog from the newest post, each post from its own `updated`.
@@ -11,6 +12,8 @@ const urls: [string, string, string[]][] = [
   ['/order/', order.updated, []],
   [calcPage.path, calcPage.updated, []],
   ...landings.map((l) => [`/${l.slug}/`, l.updated, worksOf(l, works.items).map((w) => lg(w.file))] as [string, string, string[]]),
+  [promoOrder.path, promoOrder.updated, []],
+  ...promos.map((p) => [promoPath(p), p.updated, []] as [string, string, string[]]),
   ...Object.values(legalPages).map((p) => [p.path, p.updated, []] as [string, string, string[]]),
   // an empty blog is thin content: it joins the sitemap with the first article
   ...(posts.length ? [['/blog/', blogUpdated(), [...new Set(posts.flatMap((p) => p.covers))].map(lg)] as [string, string, string[]]] : []),

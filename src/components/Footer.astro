@@ -3,14 +3,17 @@ import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import SocialIcon from './SocialIcon.astro';
 import { brand, footer as base, nav, copy } from '../site';
 import { landings } from '../landings';
+import { promos, promoPath, promoOrder } from '../promo';
 import { legalPages } from '../legal';
 const footer = { ...base, ...(Astro.props.c ?? {}) } as typeof base;
+// the promotion pages lead to their own order page
+const cta = Astro.props.cta as { label: string; short: string; href: string } | undefined;
 const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
 ---
 <footer class="footer">
   <div class="footer-glow" aria-hidden="true"><canvas class="aurora" data-aurora="footer"></canvas></div>
   <div class="footer-panel reveal">
-    <a class="big-link" href="/order/#form" data-spot aria-label="Выпустить трек: форма заказа">
+    <a class="big-link" href={cta?.href ?? '/order/#form'} data-spot aria-label={cta ? `${cta.label}: форма заказа` : 'Выпустить трек: форма заказа'}>
       <span class="footer-mark" aria-hidden="true"><i></i></span>
       <span class="big-text" aria-hidden="true">{footer.bigText}<span>{footer.bigText}</span></span>
       <span class="big-caption" aria-hidden="true">{footer.caption}<span class="cursor">_</span></span>
@@ -21,7 +24,7 @@ const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
         <div class="grain" aria-hidden="true"></div>
         <h2>{footer.ctaTitle}</h2>
         <p>{footer.ctaText}</p>
-        <a class="btn btn-light" href="/order/#form" data-glow><span class="t-long">{copy.cta}</span><span class="t-short">{'ctaShort' in copy ? (copy as any).ctaShort : 'Заказать'}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
+        <a class="btn btn-light" href={cta?.href ?? '/order/#form'} data-glow><span class="t-long">{cta?.label ?? copy.cta}</span><span class="t-short">{cta?.short ?? ('ctaShort' in copy ? (copy as any).ctaShort : 'Заказать')}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
       </div>
       <div class="footer-links">
         <div class="link-groups">
@@ -40,7 +43,7 @@ const year = new Date(import.meta.env.BUILD_DATE ?? Date.now()).getFullYear();
             <div class="link-head">Услуги</div>
             <ul>
               {/* the landing pages: linked from every page, so none is left without links */}
-              {[['Дистрибуция музыки', '/'], ['Выпуск трека на площадки', '/order/'], ...landings.map((l) => [l.service, `/${l.slug}/`])].map(([label, href]) => <li><a href={href}>{label}</a></li>)}
+              {[['Дистрибуция музыки', '/'], ['Выпуск трека на площадки', '/order/'], ...landings.map((l) => [l.service, `/${l.slug}/`]), ...promos.map((p) => [p.service, promoPath(p)]), ['Заказать продвижение', promoOrder.path]].map(([label, href]) => <li><a href={href}>{label}</a></li>)}
             </ul>
           </div>
         </div>

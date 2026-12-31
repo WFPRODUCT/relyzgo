@@ -1,0 +1,74 @@
+---
+// Promotion order page: the same template as the release order (OrderShell). The promotion pages lead here with the chosen pack and
+// platform in the address after #form (src/scripts/promo-order.ts). The price goes to lava by the pack's id: the function takes it
+// from functions/pay/promo-prices.json, the same file the page shows.
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import Footer from '../../components/Footer.astro';
+import Faq from '../../components/Faq.astro';
+import OrderShell from '../../components/OrderShell.astro';
+import { order, site } from '../../site';
+import { packs, promoOrder as c, promoPath, promos, promoReady } from '../../promo';
+// the same guard as on the promotion pages: prices the owner has not approved must not reach the live site
+if (import.meta.env.PROD && !promoReady && !process.env.PROMO_DRAFT) throw new Error('functions/pay/promo-prices.json: the prices are not approved yet (PROMO_DRAFT=1 for a local check)');
+const first = packs[1];
+const url = `${site.url}${c.path}`;
+const parent = promos[0];
+const ld = [
+  { '@type': 'Service', name: c.h1, serviceType: parent.service, provider: { '@id': `${site.url}/#organization` }, areaServed: 'RU', url, description: c.description,
+    offers: packs.map((p) => ({ '@type': 'Offer', name: `Пакет «${p.name}»`, url, priceCurrency: 'RUB', price: p.rub })) },
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Главная', item: `${site.url}/` },
+    { '@type': 'ListItem', position: 2, name: parent.service, item: `${site.url}${promoPath(parent)}` },
+    { '@type': 'ListItem', position: 3, name: c.crumb, item: url } ] },
+  { '@type': 'FAQPage', mainEntity: c.faq.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })) },
+];
+---
+<Base title={c.title} description={c.description} path={c.path} ld={ld}>
+  <PageHero crumbs={[['Главная', '/'], [parent.service, promoPath(parent)], [c.crumb]]} h1={c.h1} breakAfter="Заказать" lead={c.lead} compact />
+  <main>
+    <OrderShell store="promo" endpoint={order.endpoint.replace('r=order', 'r=promo')} title={c.productTitle} price={first.price} usd={`${first.usd} $`} tags={['Без накрутки', 'Отчёт с цифрами']}
+      included={packs.map((p) => ({ id: p.id, hidden: p !== first, items: p.included }))} formTitle="Данные для продвижения" formText="Выберите пакет и пришлите ссылку на трек.">
+      <fieldset class="choice">
+        <legend>Пакет</legend>
+        <div class="choice-packs">{packs.map((p) => (
+          <label><input type="radio" name="pack" value={p.id} checked={p === first} data-name={p.name} data-sum={p.price} data-usd={p.usd} /><span><b>{p.name}</b><i>{p.price}</i></span></label>
+        ))}</div>
+      </fieldset>
+      <fieldset class="choice">
+        <legend>Где продвигать</legend>
+        <div class="choice-chips">{['Яндекс Музыка', 'VK Музыка', 'Обе площадки'].map((v) => <label><input type="radio" name="platform" value={v} checked={v === 'Обе площадки'} /><span>{v}</span></label>)}</div>
+      </fieldset>
+      <div class="field">
+        <label for="link">Ссылка на трек<span class="req" aria-hidden="true">*</span></label>
+        <input id="link" class="ym-disable-keys" name="link" type="url" inputmode="url" placeholder="music.yandex.ru/…" required maxlength="1000" />
+        <small>Если трек ещё не вышел, подойдёт ссылка на облако</small>
+      </div>
+      <div class="field">
+        <label for="similar">Похожие артисты <span class="opt">необязательно</span></label>
+        <input id="similar" name="similar" type="text" placeholder="Чьим слушателям понравится" maxlength="300" />
+      </div>
+      <div class="field">
+        <label for="note">О релизе <span class="opt">необязательно</span></label>
+        <textarea id="note" class="ym-disable-keys" name="note" rows="3" maxlength="2000" placeholder="Дата выхода, жанр, цель"></textarea>
+      </div>
+      <div class="field">
+        <label for="telegram">Telegram <span class="opt">необязательно</span></label>
+        <input id="telegram" class="ym-disable-keys" name="telegram" type="text" autocapitalize="none" spellcheck="false" placeholder="@nickname" maxlength="100" />
+      </div>
+      <div class="field">
+        <label for="email">Ваша почта<span class="req" aria-hidden="true">*</span></label>
+        <input id="email" name="email" class="ym-disable-keys" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" required maxlength="254" />
+        <small>Для чека, плана и отчёта</small>
+      </div>
+      <!-- which promotion page the buyer came from -->
+      <input type="hidden" name="page" value={parent.slug} />
+    </OrderShell>
+    <Faq title={c.faqTitle} items={c.faq} />
+  </main>
+  <Footer c={c.footer} cta={{ label: 'Заказать продвижение', short: 'Заказать', href: '#form' }} />
+</Base>
+
+<script>
+  import '../../scripts/promo-order';
+</script>

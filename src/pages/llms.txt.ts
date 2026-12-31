@@ -2,6 +2,7 @@
 // (format from llmstxt.org). Built from the same data as the pages, so new articles appear here automatically.
 import { site, brand, faq, copy, blogPage, order } from '../site';
 import { landings } from '../landings';
+import { promos, promoPath, promoOrder } from '../promo';
 import { posts } from '../blog';
 import { seller, legalPages } from '../legal';
 
@@ -27,6 +28,8 @@ ${copy.llmsFit.map((f) => `- ${f}`).join('\n')}
 - [Заказ выпуска трека: форма, цена 1690 ₽, что входит, отзывы](${site.url}/order/)
 - [Сколько платят площадки за прослушивание: калькулятор роялти для Яндекс Музыки, VK Музыки, Звука и Spotify](${site.url}/kalkulyator-royalti/)
 ${landings.map((l) => `- [${l.h1}](${site.url}/${l.slug}/): ${l.description}`).join('\n')}
+${promos.map((p) => `- [${p.h1}](${site.url}${promoPath(p)}): ${p.description}`).join('\n')}
+- [${promoOrder.h1}](${site.url}${promoOrder.path}): ${promoOrder.description}
 - [${blogPage.h1}](${site.url}/blog/)
 ${Object.values(legalPages).map((p) => `- [${p.h1}](${site.url}${p.path}): ${p.description}`).join('\n')}
 
