@@ -1,10 +1,14 @@
 ---
 // The checklist of a deep block: tick what is ready on one side, see what is left to do on the other
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import TrendingUp from '@lucide/astro/icons/trending-up';
 import Rich from './Rich.astro';
 import type { DeepBlock } from '../../deep';
 interface Props { b: Extract<DeepBlock, { kind: 'check' }>; id: string; before: string; accent: string; after: string; cta: { label: string; href: string; ready?: string } }
 const { b, id, before, accent, after, cta } = Astro.props;
 const first = b.items.slice(0, 2);
+// the promotion icon is the one of the home page button «Продвижение»; a release gets the usual arrow
+const promo = cta.href.includes('/prodvizhenie');
 ---
 <div class="container"><div class="check" data-check>
   <div class="plate" aria-hidden="true"></div>
@@ -19,7 +23,7 @@ const first = b.items.slice(0, 2);
       <p class="state-t"><span>Готово 0 из {b.items.length}</span> <b>Пока рано</b></p>
       <div class="state-l"><p>{b.left ?? 'Осталось доделать'}:</p><ul>{first.map((i) => <li>{i.title}</li>)}<li class="is-more">и ещё {b.items.length - first.length}</li></ul></div>
     </div>
-    <a class="btn btn-ghost c-btn" href={cta.href} data-check-cta>{cta.label}</a>
+    <a class="btn c-btn" href={cta.href}>{cta.label}{promo ? <TrendingUp size={20} aria-hidden="true" class="btn-ico" /> : <ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" />}</a>
   </div>
 </div></div>
 
@@ -58,7 +62,10 @@ const first = b.items.slice(0, 2);
   .state-l :global(li) { position: relative; padding-left: 16px; } .state-l :global(li)::before { content: ''; position: absolute; left: 1px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--lv); }
   .state-l :global(li.is-more) { color: rgba(255, 255, 255, .6); } .state-l :global(li.is-more)::before { background: rgba(255, 255, 255, .3); }
   @keyframes show { from { opacity: 0; } }
-  .check .c-btn { min-height: 52px; margin-top: 18px; padding: 14px 24px; white-space: nowrap; text-decoration: none; transition: background-color .25s, color .25s; } .check .c-btn:global(.btn-light) { color: #000; }
+  .check .c-btn { min-height: 52px; margin-top: 18px; padding: 14px 24px; white-space: nowrap; text-decoration: none; transition: filter .2s, opacity .2s;
+    /* the button wears the colour of readiness too; the text stays dark, readable on red, amber and green */
+    background: var(--lv); color: #140c08; }
+  @media (hover: hover) { .check .c-btn:hover { filter: brightness(1.08); } }
   @media (prefers-reduced-motion: reduce) { .state-l :global(p), .state-l :global(ul), .check:global(.is-done) .bar i { animation: none; } .check, .bar i::after { transition: none; } }
   @media (max-width: 1100px) { .check { gap: 28px 44px; padding: 36px 32px; } h2 { font-size: 30px; line-height: 38px; } }
   @media (max-width: 767px) {
@@ -68,26 +75,25 @@ const first = b.items.slice(0, 2);
     .result, .state { display: contents; } .state-t { order: 1; font-size: 18px; } .state-t b { font-size: 15px; } .bar { order: 2; margin-top: -10px; } .list { order: 3; } .state-l { order: 4; min-height: 113px; margin-top: 0; padding-top: 20px; border-top: 1px solid var(--line); }
     .check .c-btn { order: 5; width: 100%; margin-top: -6px; padding-inline: 12px; }
   }
-  @media (max-width: 339px) { .check { padding-inline: 16px; } .state-t { gap: 8px; font-size: 16px; } .state-t b { font-size: 14px; } h2 { font-size: 24px; line-height: 31px; } }
+  @media (max-width: 339px) { .check { padding-inline: 16px; } .check .c-btn { gap: 6px; padding-inline: 8px; font-size: 15px; } .state-t { gap: 8px; font-size: 16px; } .state-t b { font-size: 14px; } h2 { font-size: 24px; line-height: 31px; } }
 </style>
 
 <script>
   // Counts what is ready and lists what is left; nothing is saved or sent
   document.querySelectorAll<HTMLElement>('[data-check]').forEach((s) => {
     const boxes = [...s.querySelectorAll<HTMLInputElement>('.list input')], steps = [...s.querySelectorAll('.bar i')];
-    const state = s.querySelector<HTMLElement>('[data-state]')!, [head, left] = state.children, [title, mark] = head.children, cta = s.querySelector('[data-check-cta]')!;
+    const state = s.querySelector<HTMLElement>('[data-state]')!, [head, left] = state.children, [title, mark] = head.children;
     const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
     s.addEventListener('change', () => {
       const rest = boxes.filter((b) => !b.checked).map((b) => b.closest('label')!.querySelector('b')!.textContent!);
       const n = boxes.length, k = n - rest.length;
       steps.forEach((e, i) => e.classList.toggle('is-on', i < k));
       // red at the start, amber in the middle, green at the end; the light under the panel grows with it
-      const r = k / n, hue = r < .5 ? 2 + r * 88 : 46 + (r - .5) * 192;
-      s.style.setProperty('--lv', `hsl(${Math.round(hue)} ${r === 1 ? 71 : 88}% ${r === 1 ? 50 : 60}%)`); s.style.setProperty('--glow', String(.12 + r * .12));
+      const r = k / n, calm = Math.sqrt(Math.max(0, r - .5) * 2), hue = r < .5 ? 2 + r * 88 : 46 + calm * 100; // calm: no neon on the way to green
+      s.style.setProperty('--lv', `hsl(${Math.round(hue)} ${Math.round(88 - calm * 28)}% ${Math.round(60 - calm * 12)}%)`); s.style.setProperty('--glow', String(.12 + r * .12));
       s.classList.toggle('is-done', r === 1);
       mark.textContent = r === 1 ? '' : r < .4 ? 'Пока рано' : r < .75 ? 'Уже лучше' : 'Почти готово';
       title.textContent = rest.length ? `Готово ${k} из ${n}` : state.dataset.done!;
-      cta.classList.toggle('btn-light', !rest.length); cta.classList.toggle('btn-ghost', !!rest.length);
       if (!rest.length) { left.replaceChildren(el('p', state.dataset.ready)); return; }
       const ul = el('ul'), more = rest.length > 3 ? rest.length - 2 : 0;
       ul.append(...rest.slice(0, more ? 2 : 3).map((t) => el('li', t)), ...(more ? [el('li', `и ещё ${more}`, 'is-more')] : []));

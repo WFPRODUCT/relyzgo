@@ -45,7 +45,7 @@ const ld = [
       {b === 'features' ? <Features c={l.features} />
       : b === 'steps' ? <Steps c={l.steps} />
       : b === 'works' ? <Works c={l.works} calc={l.calc} promo={l.promo} items={worksOf(l, works.items)} />
-      : b === 'guide' ? <Guide c={guides[l.slug]} />
+      : b === 'guide' ? <Guide c={guides[l.slug]} art={({ 'distribuciya-yandeks-muzyka': 'yandex', 'distribuciya-vk-muzyka': 'vk' } as Record<string, string>)[l.slug]} />
       : b === 'reviews' ? <Reviews c={l.reviews} pick={l.reviews.pick} />
       : b === 'karaoke' ? <Karaoke c={l.karaoke} />
       : b === 'about' ? <AboutName c={l.about} />

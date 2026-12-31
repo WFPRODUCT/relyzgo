@@ -1,8 +1,9 @@
 ---
-// A landing page's own text section (src/guides.ts): four short answers in panels
+// A landing page's own text section (src/guides.ts): four short answers in glass panels.
+// art: the keychain of the page's platform (public/renders/<art>-md.webp) lies behind them: sharp in the open, out of focus only under the glass
 import type { Guide } from '../guides';
-interface Props { c: Guide }
-const { c } = Astro.props;
+interface Props { c: Guide; art?: string }
+const { c, art = 'promo' } = Astro.props;
 const [before, after] = c.title.split(c.accent);
 ---
 <section class="section guide" aria-labelledby="guide-title">
@@ -11,6 +12,7 @@ const [before, after] = c.title.split(c.accent);
   </div>
   <div class="container">
     <div class="guide-grid">
+      <div class="guide-art" aria-hidden="true"><img src={`/renders/${art}-md.webp`} width="720" height="973" alt="" loading="lazy" decoding="async" /></div>
       {c.items.map((i, n) => (
         <article class="guide-item reveal" style={`transition-delay:${(n % 2) * 0.08}s`}>
           <h3>{i.title}</h3>
@@ -22,13 +24,16 @@ const [before, after] = c.title.split(c.accent);
 </section>
 
 <style>
-  .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 80px; }
-  .guide-item { padding: 32px; border-radius: var(--radius-lg); }
+  .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 80px; position: relative; isolation: isolate; }
+  .guide-art { position: absolute; z-index: -1; inset: 0 -20px; overflow-x: clip; pointer-events: none; } /* clip: the turned picture must not widen the page on tablets */
+  .guide-art img { position: absolute; left: 50%; top: 50%; width: 540px; max-width: none; height: auto; translate: -50% -50%; rotate: 74deg; }
+  .guide-grid .guide-item { padding: 32px; border-radius: var(--radius-lg); background: radial-gradient(90% 100% at var(--gx, 0%) var(--gy, 0%), color-mix(in srgb, var(--c) 14%, transparent), transparent 72%), rgba(12, 13, 15, .5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
   .guide-item h3 { font-size: 20px; line-height: 28px; font-weight: 600; text-wrap: balance; }
-  .guide-item p { margin-top: 12px; font: 300 14px/22px var(--mono); color: var(--muted); }
+  .guide-item p { margin-top: 12px; font: 300 14px/22px var(--mono); color: rgba(255, 255, 255, .76); }
   @media (max-width: 767px) {
     .guide-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 48px; }
-    .guide-item { padding: 24px 20px; }
+    .guide-art { inset: -40px -20px; overflow: hidden; } .guide-art img { width: 82vw; rotate: -82deg; }
+    .guide-grid .guide-item { padding: 24px 20px; -webkit-backdrop-filter: blur(11px) saturate(1.4); backdrop-filter: blur(11px) saturate(1.4); }
     .guide-item h3 { font-size: 18px; line-height: 24px; }
   }
 </style>

@@ -10,6 +10,7 @@ import PromoTiles from '../components/PromoTiles.astro';
 import PromoPacks from '../components/PromoPacks.astro';
 import PromoCompare from '../components/PromoCompare.astro';
 import Reviews from '../components/Reviews.astro';
+import AboutName from '../components/AboutName.astro';
 import Deep from '../components/deep/Deep.astro';
 import Faq from '../components/Faq.astro';
 import PostCard from '../components/PostCard.astro';
@@ -52,13 +53,14 @@ const ld = [
     <PromoPacks c={p.packs} page={p.slug} packs={packsOf(p)} />
     <Features c={p.features} />
     {deepAfter('features').map((d) => <Deep {...d} cta={{ ...cta, ready: 'Выберите, скольким людям отправить сообщение, и оформите заказ.' }} />)}
-    <Guide c={p.guide} />
+    <Guide c={p.guide} art={artOf(p.slug)} />
     {deepAfter('guide').map((d) => <Deep {...d} cta={{ ...cta, ready: 'Выберите, скольким людям отправить сообщение, и оформите заказ.' }} />)}
     <Steps c={p.steps} />
     {deepAfter('steps').map((d) => <Deep {...d} cta={{ ...cta, ready: 'Выберите, скольким людям отправить сообщение, и оформите заказ.' }} />)}
     <PromoCompare c={p.compare} art={artOf(p.slug)} service={p.service} />
     {deepAfter('compare').map((d) => <Deep {...d} cta={{ ...cta, ready: 'Выберите, скольким людям отправить сообщение, и оформите заказ.' }} />)}
     <Reviews c={reviews} pick={reviews.pick} />
+    <AboutName c={p.about} />
     <Faq title={p.faq.title} items={p.faq.items} />
     {related.length > 0 && (
       <section class="section related" aria-labelledby="related-title">

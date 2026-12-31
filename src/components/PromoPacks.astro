@@ -8,6 +8,13 @@ interface Props { c: Promo['packs']; page: string; packs: Pack[] }
 const { c, page, packs } = Astro.props;
 const targets = targetsOf(page);
 const [before, after] = c.title.split(c.accent);
+// The top right corner of a card goes around the platform icons. n: the cut-out (icons + 8px of air), r: its inner corner, f: the two outer bends.
+const one = targets.length === 1;
+const [nw, nh, r, f] = one ? [40, 40, 18, 14] : [100, 36, 17, 14];
+const [bw, bh] = [nw + f, nh + f];
+const edge = `M0 0A${f} ${f} 0 0 1 ${f} ${f}V${nh - r}A${r} ${r} 0 0 0 ${f + r} ${nh}H${bw - f}A${f} ${f} 0 0 1 ${bw} ${bh}`;
+const corner = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${bw}' height='${bh}'><path d='${edge}H0Z'/></svg>`).replace(/'/g, '%27')}")`;
+const cut = `--cut:${corner};--bw:${bw}px;--bh:${bh}px`;
 ---
 <section class="section" id="packs" data-cta-hide aria-labelledby="packs-title">
   <div class="container head reveal">
@@ -15,19 +22,20 @@ const [before, after] = c.title.split(c.accent);
     <p>{c.text}</p>
   </div>
   <div class="container">
-    <div class="packs">
+    <div class={one ? 'packs' : 'packs is-many'} style={cut}>
       {packs.map((p, i) => (
         <article class="pack reveal" style={`transition-delay:${i * 0.08}s`}>
-          {/* the page's keychain behind the chosen pack: a colourless, hardly visible watermark */}
-          {i === 1 && <img class="pack-mark" src={`/renders/${artOf(page)}-md.webp`} width="720" height="973" alt="" aria-hidden="true" loading="lazy" decoding="async" />}
+          <div class="pack-bg" aria-hidden="true">
+            {/* the page's keychain behind the chosen pack: a colourless, hardly visible watermark */}
+            {i === 1 && <img class="pack-mark" src={`/renders/${artOf(page)}-md.webp`} width="720" height="973" alt="" loading="lazy" decoding="async" />}
+            <svg class="pack-edge" width={bw} height={bh} viewBox={`0 0 ${bw} ${bh}`} fill="none"><path d={edge} /></svg>
+          </div>
+          <span class="pack-logos" role="img" aria-label={targets.map((t) => t.tile).join(', ')}>
+            {targets.map((t) => <img src={`/logos/${t.logo === 'yandexmusic' ? 'yandexmusic-tile' : t.logo}.svg`} width="32" height="32" alt="" loading="lazy" decoding="async" />)}
+          </span>
           <h3>{p.name}</h3>
           <p class="pack-text">{p.text}</p>
-          <div class="pack-row">
-            <p class="pack-price">{p.price}</p>
-            <span class="pack-logos" role="img" aria-label={targets.map((t) => t.tile).join(', ')}>
-              {targets.map((t) => <img src={`/logos/${t.logo}.svg`} width="36" height="36" alt="" loading="lazy" decoding="async" />)}
-            </span>
-          </div>
+          <p class="pack-price">{p.price}</p>
           <ul>{p.items.map((t) => <li><Check size={18} aria-hidden="true" />{t}</li>)}</ul>
           <a class={i === 1 ? 'btn btn-light btn-sm' : 'btn btn-ghost btn-sm'} href={promoOrderHref(page, p.id)} aria-label={`Выбрать: ${p.name}`}>Выбрать<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a>
         </article>
@@ -39,22 +47,33 @@ const [before, after] = c.title.split(c.accent);
 
 <style>
   .packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 80px; }
-  .pack { display: flex; flex-direction: column; min-width: 0; padding: 32px; border-radius: var(--radius-lg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
-  .pack:nth-child(2) { background: radial-gradient(120% 70% at 50% 0%, rgba(var(--accent-rgb), .2), transparent 70%), var(--panel); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .45); }
-  .pack:nth-child(2) { position: relative; overflow: hidden; isolation: isolate; }
-  .pack-mark { position: absolute; z-index: -1; top: 50%; right: -72px; width: 400px; max-width: none; height: auto; translate: 0 -50%; rotate: 14deg; filter: grayscale(1) brightness(1.5); opacity: .05; pointer-events: none; }
+  .pack { --edge: var(--line); position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; padding: 32px; }
+  .pack:nth-child(2) { --edge: rgba(var(--accent-rgb), .45); }
+  /* the panel itself: everything but the corner, plus the corner with its cut-out */
+  .pack-bg { position: absolute; z-index: -1; inset: 0; overflow: hidden; border-radius: var(--radius-lg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge);
+    -webkit-mask: linear-gradient(#000 0 0) 0 0 / calc(100% - var(--bw) + 1px) 100% no-repeat, linear-gradient(#000 0 0) 0 100% / 100% calc(100% - var(--bh) + 1px) no-repeat, var(--cut) 100% 0 / var(--bw) var(--bh) no-repeat;
+    mask: linear-gradient(#000 0 0) 0 0 / calc(100% - var(--bw) + 1px) 100% no-repeat, linear-gradient(#000 0 0) 0 100% / 100% calc(100% - var(--bh) + 1px) no-repeat, var(--cut) 100% 0 / var(--bw) var(--bh) no-repeat; }
+  .pack:nth-child(2) .pack-bg { background: radial-gradient(120% 70% at 50% 0%, rgba(var(--accent-rgb), .2), transparent 70%), var(--panel); }
+  .pack-edge { position: absolute; top: 0; right: 0; stroke: var(--edge); stroke-width: 2; }
+  .pack-mark { position: absolute; top: 50%; right: -72px; width: 400px; max-width: none; height: auto; translate: 0 -50%; rotate: 14deg; filter: grayscale(1) brightness(1.5); opacity: .05; pointer-events: none; }
   .pack h3 { font-size: 24px; line-height: 32px; font-weight: 600; }
   .pack-text { margin-top: 8px; font: 300 14px/20px var(--mono); color: var(--muted); }
-  .pack-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
-  /* the platform of the page; on the general page all three, overlapping */
-  .pack-logos { display: flex; flex: none; }
-  .pack-logos img { width: 36px; height: 36px; border-radius: 50%; }
-  .pack-logos img + img { margin-left: -5px; box-shadow: 0 0 0 2px #0c0c0c; }
-  .pack-price { font: 700 28px/36px var(--sans); white-space: nowrap; }
+  /* yandexmusic-tile.svg: the black logo on dark grey, else its square is lost on the black page */
+  /* the platform of the page in the cut-out; on the general page all three in a row */
+  .pack-logos { position: absolute; top: 0; right: 0; display: flex; gap: 4px; }
+  .pack-logos img { width: 32px; height: 32px; border-radius: 10px; }
+  .is-many .pack-logos img { width: 28px; height: 28px; border-radius: 9px; }
+  .is-many h3 { font-size: 22px; }
+  .pack-price { margin-top: 24px; font: 700 28px/36px var(--sans); white-space: nowrap; }
   .pack ul { display: grid; gap: 12px; margin: 24px 0 32px; padding: 24px 0 0; border-top: 1px solid var(--line); list-style: none; }
   .pack li { display: flex; gap: 10px; font: 400 15px/22px var(--sans); }
   .pack li :global(svg) { flex: none; margin-top: 2px; color: var(--accent-light); }
   .pack .btn { width: 100%; margin-top: auto; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .is-many .pack { padding-inline: 24px; } .is-many h3 { font-size: 18px; } }
   @media (max-width: 1023px) { .packs { grid-template-columns: minmax(0, 1fr); max-width: 560px; margin-inline: auto; } }
   @media (max-width: 767px) { .packs { gap: 12px; margin-top: 48px; } .pack { padding: 24px 20px; } }
+  /* narrow phones: the name of the pack keeps clear of the icons */
+  @media (max-width: 379px) { .pack h3 { font-size: 20px; } }
+  @media (max-width: 359px) { .is-many h3 { font-size: 17px; } }
+  @media (max-width: 339px) { .packs h3 { font-size: 18px; } .is-many .pack { padding-top: 44px; } }
 </style>

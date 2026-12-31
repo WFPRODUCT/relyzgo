@@ -8,6 +8,7 @@ import RoyaltyCalc from '../components/RoyaltyCalc.astro';
 import CalcShowcase from '../components/showcase/Calc.astro';
 import Deep from '../components/deep/Deep.astro';
 import { calcDeep } from '../deep';
+import AboutName from '../components/AboutName.astro';
 import Faq from '../components/Faq.astro';
 import PostCard from '../components/PostCard.astro';
 import Footer from '../components/Footer.astro';
@@ -30,6 +31,16 @@ const faq = [
   { q: 'Можно ли получать деньги со Spotify из России?', a: 'Spotify не работает для слушателей в России, но трек можно выпустить туда для слушателей из других стран. Роялти начисляются, если за 12 месяцев у трека набралось не меньше 1000 прослушиваний.' },
   { q: 'Когда приходят деньги с прослушиваний?', a: 'Площадки присылают отчёты с задержкой в несколько месяцев. В relyzgo выплаты ежеквартальные, вывести деньги можно от 100 $ на балансе.' },
 ];
+// «about me» of this page
+const about = {
+  photoAlt: 'Влад Филипов, основатель relyzgo, о роялти артистов',
+  tagline: 'Привет, я Влад. Объясняю, как артисты получают роялти.',
+  story: [
+    'Мы сделали этот калькулятор, потому что площадки не публикуют свои ставки, а порядок сумм хочется понимать заранее.',
+    'У нас вы платите за выпуск один раз и забираете 100% роялти. Поэтому доля в расчёте такая, как в жизни.',
+    'Отчёты площадок приходят с задержкой, так что первые деньги с новой песни видны не сразу.',
+  ],
+};
 const related = platformOrder.map((k) => posts.find((x) => x.slug === rates[k].post)).filter((x): x is NonNullable<typeof x> => !!x);
 const ld = [
   { '@type': 'WebApplication', name: 'Калькулятор роялти relyzgo', url, applicationCategory: 'FinanceApplication', operatingSystem: 'Любая', inLanguage: 'ru', isAccessibleForFree: true,
@@ -111,6 +122,7 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
     </section>
 
     {calcDeep.map((b, i) => <Deep b={b} id={`deep-${i + 1}`} />)}
+    <AboutName c={about} />
     <Faq title="Частые вопросы о роялти" items={faq} />
 
     {related.length > 0 && (

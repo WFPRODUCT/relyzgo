@@ -88,6 +88,9 @@ img, svg { display: block; }
 .btn-light { background: #fff; color: #000; }
 .btn-ghost { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
 .btn-ghost:hover { background: rgba(255, 255, 255, .12); }
+/* on the page itself the button is solid: the grid of a panel must not show through (the hero and the menu keep the glass) */
+main .btn-ghost { background: #2c2d32; box-shadow: none; }
+main .btn-ghost:hover { background: #37383e; }
 .btn .glow { position: absolute; left: var(--x, -999px); top: var(--y, -999px); width: 80px; height: 80px; border-radius: 50%; background: var(--accent); filter: blur(18px); transform: translate(-50%, -50%); opacity: 0; transition: opacity .3s; pointer-events: none; z-index: -1; }
 .btn-light .glow { mix-blend-mode: multiply; opacity: 0; }
 .btn .glow { display: none; }
@@ -1371,7 +1374,7 @@ img, svg { display: block; }
    A new rounded block with such a layer inside goes to this list. */
 @supports (-webkit-touch-callout: none) {
   .hero, .preview, .footer-panel, .places-box, .cmp { clip-path: inset(0 round var(--radius-xl)); }
-  .tile, .pack:nth-child(2), .post-card { clip-path: inset(0 round var(--radius-lg)); }
+  .tile, .pack-bg, .post-card { clip-path: inset(0 round var(--radius-lg)); }
   .work:has(.player) { clip-path: inset(0 round 18px); }
   /* the blurred cover is 30% bigger than the card on every side: 30 / 160 = 18.75% cuts it to the card itself */
   .player-bg { clip-path: inset(18.75% round 18px); }
