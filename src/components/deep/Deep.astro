@@ -5,6 +5,7 @@ import Check from './Check.astro';
 import Rich from './Rich.astro';
 import { rowIcons } from './row-icons';
 import type { DeepBlock } from '../../deep';
+import { renders } from '../../deep';
 import { copy } from '../../site';
 interface Props { b: DeepBlock; id: string; cta?: { label: string; href: string; ready?: string } }
 const { b, id, cta = { label: copy.cta, href: '/order/#form' } } = Astro.props;
@@ -15,8 +16,8 @@ const [before, after] = glue(b.title).split(accent);
 ---
 <section class={`section deep deep-${b.kind}`} aria-labelledby={`${id}-title`}>
   {b.kind === 'story' && (
-    <div class="container"><div class={`duo${b.flip ? ' is-flip' : ''}${b.art === 'cup' ? ' is-box' : ''}`}>
-      {b.art === 'cup' && <div class="plate plate-side" aria-hidden="true"></div>}
+    <div class="container"><div class={`duo${b.flip ? ' is-flip' : ''}${b.art in renders ? ' is-box' : ''}${b.art === 'yandex' || b.art === 'bandlink' ? ' is-key' : ''}`}>
+      {b.art in renders && <div class="plate plate-side" aria-hidden="true"></div>}
       <div class="copy reveal">
         <h2 id={`${id}-title`}>{before.trimEnd()} <span class="red-grad">{accent}</span>{after}</h2>
         {b.text.map((p) => <p><Rich t={p} /></p>)}
@@ -65,7 +66,7 @@ const [before, after] = glue(b.title).split(accent);
   .duo { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: 64px; }
   .duo.is-flip { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } .is-flip .pic { order: -1; }
   .copy h2 { font-size: 36px; line-height: 44px; }
-  @media (min-width: 901px) { .pic > :global(.art:not(.is-cup)) { aspect-ratio: 3 / 2; } .pic > :global(.art:not(.is-cup) > .art-box) { inset-inline: 10%; } }
+  @media (min-width: 901px) { .pic > :global(.art:not(.is-render)) { aspect-ratio: 3 / 2; } .pic > :global(.art:not(.is-render) > .art-box) { inset-inline: 10%; } }
   /* one panel for the text and the render: the render rises above it and is cut by its bottom and right edges */
   .is-box { position: relative; isolation: isolate; gap: 24px; padding: 48px 0 48px 52px; }
   /* the dark panel is a layer of its own: lit beside the render, with a thin even grid melting from that corner, and dissolving into the page on the far side */
@@ -127,7 +128,7 @@ const [before, after] = glue(b.title).split(accent);
   @media (max-width: 767px) {
     h2, .split-head h2, .copy h2 { font-size: 28px; line-height: 36px; letter-spacing: -.4px; }
     .side-head > p { font-size: 16px; line-height: 25px; }
-    .duo.is-box { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 32px 20px 0; } .is-box .pic { width: auto; height: 70vw; margin: 0 -20px; } .is-box .copy h2 { text-align: center; }
+    .duo.is-box { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 32px 20px 0; } .is-box .pic { width: auto; height: 70vw; margin: 0 -20px; } .is-key .pic { height: 58vw; } .is-box .copy h2 { text-align: center; }
     .plate-side, .plate-up { -webkit-mask-image: linear-gradient(to top, #000 35%, rgba(0, 0, 0, .15)); mask-image: linear-gradient(to top, #000 35%, rgba(0, 0, 0, .15)); }
     .copy ul, .copy ul.is-three { grid-template-columns: minmax(0, 1fr); gap: 14px; }
     /* the panel holds the heading and the render, the cards to swipe lie under it */
@@ -150,4 +151,5 @@ const [before, after] = glue(b.title).split(accent);
     .days h3 { font-size: 18px; line-height: 26px; }
   }
   @media (max-width: 339px) { h2, .split-head h2, .copy h2 { font-size: 24px; line-height: 31px; } }
+  @media (max-width: 339px) { .is-box h2 { font-size: 22px; } }
 </style>

@@ -9,9 +9,10 @@ import ShieldCheck from '@lucide/astro/icons/shield-check';
 import AudioLines from '@lucide/astro/icons/audio-lines';
 import FileText from '@lucide/astro/icons/file-text';
 import { reach } from '../../promo';
-import type { ArtName } from '../../deep';
+import { renders, type ArtName, type RenderName } from '../../deep';
 interface Props { name: ArtName; alt: string; cover?: string; logo?: string; wide?: boolean }
 const { name, alt, cover = 'release-04', logo, wide } = Astro.props;
+const render = name in renders ? renders[name as RenderName] : undefined;
 const img = (f: string) => `/works/${f}-sm.webp`;
 const logoSrc = (l: string) => `/logos/${l}.svg`;
 const bars = (n: number, seed = 7) => Array.from({ length: n }, (_, i) => Math.round(22 + 74 * Math.abs(Math.sin(i * 0.9 + seed) * Math.cos(i * 0.37 + seed * 2))));
@@ -31,7 +32,7 @@ const cities = [[238, 168], [352, 142], [300, 232], [402, 226], [214, 282], [330
 const days = Array.from({ length: 28 }, (_, i) => i + 1);
 const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресейв', 17: 'Рассылка', 26: 'Релиз' };
 ---
-<div class={`art${wide ? ' is-wide' : ''}${name === 'cup' ? ' is-cup' : ''}${name === 'price' || name === 'odds' ? ' is-chart' : ''}`} role="img" aria-label={alt}>
+<div class={`art${wide ? ' is-wide' : ''}${render ? ' is-render' : ''}${name === 'price' || name === 'odds' ? ' is-chart' : ''}`} role="img" aria-label={alt}>
   {name === 'price' && <div class="curve" aria-hidden="true">
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">
       <defs>
@@ -46,7 +47,7 @@ const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресей
     {dots.map((d) => <small style={`left:${d.x}%`}>{d.n > 9999 ? '10\u00a0000' : d.n}</small>)}
   </div>}
   <div class="art-box"><div class="art-in" aria-hidden="true">
-  {name === 'cup' && <><img class="cup" src="/renders/cup.webp" srcset="/renders/cup-sm.webp 560w, /renders/cup.webp 1100w" sizes="(max-width: 767px) 110vw, 640px" width="1100" height="1038" alt="" loading="lazy" decoding="async" /></>}
+  {render && <><img class={`render r-${name}`} src={`/renders/${name}.webp`} srcset={`${render.small}, /renders/${name}.webp ${render.w}w`} sizes={`(max-width: 767px) 110vw, ${render.size}`} width={render.w} height={render.h} alt="" loading="lazy" decoding="async" /></>}
   {name === 'mail' && <>
     <svg class="fill" viewBox="0 0 600 500" preserveAspectRatio="xMidYMid slice">{[120, 185, 250, 315].map((r, i) => <circle cx="300" cy="250" r={r} class="ring" style={`opacity:${0.5 - i * 0.1}`} />)}</svg>
     {[[14, 20], [84, 16], [91, 56], [9, 62], [24, 88], [77, 87], [50, 8]].map(([x, y], i) => <span class="dot" style={`left:${x}%;top:${y}%;--d:${i * 0.35}s`}><Headphones /></span>)}
@@ -148,12 +149,13 @@ const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресей
   .art img { object-fit: cover; }
   .art b { font-weight: 600; } .art i, .art em { font-style: normal; } .art small { font-size: 1em; color: var(--dim); }
   .art .fill { position: absolute; inset: 0; width: 100%; height: 100%; }
-  /* cup: stands in the shared panel of its block (Deep.astro, .is-box), rises above it and is cut by the bottom and right edges */
-  .is-cup { position: absolute; inset: 0; aspect-ratio: auto; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
-  .is-cup .art-box { inset: -56px 0 0 -12%; overflow: hidden; clip-path: inset(0 round 0 0 var(--radius-xl) 0); }
-  .cup { position: absolute; top: 0; right: -27%; width: 116%; max-width: none; height: 112%; } .art .cup { object-fit: contain; object-position: 100% 100%; }
-  @media (max-width: 900px) { .cup { right: -31%; width: 128%; height: 117%; } }
-  @media (max-width: 767px) { .is-cup .art-box { top: 0; left: 0; } .cup { right: -18%; width: 114%; height: auto; } }
+  /* renders: stand in the shared panel of its block (Deep.astro, .is-box), rises above it and is cut by the bottom and right edges */
+  .is-render { position: absolute; inset: 0; aspect-ratio: auto; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+  .is-render .art-box { inset: -56px 0 0 -12%; overflow: hidden; clip-path: inset(0 round 0 0 var(--radius-xl) 0); }
+  .render { position: absolute; top: 0; right: -27%; width: 116%; max-width: none; height: 112%; } .art .render { object-fit: contain; object-position: 100% 100%; }
+  .r-capsule { right: -16%; width: 112%; height: 116%; } .r-yandex, .r-bandlink { right: -4%; width: 100%; height: 124%; }
+  @media (max-width: 900px) { .r-cup { right: -37%; width: 128%; height: 117%; } .r-yandex, .r-bandlink { top: auto; bottom: -12%; right: -16%; width: 106%; height: auto; } }
+  @media (max-width: 767px) { .is-render .art-box { top: 0; left: 0; } .r-cup { right: -18%; width: 114%; height: auto; } .r-capsule { right: -6%; width: 104%; height: auto; } /* the keychain lies on its side, as on the order page: bigger balls in a lower block */ .r-yandex, .r-bandlink { top: 43vw; right: auto; bottom: auto; left: 64%; width: 86vw; translate: -50% -50%; rotate: 90deg; } }
   .ring { fill: none; stroke: var(--accent); stroke-width: 1; }
   .wire { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 8; stroke-linecap: round; opacity: .75; vector-effect: non-scaling-stroke; }
   .pill { display: inline-flex; align-items: center; justify-content: center; gap: .5em; padding: .65em 1.1em; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 700; white-space: nowrap; }
@@ -247,7 +249,7 @@ const marks: Record<number, string> = { 3: 'Загрузка', 10: 'Пресей
   .album { display: grid; grid-template-columns: 34cqw 40cqw; align-items: center; gap: 5cqw; } .album > img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 3.4cqw; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 0 14cqw rgba(var(--accent-rgb), .35); }
   .album span { display: flex; align-items: baseline; gap: 2cqw; padding: 2.2cqw 0; color: var(--dim); white-space: nowrap; } .album span + span { border-top: 1px solid rgba(255, 255, 255, .09); } .album span b { flex: 1; font-weight: 500; } .album .is-on { color: #fff; } .album .is-on i { color: var(--accent-light); }
   /* iPhone and iPad: the same fix as at the end of global.css */
-  @supports (-webkit-touch-callout: none) { .art:not(.is-cup) { clip-path: inset(0 round var(--radius-xl)); } .hs-bg { clip-path: inset(14.3%); } .acard { clip-path: inset(0 round 5cqw 5cqw 0 0); } }
+  @supports (-webkit-touch-callout: none) { .art:not(.is-render) { clip-path: inset(0 round var(--radius-xl)); } .hs-bg { clip-path: inset(14.3%); } .acard { clip-path: inset(0 round 5cqw 5cqw 0 0); } }
   /* lyrics */
   .lyrics { width: 68cqw; } .lyrics .clip-top { margin-bottom: 4cqw; } .lyrics .clip-top img { width: 12cqw; height: 12cqw; border-radius: 2.2cqw; } .lyrics .clip-top b { font-size: 1.3em; }
   .lyrics p { margin: 0; padding: 1.1cqw 0; font-size: 1.75em; font-weight: 600; line-height: 1.3; color: rgba(255, 255, 255, .3); white-space: nowrap; } .lyrics p.is-on { color: #fff; }

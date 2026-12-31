@@ -156,14 +156,14 @@ const io = new IntersectionObserver((entries) => entries.forEach((e) => {
 }), { rootMargin: '0px 0px -10% 0px' });
 document.querySelectorAll('.reveal, [data-fan]').forEach((el) => io.observe(el));
 
-// Blog article: the order bar on phones shows after the hero and hides at the bottom order card / footer; contents highlight the current section
+// Order bar on phones (CtaBar.astro): shows once the first screen's own button is gone, hides over blocks with order buttons and the footer. In articles the contents highlight the current section
 const ctaBar = document.querySelector<HTMLElement>('[data-cta-bar]');
 if (ctaBar) {
   let pastHero = false, atEnd = false;
   const sync = () => ctaBar.classList.toggle('is-shown', pastHero && !atEnd);
-  const heroEl = document.querySelector('[data-page-hero]');
+  const heroEl = document.querySelector('.hero-actions') ?? document.querySelector('[data-page-hero]');
   if (heroEl) new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting && e.boundingClientRect.top < 0; sync(); }).observe(heroEl);
-  const ends = [...document.querySelectorAll('[data-post-end], .footer')];
+  const ends = [...document.querySelectorAll('[data-post-end], [data-cta-hide], .footer')];
   const seen = new Set<Element>();
   const endIo = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))); atEnd = seen.size > 0; sync(); });
   ends.forEach((el) => endIo.observe(el));

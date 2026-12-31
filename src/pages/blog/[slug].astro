@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import PostCard from '../../components/PostCard.astro';
 import Footer from '../../components/Footer.astro';
+import CtaBar from '../../components/CtaBar.astro';
 import SocialIcon from '../../components/SocialIcon.astro';
 import Plus from '@lucide/astro/icons/plus';
 import RoyaltyCalc from '../../components/RoyaltyCalc.astro';
@@ -108,10 +109,5 @@ const ld = [
     </section>
   </main>
   <Footer />
-  <div class="cta-bar" data-cta-bar>
-    {/* the three main platforms instead of release covers: the bar is about where the track comes out */}
-    <span class="ava-stack" aria-hidden="true">{['yandexmusic', 'vkmusic', 'zvuk'].map((l) => <img src={`/logos/${l}.svg`} width="32" height="32" alt="" loading="lazy" decoding="async" />)}</span>
-    <span class="cta-bar-text"><b><span class="cb-long">{copy.post.barLong}</span><span class="cb-short">{copy.post.barShort}</span> {copy.post.barPrice}</b><small><span class="cb-long">{copy.post.barDaysLong}</span>{copy.post.barDays}</small></span>
-    <a class="cta-bar-btn" href="/order/#form">Заказать<ArrowUpRight size={16} aria-hidden="true" class="btn-arrow" /></a>
-  </div>
+  <CtaBar />
 </Base>

@@ -11,6 +11,7 @@ import { calcDeep } from '../deep';
 import Faq from '../components/Faq.astro';
 import PostCard from '../components/PostCard.astro';
 import Footer from '../components/Footer.astro';
+import CtaBar from '../components/CtaBar.astro';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import { posts } from '../blog';
 import { rates, platformOrder, calcPage } from '../royalty';
@@ -52,7 +53,7 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
 <Base title={p.title} description={p.description} path={p.path} ld={ld}>
   <PageHero crumbs={[['Главная', '/'], ['Калькулятор роялти']]} h1={p.h1} lead={p.lead} platforms={order.platforms} />
   <main>
-    <section class="calc-page" aria-label="Калькулятор">
+    <section class="calc-page" data-cta-hide aria-label="Калькулятор">
       <div class="container">
         <RoyaltyCalc id="calc" head={false} />
       </div>
@@ -122,6 +123,7 @@ const tile = ([f, x, y, size, rot, front, d]: (typeof emoji)[number]) => ({ f, c
     )}
   </main>
   <Footer />
+  <CtaBar />
 </Base>
 
 <style>

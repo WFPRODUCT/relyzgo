@@ -36,7 +36,7 @@
     /* renders settle into their place; the timeline belongs to the panel, because the picture itself is cropped by a box */
     .split { view-timeline: --m-split; } .duo.is-box { view-timeline: --m-box; }
     .balls img { animation: m-settle linear both; animation-timeline: --m-split; animation-range: entry 0% cover 50%; }
-    .is-cup .cup { animation: m-settle linear both; animation-timeline: --m-box; animation-range: entry 0% cover 50%; }
+    .is-render .render { animation: m-settle linear both; animation-timeline: --m-box; animation-range: entry 0% cover 50%; }
   }
 }
 @keyframes m-up { from { opacity: 0; translate: 0 20px; } }

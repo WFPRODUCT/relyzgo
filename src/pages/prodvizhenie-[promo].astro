@@ -14,7 +14,8 @@ import Deep from '../components/deep/Deep.astro';
 import Faq from '../components/Faq.astro';
 import PostCard from '../components/PostCard.astro';
 import Footer from '../components/Footer.astro';
-import { promos, promoTargets, artOf, packsOf, promoPath, promoOrderHref, promoReady, type Promo } from '../promo';
+import CtaBar from '../components/CtaBar.astro';
+import { promos, promoTargets, targetsOf, artOf, packsOf, promoPath, promoOrderHref, promoReady, type Promo } from '../promo';
 import { promoDeep, promoReviews } from '../deep';
 import { posts } from '../blog';
 import { site } from '../site';
@@ -69,4 +70,5 @@ const ld = [
     )}
   </main>
   <Footer c={p.footer} cta={cta} />
+  <CtaBar logos={targetsOf(p.slug).map((t) => t.logo)} long={p.kind === 'presave' ? 'Продвижение пресейва от' : 'Продвижение трека от'} short="От" price={packsOf(p)[0].price} noteLong="" note={packsOf(p)[0].name} href={cta.href} />
 </Base>

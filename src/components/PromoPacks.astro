@@ -9,7 +9,7 @@ const { c, page, packs } = Astro.props;
 const targets = targetsOf(page);
 const [before, after] = c.title.split(c.accent);
 ---
-<section class="section" id="packs" aria-labelledby="packs-title">
+<section class="section" id="packs" data-cta-hide aria-labelledby="packs-title">
   <div class="container head reveal">
     <h2 id="packs-title">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
     <p>{c.text}</p>

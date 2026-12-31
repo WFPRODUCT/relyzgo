@@ -4,7 +4,15 @@
 //   «Импульс» and «Нитро» — bandlink.media/impulse1, cnews.ru 2025-07-21, upsound.org (5 000 listeners, donations, verification);
 //   «ФастТрек» — vk.ru/@vkmusic-fasttrek-bystryi-put-vashego-treka-k-novym-slushatelyam; Spotify — support.spotify.com/artists;
 //   the 71% and 89% of «Моя волна» — band.link/blog/presave-guide.
-export type ArtName = 'mail' | 'wave' | 'curve' | 'price' | 'odds' | 'shares' | 'presave' | 'calendar' | 'flow' | 'card' | 'tags' | 'rights' | 'player' | 'globe' | 'tracks' | 'lyrics' | 'cup';
+export type ArtName = 'mail' | 'wave' | 'curve' | 'price' | 'odds' | 'shares' | 'presave' | 'calendar' | 'flow' | 'card' | 'tags' | 'rights' | 'player' | 'globe' | 'tracks' | 'lyrics' | RenderName;
+// 3D renders: the block becomes one panel, the render rises above it (public/renders)
+export type RenderName = 'cup' | 'capsule' | 'yandex' | 'bandlink';
+export const renders: Record<RenderName, { small: string; w: number; h: number; size: string }> = {
+  cup: { small: '/renders/cup-sm.webp 560w', w: 1100, h: 1038, size: '640px' },
+  capsule: { small: '/renders/capsule-md.webp 720w', w: 1280, h: 1307, size: '600px' },
+  yandex: { small: '/renders/yandex-md.webp 720w', w: 1280, h: 1730, size: '460px' },
+  bandlink: { small: '/renders/bandlink-md.webp 720w', w: 1280, h: 1730, size: '460px' },
+};
 interface Common { after: string; title: string; accent: string }
 export type DeepBlock =
   | (Common & { kind: 'story'; art: ArtName; alt: string; cover?: string; logo?: string; flip?: boolean; text: string[]; list?: [string, string][] })
@@ -94,11 +102,11 @@ export const promoDeep: Record<string, DeepBlock[]> = {
   ],
   'yandeks-muzyka': [
     {
-      kind: 'story', after: 'guide', art: 'curve', alt: 'Пример двух графиков: одну песню переключают в первые секунды, другую дослушивают до конца',
+      kind: 'story', after: 'guide', art: 'yandex', alt: 'Брелок с тремя шарами и логотипом Яндекс Музыки',
       title: 'Почему трек не попадает в рекомендации', accent: 'не попадает в рекомендации',
       text: [
         'Чаще всего алгоритму просто не на что опереться: песню включили десять друзей с разными вкусами, и непонятно, кому советовать её дальше.',
-        'Вторая причина видна на графике. Если большинство переключает песню на вступлении, новым людям её предлагают реже.',
+        'Вторая причина в первых секундах. Если большинство переключает песню на вступлении, новым людям её предлагают реже.',
       ],
       list: [
         ['Долгое вступление.', 'Оставьте его для концерта, а в релизе начните с голоса или яркого мотива.'],
@@ -121,7 +129,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
       note: 'Условия «Импульса» и «Нитро» проверили в декабре 2026 года. Точные требования к вашему аккаунту видны в кабинете BandLink.',
     },
     {
-      kind: 'story', after: 'steps', art: 'wave', flip: true, cover: 'release-08', alt: 'Обложка трека на волнах рекомендаций среди других релизов',
+      kind: 'story', after: 'steps', art: 'capsule', alt: 'Прозрачная капсула с шарами, на которых логотипы музыкальных площадок',
       title: 'Чем рассылка помогает «Моей волне»', accent: '«Моей волне»',
       text: [
         'Мы не управляем рекомендациями и не можем поставить туда песню. Зато можем привести первых людей, которым она действительно понравится.',
@@ -130,7 +138,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
       ],
     },
     {
-      kind: 'story', after: 'compare', art: 'card', cover: 'release-12', logo: 'yandexmusic', alt: 'Карточка артиста в Яндекс Музыке с фото, кнопкой «Слушать» и списком релизов',
+      kind: 'story', after: 'compare', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Карточка артиста до первой рассылки', accent: 'до первой рассылки',
       text: [
         'После удачной песни слушатель открывает имя артиста. Если там пустая страница, он уходит, и второго шанса может не быть.',
@@ -159,7 +167,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
   ],
   'vk-muzyka': [
     {
-      kind: 'story', after: 'guide', art: 'player', cover: 'release-14', alt: 'Волна трека с выделенным отрывком: 35 секунд припева для VK Клипов',
+      kind: 'story', after: 'guide', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Отрывок, который ведёт к песне', accent: 'ведёт к песне',
       text: [
         'ВКонтакте песню часто узнают по отрывку: он звучит в клипах, историях и записях. Если в ролике и в сообщении один и тот же момент, человек вспомнит его и включит трек целиком.',
@@ -212,7 +220,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
   ],
   spotify: [
     {
-      kind: 'story', after: 'features', art: 'globe', alt: 'Глобус из точек: трек расходится по городам разных стран',
+      kind: 'story', after: 'features', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Кому из русскоязычных артистов нужен Spotify', accent: 'нужен Spotify',
       text: [
         'Внутри России сервис не работает с 2022 года, поэтому как главная площадка он подходит не всем. Но у него больше 700 миллионов слушателей в других странах.',
@@ -251,7 +259,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
       ],
     },
     {
-      kind: 'story', after: 'compare', art: 'tags', flip: true, alt: 'Данные релиза: исполнитель, название, гость, авторы слов и музыки, язык песни',
+      kind: 'story', after: 'compare', art: 'capsule', alt: 'Прозрачная капсула с шарами, на которых логотипы музыкальных площадок',
       title: 'Данные, по которым вас находят за рубежом', accent: 'находят за рубежом',
       text: [
         'Иностранный слушатель не введёт имя кириллицей. Решите до релиза, как пишется ваш псевдоним латиницей, и больше его не меняйте.',
@@ -279,7 +287,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
   ],
   bandlink: [
     {
-      kind: 'story', after: 'features', art: 'presave', cover: 'release-07', alt: 'Страница пресейва на телефоне: обложка, дата релиза и кнопки музыкальных площадок',
+      kind: 'story', after: 'features', art: 'bandlink', alt: 'Брелок с тремя красными шарами и звездой BandLink',
       title: 'Что видит слушатель на странице пресейва', accent: 'на странице пресейва',
       text: [
         'Человек открывает ссылку из сообщения и попадает на вашу страницу в BandLink. Там обложка, дата выхода и список сервисов. Он выбирает свой, входит в аккаунт и сохраняет релиз.',
@@ -292,7 +300,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
       ],
     },
     {
-      kind: 'story', after: 'guide', art: 'odds', flip: true, alt: 'График BandLink: 10 слушателей дают шанс 71%, 100 слушателей — 89%',
+      kind: 'story', after: 'guide', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Как первые слушатели влияют на рекомендации', accent: 'влияют на рекомендации',
       text: [
         'BandLink приводит данные Яндекс Музыки: если сразу после выхода песню послушают 10 человек, «Моя волна» подхватит её на следующий день с вероятностью 71%. Если 100 человек, то 89%.',
@@ -313,7 +321,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
       ],
     },
     {
-      kind: 'story', after: 'table', art: 'calendar', alt: 'Календарь релиза: загрузка трека, пресейв, рассылка анонса и день выхода',
+      kind: 'story', after: 'table', art: 'capsule', alt: 'Прозрачная капсула с шарами, на которых логотипы музыкальных площадок',
       title: 'За сколько дней до релиза запускать анонс', accent: 'запускать анонс',
       text: ['Страницу пресейва лучше сделать, как только дистрибьютор принял релиз и выдал UPC. А вот рассказывать о ней стоит в три захода.'],
       list: [
@@ -344,7 +352,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
 export const landingDeep: Record<string, DeepBlock[]> = {
   'distribuciya-yandeks-muzyka': [
     {
-      kind: 'story', after: 'guide', art: 'tags', alt: 'Карточка данных релиза для Яндекс Музыки: исполнитель, название, гость, авторы и язык',
+      kind: 'story', after: 'guide', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Как заполнить данные, чтобы релиз не вернули', accent: 'чтобы релиз не вернули',
       text: [
         'Имя, название и авторы выглядят мелочью, но именно по ним песня находит свою карточку, а деньги доходят до нужного человека. Исправлять их после выхода дольше, чем проверить до отправки.',
@@ -370,7 +378,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
       ],
     },
     {
-      kind: 'story', after: 'faq', art: 'card', flip: true, cover: 'release-02', logo: 'yandexmusic', alt: 'Карточка нового артиста в Яндекс Музыке со списком релизов',
+      kind: 'story', after: 'faq', art: 'yandex', alt: 'Брелок с тремя шарами и логотипом Яндекс Музыки',
       title: 'Что делать после выхода в Яндекс Музыке', accent: 'после выхода',
       text: [
         'Релиз появился в поиске, и с этого дня песня может набирать слушателей. Первые недели важнее всего: вокруг новинки есть повод говорить.',
@@ -399,7 +407,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
       ],
     },
     {
-      kind: 'story', after: 'guide', art: 'player', flip: true, cover: 'release-09', alt: 'Отрывок трека для VK Клипов, выделенный на звуковой волне',
+      kind: 'story', after: 'guide', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Какой отрывок услышат в VK Клипах', accent: 'в VK Клипах',
       text: [
         'К релизу привязывается сниппет: 35 секунд, которые звучат в клипах и историях. Если не выбрать начало, отсчёт пойдёт с 60-й секунды, и туда может попасть проигрыш.',
@@ -427,7 +435,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
   ],
   'distribuciya-ii-muzyki': [
     {
-      kind: 'story', after: 'steps', art: 'rights', alt: 'Папка к релизу: чек за платный тариф, дата скачивания, свой текст, голос и обложка',
+      kind: 'story', after: 'steps', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Чем подтвердить права на песню из нейросети', accent: 'на песню из нейросети',
       text: [
         'Площадка может спросить, откуда у вас трек, и через месяц после релиза, и через год. Проще сложить всё в одну папку сразу, пока подписка активна.',
@@ -470,7 +478,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
   ],
   'vypusk-albuma': [
     {
-      kind: 'story', after: 'features', art: 'tracks', cover: 'release-10', alt: 'Обложка альбома и порядок треков: заглавная песня, сингл, спокойный трек, фит и финал',
+      kind: 'story', after: 'features', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Как расставить песни в альбоме', accent: 'песни в альбоме',
       text: [
         'Новый слушатель редко включает альбом с середины. Он пробует первую песню, иногда вторую, и решает, оставаться ли.',
@@ -512,7 +520,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
   ],
   'kak-vypustit-pesnyu': [
     {
-      kind: 'story', after: 'steps', art: 'flow', cover: 'release-15', alt: 'Путь песни: файл и обложка проходят проверку и расходятся по пяти площадкам',
+      kind: 'story', after: 'steps', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Что происходит с песней после отправки', accent: 'после отправки',
       text: [
         'Вы загружаете песню один раз, а копии для каждой площадки готовим мы. Им нужны одни и те же запись, обложка и данные, но проверяет их каждая по-своему.',
@@ -566,7 +574,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
       ],
     },
     {
-      kind: 'story', after: 'guide', art: 'card', cover: 'release-13', alt: 'Первая карточка артиста: фото, имя, кнопка «Слушать» и дебютный трек',
+      kind: 'story', after: 'guide', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Что появится у вас после первого релиза', accent: 'после первого релиза',
       text: [
         'Дебютный трек открывает вам дверь на площадки. Даже если его услышат сто человек, вторую песню вы будете выпускать уже не с нуля.',
@@ -607,7 +615,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
       note: 'relyzgo работает по третьей модели: 1690 ₽ за трек, без продлений и без доли с роялти.',
     },
     {
-      kind: 'story', after: 'guide', art: 'shares', flip: true, alt: 'Сравнение: при доле 30% артист получит 7000 ₽ из 10 000, при 15% — 8500, в relyzgo — все 10 000',
+      kind: 'story', after: 'guide', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
       title: 'Сколько заберёт процент дистрибьютора', accent: 'процент дистрибьютора',
       text: [
         'Доля в 15% кажется маленькой, пока песню слушают мало. С каждых 10 000 ₽ роялти это уже 1500 ₽, и платить их вы будете всё время, пока трек лежит на площадках.',
@@ -635,7 +643,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
 /** The calculator page: src/pages/kalkulyator-royalti.astro. */
 export const calcDeep: DeepBlock[] = [
   {
-    kind: 'story', after: 'calc', art: 'curve', alt: 'График: песня, которую переключили до 30 секунд, и песня, которую дослушали',
+    kind: 'story', after: 'calc', art: 'cup', alt: 'Чёрный кубок с цветными наклейками «100%»',
     title: 'За какое прослушивание платят', accent: 'прослушивание платят',
     text: ['Счётчик и деньги считают по-разному. Чтобы включение попало в отчёт, должны совпасть несколько условий.'],
     list: [
@@ -659,7 +667,7 @@ export const calcDeep: DeepBlock[] = [
     ],
   },
   {
-    kind: 'story', after: 'calc', art: 'shares', flip: true, alt: 'Сколько артист получит с 10 000 ₽ при доле дистрибьютора 30%, 15% и 0%',
+    kind: 'story', after: 'calc', art: 'capsule', alt: 'Прозрачная капсула с шарами, на которых логотипы музыкальных площадок',
     title: 'Как проверить расчёт по своему отчёту', accent: 'по своему отчёту',
     text: ['Оценки помогают до релиза. Когда придёт первый отчёт, считайте по нему: свои цифры точнее любых средних.'],
     list: [

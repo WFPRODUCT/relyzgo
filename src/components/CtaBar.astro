@@ -1,0 +1,15 @@
+---
+// The order bar that sticks to the bottom of phones and tablets (max 1024px) on articles and landing pages.
+// It comes up after the first screen and steps aside where the page has its own order buttons: main.ts, [data-cta-bar] and [data-cta-hide].
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import { copy } from '../site';
+interface Props { logos?: string[]; long?: string; short?: string; price?: string; noteLong?: string; note?: string; href?: string }
+const b = copy.post;
+const { logos = ['yandexmusic', 'vkmusic', 'zvuk'], long = b.barLong, short = b.barShort, price = b.barPrice, noteLong = b.barDaysLong, note = b.barDays, href = '/order/#form' } = Astro.props;
+---
+<div class="cta-bar" data-cta-bar>
+  {/* the platforms instead of release covers: the bar is about where the track comes out */}
+  <span class="ava-stack" aria-hidden="true">{logos.map((l) => <img src={`/logos/${l}.svg`} width="32" height="32" alt="" loading="lazy" decoding="async" />)}</span>
+  <span class="cta-bar-text"><b><span class="cb-long">{long}</span><span class="cb-short">{short}</span> {price}</b><small>{noteLong && <span class="cb-long">{noteLong}</span>}{note}</small></span>
+  <a class="cta-bar-btn" href={href}>Заказать<ArrowUpRight size={16} aria-hidden="true" class="btn-arrow" /></a>
+</div>
