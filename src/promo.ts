@@ -90,6 +90,7 @@ export interface Promo {
   intro: string;
   ticker: { icon: 'disc' | 'bot' | 'percent' | 'shield' | 'users' | 'zap' | 'mic'; text: string }[];
   places?: { title: string; accent: string; text: string; cta: string }; // the block with the capsule, general page only
+  tiles?: { title: string; accent: string; text: string; names: Record<string, [string, string]> }; // product cards of the platforms; names: by slug
   features: { title: string; accent: string; text: string; items: { icon: string; color: string; title: string; text: string }[] };
   guide: { title: string; accent: string; items: { title: string; text: string }[] };
   steps: { title: string; items: { title: string; text: string }[] };
@@ -123,6 +124,11 @@ export const promos: Promo[] = [
     ],
     // Wordstat, December 2026: «продвижение песни» 1138, «продвижение релиза» 882, «продвижение альбома» 265, «продвижение музыкантов» 222,
     // «продвижение музыки на площадках» 53. The other headings of the page hold «музыки», «артистов» and «трека»
+    tiles: {
+      title: 'Продвижение на музыкальных площадках', accent: 'музыкальных площадках',
+      text: 'У каждой площадки свои слушатели. Выберите, где людям открыть вашу песню.',
+      names: { 'yandeks-muzyka': ['трека', 'в Яндекс Музыке'], 'vk-muzyka': ['трека', 'в VK Музыке'], spotify: ['трека', 'в Spotify'], bandlink: ['пресейва', 'в BandLink'] },
+    },
     places: {
       title: 'Продвижение песен, релизов и\u00a0альбомов', accent: 'песен, релизов и\u00a0альбомов',
       text: 'Показываем треки музыкантов новым слушателям на стриминговых площадках: в Яндекс Музыке, VK Музыке и Spotify. А до выхода релиза приглашаем на пресейв в BandLink.',

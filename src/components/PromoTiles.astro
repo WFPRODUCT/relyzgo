@@ -1,0 +1,74 @@
+---
+// Product cards of the platforms on the general promotion page: picture, name, price, button; the whole card leads to the platform's own page.
+// The picture looks like the cover of the promotion order: the platform's keychain, its light and the brand mark. The light is CSS and not a
+// canvas: four more WebGL scenes would be too heavy for phones.
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Logo from './Logo.astro';
+import { artOf, packsOf, promoPath, promos, targetsOf, type Promo } from '../promo';
+interface Props { c: NonNullable<Promo['tiles']> }
+const { c } = Astro.props;
+const [before, after] = c.title.split(c.accent);
+const tiles = promos.filter((p) => c.names[p.slug]).map((p) => ({
+  path: promoPath(p), art: artOf(p.slug), glow: targetsOf(p.slug)[0].glow, name: c.names[p.slug],
+  price: packsOf(p).reduce((a, b) => (b.rub < a.rub ? b : a)).price,
+}));
+---
+<section class="section" aria-labelledby="tiles-title">
+  <div class="container head reveal">
+    <h2 id="tiles-title">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
+    <p>{c.text}</p>
+  </div>
+  <div class="container">
+    <ul class="tiles">
+      {tiles.map((t, i) => (
+        <li class="reveal" style={`transition-delay:${i * 0.08}s`}>
+          <a class="tile" href={t.path} style={`--glow:${t.glow}`}>
+            <span class="tile-pic" aria-hidden="true">
+              <span class="tile-light"></span>
+              <span class="tile-mark"><Logo /></span>
+              <span class="grain"></span>
+              <img src={`/renders/${t.art}-md.webp`} width="720" height="973" alt="" loading="lazy" decoding="async" />
+            </span>
+            <h3>Продвижение <i>{t.name[0]}</i> <span>{t.name[1]}</span></h3>
+            <p class="tile-price">от {t.price}</p>
+            <span class="btn btn-ghost btn-sm">Подробнее<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 16px; margin: 80px 0 0; padding: 0; list-style: none; }
+  .tile { display: flex; flex-direction: column; height: 100%; border-radius: var(--radius-xl); }
+  .tile-pic { position: relative; display: block; aspect-ratio: 1; overflow: hidden; isolation: isolate; border-radius: var(--radius-xl); background: color-mix(in srgb, rgb(var(--glow)) 5%, #060606); }
+  .tile-pic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line); }
+  .tile-light { position: absolute; z-index: -1; inset: -12%; background: radial-gradient(48% 62% at 6% 10%, rgba(var(--glow), .62), transparent 100%), radial-gradient(42% 70% at 100% 18%, rgba(var(--glow), .42), transparent 100%); transition: opacity .6s var(--ease); opacity: .85; }
+  .tile-mark { position: absolute; z-index: -1; top: -8%; right: -14%; width: 54%; color: #fff; opacity: .06; rotate: -14deg; }
+  .tile-mark :global(svg) { display: block; width: 100%; height: auto; }
+  /* the keychain hangs from the upper edge */
+  img { position: absolute; left: 10%; bottom: 8%; width: 80%; height: auto; transform-origin: 50% 0; transition: rotate .9s var(--ease), scale .9s var(--ease); }
+  h3 { margin-top: 20px; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.2px; }
+  h3 i { font-style: normal; }
+  h3 span { display: block; white-space: nowrap; }
+  .tile-price { margin: 8px 0 16px; font: 400 16px/24px var(--sans); color: var(--muted); white-space: nowrap; }
+  .tile .btn { width: 100%; margin-top: auto; }
+  .tile:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+  @media (hover: hover) { .tile:hover .tile-light { opacity: 1; } .tile:hover .btn { background: rgba(255, 255, 255, .14); } }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { .tile:hover img { rotate: -2deg; scale: 1.02; } }
+  @media (prefers-reduced-motion: no-preference) { .tile-light { animation: tile-light 9s ease-in-out infinite alternate; } }
+  @keyframes tile-light { from { transform: translate(-3%, -2%); } to { transform: translate(5%, 5%) scale(1.06); } }
+  @media (max-width: 1199px) { h3 { font-size: 18px; line-height: 24px; } }
+  @media (max-width: 1023px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } h3 { font-size: 20px; line-height: 26px; } }
+  @media (max-width: 767px) {
+    .tiles { gap: 32px 12px; margin-top: 48px; }
+    .tile, .tile-pic { border-radius: var(--radius-lg); }
+    h3 { margin-top: 14px; font-size: 15px; line-height: 20px; }
+    .tile-price { margin: 6px 0 12px; font-size: 14px; line-height: 20px; }
+    .tile .btn { padding-inline: 8px; font-size: 14px; }
+  }
+  @media (max-width: 429px) { h3 { font-size: 14px; letter-spacing: -.3px; } }
+  @media (max-width: 379px) { h3 { font-size: 13px; line-height: 18px; } }
+  @media (max-width: 349px) { h3 { font-size: 13px; line-height: 18px; } h3 i { display: none; } .tile .btn-arrow { display: none; } }
+</style>

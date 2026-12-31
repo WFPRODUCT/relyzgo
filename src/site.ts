@@ -114,7 +114,8 @@ export const blogPage = {
 // Only the essentials (the user's wish, 2026-12-29): four entries (three looked too few), separate pages only, no links to sections of the home page
 // (those are in the footer «Разделы»). A new page goes inside «Услуги» or the blog, not to the top level.
 // icon: a name from the map in Header.astro (Tabler filled icons). Keep labels short: they never wrap.
-export interface MenuLink { label: string; href: string; text: string; icon: string }
+export interface MenuLink { label: string; href: string; text: string; icon: string; sheet?: string }
+// sheet: a promotion page, with its label in the «Продвижение» group of the mobile sheet (sheetMenu below)
 export const menu: { label: string; href?: string; items?: MenuLink[] }[] = [
   { label: 'Услуги', items: [
     { label: 'Яндекс Музыка', href: '/distribuciya-yandeks-muzyka/', text: 'Релиз и карточка артиста', icon: 'headphones' },
@@ -123,16 +124,21 @@ export const menu: { label: string; href?: string; items?: MenuLink[] }[] = [
     { label: 'Сингл', href: '/order/', text: 'Один трек на все площадки', icon: 'player-play' },
     { label: 'Альбом и EP', href: '/vypusk-albuma/', text: 'Все песни одним релизом', icon: 'disc' },
     { label: 'Первый трек', href: '/pervyj-trek/', text: 'Поможем начинающим', icon: 'microphone' },
-    { label: 'Продвижение', href: '/prodvizhenie-muzyki/', text: 'Рассылка живым слушателям', icon: 'bolt' },
-    { label: 'Моя волна', href: '/prodvizhenie-yandeks-muzyka/', text: 'Слушатели в Яндекс Музыке', icon: 'heart' },
-    { label: 'Музыка в VK', href: '/prodvizhenie-vk-muzyka/', text: 'Слушатели ВКонтакте', icon: 'thumb-up' },
-    { label: 'Spotify', href: '/prodvizhenie-spotify/', text: 'Продвижение трека', icon: 'brand-spotify' },
-    { label: 'BandLink', href: '/prodvizhenie-bandlink/', text: 'Продвижение пресейва', icon: 'bookmark' },
+    { label: 'Продвижение', href: '/prodvizhenie-muzyki/', text: 'Рассылка живым слушателям', icon: 'bolt', sheet: 'Все площадки' },
+    { label: 'Моя волна', href: '/prodvizhenie-yandeks-muzyka/', text: 'Слушатели в Яндекс Музыке', icon: 'heart', sheet: 'Яндекс Музыка' },
+    { label: 'Музыка в VK', href: '/prodvizhenie-vk-muzyka/', text: 'Слушатели ВКонтакте', icon: 'thumb-up', sheet: 'VK Музыка' },
+    { label: 'Spotify', href: '/prodvizhenie-spotify/', text: 'Продвижение трека', icon: 'brand-spotify', sheet: 'Spotify' },
+    { label: 'BandLink', href: '/prodvizhenie-bandlink/', text: 'Продвижение пресейва', icon: 'bookmark', sheet: 'BandLink' },
   ] },
   { label: 'Как выложить', href: '/kak-vypustit-pesnyu/' },
   { label: 'Калькулятор', href: '/kalkulyator-royalti/' },
   { label: 'Блог', href: '/blog/' },
 ];
+// The mobile sheet: «Услуги» as two groups that open
+export const sheetMenu = menu.flatMap((m) => (m.items ? [
+  { label: 'Дистрибуция', items: m.items.filter((i) => !i.sheet) },
+  { label: 'Продвижение', items: m.items.filter((i) => i.sheet).map((i) => ({ ...i, label: i.sheet! })) },
+] : [m]) as typeof menu);
 
 // Footer «Разделы»
 export const nav = [

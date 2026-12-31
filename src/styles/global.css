@@ -225,7 +225,7 @@ img, svg { display: block; }
 .sheet-mark svg { position: absolute; right: -34%; top: 14%; width: 118%; height: auto; color: #fff; opacity: .035; transform: rotate(-14deg); }
 .menu-open .sheet-mark svg { animation: markIn 1.2s var(--ease) both; }
 @keyframes markIn { from { opacity: 0; transform: rotate(-4deg) scale(.92); } to { opacity: .035; transform: rotate(-14deg); } }
-.sheet-links { margin-top: auto; padding-top: 24px; text-transform: uppercase; font-weight: 600; font-size: 36px; line-height: 44px; }
+.sheet-links { margin-top: auto; padding-top: 24px; text-transform: uppercase; font-weight: 600; font-size: 34px; line-height: 44px; }
 .sheet-top { display: flex; align-items: flex-end; gap: 8px; width: 100%; min-height: 60px; padding: 8px 0; font: inherit; text-transform: inherit; text-align: left; color: inherit; background: none; border: 0; -webkit-tap-highlight-color: transparent; transition: opacity .2s; }
 .sheet-top:active, .sheet-sub a:active { opacity: .55; }
 .sheet-top svg { flex: none; align-self: center; margin-left: auto; opacity: .55; transition: transform .3s var(--ease); }
@@ -917,7 +917,9 @@ img, svg { display: block; }
 /* the price never gets cut: fewer covers on narrow phones, none below 360px */
 @media (max-width: 399px) { .cta-bar .ava-stack img:nth-child(n+3) { display: none; } }
 @media (max-width: 359px) { .cta-bar .ava-stack { display: none; } }
-@media (max-width: 299px) { .sheet .sheet-links { font-size: 24px; line-height: 32px; } }
+@media (max-width: 339px) { .sheet .sheet-links { font-size: 25px; line-height: 34px; } }
+@media (max-width: 319px) { .sheet .sheet-links { font-size: 22px; line-height: 30px; } }
+@media (max-width: 299px) { .sheet .sheet-links { font-size: 20px; line-height: 28px; } }
 @media (prefers-reduced-motion: reduce) { .cta-bar { transition: none; } }
 .related { padding-top: 120px; }
 /* suggested articles: small cards, four in a row; on tablets two, on phones one, both with the cover on the left */

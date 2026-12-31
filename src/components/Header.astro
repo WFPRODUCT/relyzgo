@@ -6,7 +6,7 @@ import SocialIcon from './SocialIcon.astro';
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import ChevronDown from '@lucide/astro/icons/chevron-down';
-import { brand, menu, type MenuLink } from '../site';
+import { brand, menu, sheetMenu, type MenuLink } from '../site';
 // submenu icons: Tabler filled (tabler.io/icons, MIT), only the shapes in use, viewBox 24×24.
 // Tabler has no filled platform logos: VK is its outline shape filled in, Yandex Music has headphones
 const icons: Record<string, string> = {
@@ -64,7 +64,7 @@ const inGroup = (items: MenuLink[]) => items.some((i) => isCurrent(i.href));
     <button class="round" type="button" aria-label="Закрыть меню" data-menu-close><X size={20} /></button>
   </div>
   <nav class="sheet-links" aria-label="Разделы">
-    {menu.map((m, i) => m.items ? (
+    {sheetMenu.map((m, i) => m.items ? (
       <div class="sheet-group" style={`animation-delay:${0.05 + i * 0.07}s`}>
         <button class="sheet-top" type="button" aria-expanded="false" aria-controls={`sheet-${i}`} data-sheet-group><span>{m.label}</span><small>0{i + 1}</small><ChevronDown size={24} aria-hidden="true" /></button>
         <div class="sheet-sub" id={`sheet-${i}`}><ul>
