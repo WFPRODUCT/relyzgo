@@ -29,7 +29,7 @@ export const site = {
   // Real domain: set SITE_URL or change here (also public/CNAME). The domain is not bought yet (2026-12-17).
   url: process.env.SITE_URL || 'https://relyzgo.ru',
   // Change when the page content changes: goes to sitemap.xml lastmod.
-  updated: '2026-12-29',
+  updated: '2026-12-31',
   lang: 'ru',
   // Yandex Metrika counter (account ilyarachkovskij); goals: order_open, form_start, pay_start, ym-purchase, pay_fail, contact. 0 = no counter
   metrika: 115191351,
