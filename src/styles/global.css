@@ -1137,6 +1137,8 @@ img, svg { display: block; }
 .works-more-btn svg { transition: transform .25s var(--ease); }
 .works-more-btn:hover svg { transform: translate(2px, -2px); }
 /* the same up-right arrow on every order button */
+/* an icon that names the button's subject: stands where the arrow does, does not move */
+.btn-ico { flex: none; margin-left: -2px; }
 .btn-arrow { flex: none; margin-left: -4px; transition: transform .25s var(--ease); }
 @media (hover: hover) {
   .btn-light:hover, .nav-cta:hover, .prose .post-cta a:hover { background: #e8e8ea; }

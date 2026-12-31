@@ -10,6 +10,7 @@ import Shield from '@lucide/astro/icons/shield-check';
 import Users from '@lucide/astro/icons/users';
 import Zap from '@lucide/astro/icons/zap';
 import Mic from '@lucide/astro/icons/mic-vocal';
+import Megaphone from '@lucide/astro/icons/megaphone';
 const tickerIcons = { disc: Disc, bot: Bot, percent: Percent, shield: Shield, users: Users, zap: Zap, mic: Mic } as const;
 import { brand, site, works, copy } from '../site';
 // landing pages (src/landings.ts) bring their own heading, intro, ticker and breadcrumbs; the home page passes nothing.
@@ -88,7 +89,7 @@ const proofLogos: string[] = 'logos' in copy.proof ? (copy.proof as any).logos :
       <p class="hero-intro">{intro}</p>
       <div class="hero-actions">
         <a class="btn btn-light" href={p.cta?.href ?? '/order/#form'} data-glow><span class="t-long">{p.cta?.label ?? copy.cta}</span><span class="t-short">{p.cta?.short ?? ('ctaShort' in copy ? (copy as any).ctaShort : 'Заказать')}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
-        <a class="btn btn-ghost" href={p.ghost?.href ?? '/prodvizhenie-muzyki/'} data-glow>{p.ghost?.label ?? 'Продвижение'}<i class="glow"></i></a>
+        <a class="btn btn-ghost" href={p.ghost?.href ?? '/prodvizhenie-muzyki/'} data-glow>{p.ghost?.label ?? 'Продвижение'}{!p.ghost && <Megaphone size={20} aria-hidden="true" class="btn-ico" />}<i class="glow"></i></a>
       </div>
       {ticker ? (
         // advantages ticker: two copies of the list slide left forever; the second copy is hidden from screen readers
