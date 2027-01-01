@@ -8,12 +8,11 @@ import { price, rub, releaseRub, payoutFrom } from './terms';
 
 export type ArtName = 'mail' | 'wave' | 'curve' | 'price' | 'odds' | 'shares' | 'presave' | 'calendar' | 'flow' | 'card' | 'tags' | 'rights' | 'player' | 'globe' | 'tracks' | 'lyrics' | RenderName;
 // 3D renders: the block becomes one panel, the render rises above it (public/renders)
-export type RenderName = 'cup' | 'capsule' | 'yandex' | 'bandlink' | 'wallet';
+export type RenderName = 'cup' | 'capsule' | 'ring' | 'wallet';
 export const renders: Record<RenderName, { small: string; w: number; h: number; size: string }> = {
   cup: { small: '/renders/cup-sm.webp 560w', w: 1100, h: 1038, size: '640px' },
   capsule: { small: '/renders/capsule-md.webp 720w', w: 1280, h: 1307, size: '600px' },
-  yandex: { small: '/renders/yandex-md.webp 720w', w: 1280, h: 1730, size: '460px' },
-  bandlink: { small: '/renders/bandlink-md.webp 720w', w: 1280, h: 1730, size: '460px' },
+  ring: { small: '/renders/ring-md.webp 760w', w: 1400, h: 937, size: '700px' },
   wallet: { small: '/renders/wallet-md.webp 720w', w: 1200, h: 1672, size: '460px' },
 };
 interface Common { after: string; title: string; accent: string }
@@ -165,7 +164,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
   ],
   'yandeks-muzyka': [
     {
-      kind: 'story', after: 'guide', art: 'yandex', alt: 'Брелок с тремя шарами и логотипом Яндекс Музыки',
+      kind: 'story', after: 'guide', art: 'ring', alt: 'Надувной круг relyzgo с наклейками музыкальных площадок',
       title: 'Почему трек не попадает в рекомендации', accent: 'не попадает в рекомендации',
       text: [
         'Чаще всего алгоритму просто не на что опереться: песню включили десять друзей с разными вкусами, и непонятно, кому советовать её дальше.',
@@ -350,7 +349,7 @@ export const promoDeep: Record<string, DeepBlock[]> = {
   ],
   bandlink: [
     {
-      kind: 'story', after: 'features', art: 'bandlink', alt: 'Брелок с тремя красными шарами и звездой BandLink',
+      kind: 'story', after: 'features', art: 'ring', alt: 'Надувной круг relyzgo с наклейками музыкальных площадок',
       title: 'Что видит слушатель на странице пресейва', accent: 'на странице пресейва',
       text: [
         'Человек открывает ссылку из сообщения и попадает на вашу страницу в BandLink. Там обложка, дата выхода и список сервисов. Он выбирает свой, входит в аккаунт и сохраняет релиз.',
@@ -441,7 +440,7 @@ export const landingDeep: Record<string, DeepBlock[]> = {
       ],
     },
     {
-      kind: 'story', after: 'faq', art: 'yandex', alt: 'Брелок с тремя шарами и логотипом Яндекс Музыки',
+      kind: 'story', after: 'faq', art: 'ring', alt: 'Надувной круг relyzgo с наклейками музыкальных площадок',
       title: 'Что делать после выхода в Яндекс Музыке', accent: 'после выхода',
       text: [
         'Релиз появился в поиске, и с этого дня песня может набирать слушателей. Первые недели важнее всего: вокруг новинки есть повод говорить.',

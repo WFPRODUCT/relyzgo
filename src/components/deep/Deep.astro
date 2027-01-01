@@ -16,7 +16,7 @@ const [before, after] = glue(b.title).split(accent);
 ---
 <section class={`section deep deep-${b.kind}`} aria-labelledby={`${id}-title`}>
   {b.kind === 'story' && (
-    <div class="container"><div class={`duo${b.flip ? ' is-flip' : ''}${b.art in renders ? ' is-box' : ''}${b.art === 'yandex' || b.art === 'bandlink' ? ' is-key' : ''}${b.art === 'wallet' ? ' is-wallet' : ''}`}>
+    <div class="container"><div class={`duo${b.flip ? ' is-flip' : ''}${b.art in renders ? ' is-box' : ''}${b.art === 'ring' ? ' is-ring' : ''}${b.art === 'wallet' ? ' is-wallet' : ''}`}>
       {b.art in renders && <div class="plate plate-side" aria-hidden="true"></div>}
       <div class="copy reveal">
         <h2 id={`${id}-title`}>{before.trimEnd()} <span class="red-grad">{accent}</span>{after}</h2>
@@ -128,7 +128,7 @@ const [before, after] = glue(b.title).split(accent);
   @media (max-width: 767px) {
     h2, .split-head h2, .copy h2 { font-size: 28px; line-height: 36px; letter-spacing: -.4px; }
     .side-head > p { font-size: 16px; line-height: 25px; }
-    .duo.is-box { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 32px 20px 0; } .is-box .pic { width: auto; height: 70vw; margin: 0 -20px; } .is-key .pic { height: 58vw; } .is-box .copy h2 { text-align: center; }
+    .duo.is-box { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 32px 20px 0; } .is-box .pic { width: auto; height: 70vw; margin: 0 -20px; } .is-ring .pic { height: 60vw; } .is-box .copy h2 { text-align: center; }
     .plate-side, .plate-up { -webkit-mask-image: linear-gradient(to top, #000 35%, rgba(0, 0, 0, .15)); mask-image: linear-gradient(to top, #000 35%, rgba(0, 0, 0, .15)); }
     .copy ul, .copy ul.is-three { grid-template-columns: minmax(0, 1fr); gap: 14px; }
     /* the panel holds the heading and the render, the cards to swipe lie under it */
