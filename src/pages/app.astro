@@ -2,6 +2,8 @@
 // The mini app: the bot's home screen, opened inside Telegram (the «Открыть» button of the chat and of the bot's menu).
 // It is a page of the site made for a phone-wide window: the way to the site's sections, the person's promo code
 // (functions/pay, ?r=app) and the way back to the chat for a question. Orders and payment stay on the site itself.
+// The block «Услуги» has two tabs, as the two services of the site: the release of music (tiles of the site's sections)
+// and its promotion (a card for each platform).
 // Not for search: noindex, not in the sitemap.
 import '../styles/app.css';
 import Base from '../layouts/Base.astro';
@@ -11,6 +13,7 @@ import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Copy from '@lucide/astro/icons/copy';
 import { brand, site, gift, order, facts } from '../site';
 import { terms, rub, price } from '../terms';
+import { reachRows } from '../promo';
 
 const api = `${order.endpoint.replace(/\?.*$/, '')}?r=app`;
 const bot = (gift.bot || brand.telegram).replace(/\?.*$/, '');
@@ -19,11 +22,20 @@ const releases = `${String(facts.releases).replace(/\B(?=(\d{3})+$)/g, '\u00a0')
 
 // the sections: each with its own render and its own colour of light
 const tiles = [
-  { href: '/prodvizhenie-muzyki/', title: 'Продвижение', text: 'По базе слушателей', art: 'bandlink-md', w: 720, h: 973, tone: 'red' },
+  { href: '/vypusk-albuma/', title: 'Альбом и EP', text: 'Выпуск на площадках', art: 'balls-sm', w: 520, h: 479, tone: 'red' },
   { href: '/kak-vypustit-pesnyu/', title: 'Как выложить', text: 'Инструкция по шагам', art: 'capsule-md', w: 720, h: 735, tone: 'blue' },
   { href: '/kalkulyator-royalti/', title: 'Калькулятор', text: 'Сколько принесёт трек', art: 'cup-sm', w: 560, h: 528, tone: 'amber' },
   { href: '/blog/', title: 'Блог', text: 'Статьи для артистов', art: 'ring-md', w: 760, h: 509, tone: 'green' },
 ];
+
+// promotion: a card for each platform, it leads to the platform's page of the site. The price is the smallest one of the price list.
+const from = { track: reachRows('track')[0], presave: reachRows('presave')[0] };
+const services = [
+  { slug: 'yandeks-muzyka', title: 'Яндекс Музыка', art: 'yandex', kind: 'track' },
+  { slug: 'vk-muzyka', title: 'VK Музыка', art: 'vk', kind: 'track' },
+  { slug: 'spotify', title: 'Spotify', art: 'spotify', kind: 'track' },
+  { slug: 'bandlink', title: 'BandLink', art: 'bandlink', kind: 'presave' },
+] as const;
 ---
 <Base title={`${brand.name} — приложение в Telegram`} description="Выпуск музыки на площадки, продвижение и промокод на скидку: приложение relyzgo в Telegram." path="/app/" noindex>
   <main class="app" data-app>
@@ -92,15 +104,41 @@ const tiles = [
       </div>
     </section>
 
-    <nav class="app-tiles" aria-label="Разделы сайта">
-      {tiles.map((t) => (
-        <a class="app-tile" href={t.href} data-tone={t.tone}>
-          <b>{t.title}</b>
-          <span>{t.text}</span>
-          <img src={`/renders/${t.art}.webp`} width={t.w} height={t.h} alt="" decoding="async" aria-hidden="true" />
-        </a>
-      ))}
-    </nav>
+    <section class="app-services" aria-labelledby="app-services-title">
+      <h2 id="app-services-title">Услуги</h2>
+      <div class="app-tabs" role="tablist" aria-labelledby="app-services-title" data-app-tabs data-tab="release">
+        <button class="app-tab" type="button" role="tab" id="app-tab-release" aria-controls="app-panel-release" aria-selected="true" data-app-tab="release">Дистрибуция</button>
+        <button class="app-tab" type="button" role="tab" id="app-tab-promo" aria-controls="app-panel-promo" aria-selected="false" tabindex="-1" data-app-tab="promo">Продвижение</button>
+      </div>
+      <div class="app-panels" data-app-panels>
+        <div class="app-panel" role="tabpanel" id="app-panel-release" aria-labelledby="app-tab-release" data-app-panel="release">
+          <nav class="app-tiles" aria-label="Разделы сайта">
+            {tiles.map((t) => (
+              <a class="app-tile" href={t.href} data-tone={t.tone}>
+                <b>{t.title}</b>
+                <span>{t.text}</span>
+                <img src={`/renders/${t.art}.webp`} width={t.w} height={t.h} alt="" decoding="async" aria-hidden="true" />
+              </a>
+            ))}
+          </nav>
+        </div>
+        <div class="app-panel" role="tabpanel" id="app-panel-promo" aria-labelledby="app-tab-promo" data-app-panel="promo" hidden>
+          <p class="app-panel-note">Отправим трек слушателям из&nbsp;своей базы. Без&nbsp;накрутки.</p>
+          <nav class="app-svcs" aria-label="Площадки для продвижения">
+            {services.map((v) => (
+              <a class="app-svc" href={`/prodvizhenie-${v.slug}/`}>
+                <span class="app-svc-art"><img src={`/app/promo-${v.art}.webp`} width="720" height="720" alt="" loading="lazy" decoding="async" /></span>
+                <b>{v.title}</b>
+                <span>{v.kind === 'presave' ? 'Продвижение пресейва' : 'Продвижение трека'}</span>
+                <strong>от&nbsp;{from[v.kind].price}</strong>
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+      {/* the kept tab is shown before the first paint, so the way back from a page of the site opens it without a jump (tg-app.ts does the rest) */}
+      <script is:inline>(function(){try{var t=new URLSearchParams(location.search).get('tab')||sessionStorage.getItem('relyzgo-app-tab');if(t==='promo'){document.querySelector('[data-app-tabs]').dataset.tab=t;document.querySelectorAll('[data-app-panel]').forEach(function(p){p.hidden=p.dataset.appPanel!==t})}}catch(e){}})()</script>
+    </section>
 
     <a class="app-channel" href={gift.channel}>
       <img src="/app/channel.webp" width="240" height="240" alt="" decoding="async" />

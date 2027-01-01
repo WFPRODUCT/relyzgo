@@ -85,11 +85,37 @@
 .app-tile span { position: relative; z-index: 1; max-width: 130px; font: 300 12px/16px var(--mono); color: var(--muted); }
 .app-tile img { position: absolute; right: var(--x, -8px); bottom: var(--y, -10px); width: var(--w, 96px); height: auto; transform: rotate(var(--r, 0deg)); filter: drop-shadow(0 14px 20px rgba(0, 0, 0, .5)); pointer-events: none; }
 .app-tile[data-tone='green'] { --tone: 22, 179, 100; }
-/* big pictures, cut by the tile's right and lower edges; the keychain lies on its side, the carabiner leaves to the right */
-.app-tile:nth-child(1) img { --w: 146px; right: auto; bottom: auto; left: 80%; top: 70%; translate: -50% -50%; --r: 62deg; }
+/* big pictures, cut by the tile's right and lower edges */
+.app-tile:nth-child(1) img { --w: 172px; --x: -46px; --y: -52px; }
 .app-tile:nth-child(2) img { --w: 170px; --x: -48px; --y: -50px; }
 .app-tile:nth-child(3) img { --w: 150px; --x: -28px; --y: -40px; --r: -4deg; }
 .app-tile:nth-child(4) img { --w: 196px; --x: -62px; --y: -24px; --r: -6deg; }
+
+/* «Услуги»: a switch of two halves, the light plate slides under the chosen one; under it the tiles of the chosen service */
+.app-services { display: flex; flex-direction: column; gap: var(--gap); padding-top: 16px; }
+.app-services h2 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.3px; text-align: center; }
+.app-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 16px; background: rgba(255, 255, 255, .06); }
+.app-tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 12px; background: rgba(255, 255, 255, .14); transition: translate .35s var(--ease); }
+.app-tabs[data-tab='promo']::before { translate: 100% 0; }
+.app-tab { position: relative; height: 40px; border-radius: 12px; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.1px; color: var(--muted); white-space: nowrap; transition: color .2s; }
+.app-tab::after { content: ''; position: absolute; inset: -4px 0; }
+.app-tab[aria-selected='true'] { color: #fff; }
+.app-panel { display: flex; flex-direction: column; gap: var(--gap); }
+.app-panel[hidden] { display: none; }
+.app-panel.is-in { animation: appIn .4s var(--ease) both; }
+.app-panel-note { padding: 4px 12px; text-align: center; font: 300 13px/18px var(--mono); color: var(--muted); text-wrap: balance; }
+/* promotion: the picture of a platform is a plate of its own; its name, what it is and the price from stand under it as plain lines */
+.app-svcs { display: grid; grid-template-columns: 1fr 1fr; gap: 20px var(--gap); padding-bottom: 12px; }
+.app-svc { display: flex; flex-direction: column; min-width: 0; }
+.app-svc-art { position: relative; display: block; overflow: hidden; margin-bottom: 10px; border-radius: 24px; clip-path: inset(0 round 24px); background: #0b0b0b; }
+.app-svc-art::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); transition: box-shadow .3s; }
+.app-svc:hover .app-svc-art::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.app-svc-art img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; transition: scale .6s var(--ease); }
+.app-svc:hover .app-svc-art img { scale: 1.05; }
+.app-svc > :not(.app-svc-art) { padding: 0 6px; }
+.app-svc b { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.2px; white-space: nowrap; }
+.app-svc > span:not(.app-svc-art) { margin-top: 2px; font: 300 12px/16px var(--mono); color: var(--muted); }
+.app-svc strong { margin-top: auto; padding-top: 8px; font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; }
 
 /* the channel: its own picture, its name and where the tap leads */
 .app-channel { position: relative; display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 4px 14px; padding: 16px; overflow: hidden; border-radius: 24px;
@@ -129,11 +155,17 @@
   .app-facts b { font-size: 14px; }
   .app-tile { min-height: 164px; padding: 14px 12px; }
   .app-tile b { font-size: 14px; letter-spacing: -.3px; }
-  .app-tile:nth-child(1) img { --w: 112px; top: 75%; }
+  .app-tab { font-size: 14px; }
+  .app-svc > :not(.app-svc-art) { padding: 0 4px; }
+  .app-svc b { font-size: 14px; letter-spacing: -.3px; }
+  .app-svc strong { font-size: 14px; }
+  .app-tile:nth-child(1) img { --w: 140px; --x: -40px; --y: -44px; }
   .app-tile:nth-child(2) img { --w: 136px; --x: -40px; --y: -42px; }
   .app-tile:nth-child(3) img { --w: 120px; --x: -24px; --y: -32px; }
   .app-tile:nth-child(4) img { --w: 156px; --x: -52px; --y: -18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app > *, .app-state.is-in, .app-sk { animation: none; }
+  .app > *, .app-state.is-in, .app-panel.is-in, .app-sk { animation: none; }
+  .app-tabs::before, .app-svc-art img { transition: none; }
+  .app-svc:hover .app-svc-art img { scale: none; }
 }

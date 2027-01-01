@@ -3,6 +3,54 @@
 // In an ordinary browser the block leads to the bot. In local development ?demo=code|join|used|error shows each state.
 import { initData, webApp } from './tg';
 
+// The two tabs of «Услуги»: «Дистрибуция» and «Продвижение». The chosen one is kept for the visit, so the way back from a page
+// of the site returns to the same tab; /app/?tab=promo opens promotion at once.
+const tabs = document.querySelector<HTMLElement>('[data-app-tabs]');
+if (tabs) {
+  const KEY = 'relyzgo-app-tab';
+  const buttons = [...tabs.querySelectorAll<HTMLButtonElement>('[data-app-tab]')];
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-app-panel]')];
+  const names = buttons.map((b) => b.dataset.appTab!);
+  const wrap = document.querySelector<HTMLElement>('[data-app-panels]');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const open = (name: string, by?: 'tap' | 'key') => {
+    if (!names.includes(name)) return;
+    const from = wrap?.offsetHeight || 0;
+    tabs.dataset.tab = name;
+    buttons.forEach((b) => { const on = b.dataset.appTab === name; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on && by === 'key') b.focus(); });
+    panels.forEach((p) => { const on = p.dataset.appPanel === name; p.classList.toggle('is-in', on && !!by); p.hidden = !on; });
+    try { sessionStorage.setItem(KEY, name); } catch { /* private mode: the tab is simply not remembered */ }
+    if (!by) return;
+    (window as any).Telegram?.WebApp?.HapticFeedback?.selectionChanged?.();
+    // the block below moves smoothly to its new place
+    const to = wrap?.offsetHeight || 0;
+    if (!wrap || calm || !from || from === to) return;
+    wrap.style.height = `${from}px`; wrap.style.overflow = 'hidden';
+    void wrap.offsetHeight;
+    wrap.style.transition = 'height .35s cubic-bezier(.215, .61, .355, 1)';
+    wrap.style.height = `${to}px`;
+    const done = () => { wrap.style.height = wrap.style.overflow = wrap.style.transition = ''; wrap.removeEventListener('transitionend', done); };
+    wrap.addEventListener('transitionend', done);
+    setTimeout(done, 500);
+  };
+  buttons.forEach((b, i) => {
+    b.addEventListener('click', () => open(b.dataset.appTab!, 'tap'));
+    b.addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (step) { e.preventDefault(); open(names[(i + step + names.length) % names.length], 'key'); }
+    });
+  });
+  let kept = '';
+  try { kept = sessionStorage.getItem(KEY) || ''; } catch { /* no storage */ }
+  const asked = new URLSearchParams(location.search).get('tab') || '';
+  open(asked || kept || names[0]);
+  // a link that names the tab brings the block into view
+  if (names.includes(asked) && !kept) requestAnimationFrame(() => tabs.closest('section')?.scrollIntoView({ block: 'start' }));
+  // the pictures of the hidden tab come ahead of the tap, so the cards do not open empty
+  const warm = () => panels.forEach((p) => p.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager')));
+  if (document.readyState === 'complete') setTimeout(warm, 600); else addEventListener('load', () => setTimeout(warm, 600), { once: true });
+}
+
 const box = document.querySelector<HTMLElement>('[data-app-promo]');
 if (box) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
