@@ -4,23 +4,84 @@
 //   «Импульс» and «Нитро» — bandlink.media/impulse1, cnews.ru 2025-07-21, upsound.org (5 000 listeners, donations, verification);
 //   «ФастТрек» — vk.ru/@vkmusic-fasttrek-bystryi-put-vashego-treka-k-novym-slushatelyam; Spotify — support.spotify.com/artists;
 //   the 71% and 89% of «Моя волна» — band.link/blog/presave-guide.
-import { price, rub, releaseRub } from './terms';
+import { price, rub, releaseRub, payoutFrom } from './terms';
 
 export type ArtName = 'mail' | 'wave' | 'curve' | 'price' | 'odds' | 'shares' | 'presave' | 'calendar' | 'flow' | 'card' | 'tags' | 'rights' | 'player' | 'globe' | 'tracks' | 'lyrics' | RenderName;
 // 3D renders: the block becomes one panel, the render rises above it (public/renders)
-export type RenderName = 'cup' | 'capsule' | 'yandex' | 'bandlink';
+export type RenderName = 'cup' | 'capsule' | 'yandex' | 'bandlink' | 'wallet';
 export const renders: Record<RenderName, { small: string; w: number; h: number; size: string }> = {
   cup: { small: '/renders/cup-sm.webp 560w', w: 1100, h: 1038, size: '640px' },
   capsule: { small: '/renders/capsule-md.webp 720w', w: 1280, h: 1307, size: '600px' },
   yandex: { small: '/renders/yandex-md.webp 720w', w: 1280, h: 1730, size: '460px' },
   bandlink: { small: '/renders/bandlink-md.webp 720w', w: 1280, h: 1730, size: '460px' },
+  wallet: { small: '/renders/wallet-md.webp 720w', w: 1200, h: 1672, size: '460px' },
 };
 interface Common { after: string; title: string; accent: string }
 export type DeepBlock =
-  | (Common & { kind: 'story'; art: ArtName; alt: string; cover?: string; logo?: string; flip?: boolean; text: string[]; list?: [string, string][] })
+  | (Common & { kind: 'story'; art: ArtName; alt: string; cover?: string; logo?: string; flip?: boolean; text: string[]; list?: [string, string, string?][] })
   | (Common & { kind: 'table'; text?: string; head: string[]; rows: string[][]; note?: string })
   | (Common & { kind: 'time'; text: string; items: { when: string; title: string; text: string }[] })
   | (Common & { kind: 'check'; text: string; left?: string; done: string; items: { title: string; text: string }[] });
+
+/**
+ * The block with the wallet: where the money from the plays goes. Every page has its own words, the numbers are the ones of the terms (src/terms.ts).
+ * A list item's third word is its small icon (deep/row-icons.ts, listIcons).
+ */
+const wallet = (after: string, title: string, text: string, list: [string, string, string][]): DeepBlock => ({
+  kind: 'story', after, art: 'wallet', alt: 'Кожаный кошелёк, в который падают монеты с рублём', title: title.replace(/ — /g, '\u00a0— '), accent: '100% роялти', text: [text], list, // a dash never starts a line
+});
+export const homeDeep: DeepBlock[] = [
+  wallet('steps', '100% роялти получает артист',
+    'Всё, что пришло за ваш релиз от агрегатора, мы передаём вам. Зарабатываем на выпуске, а не на ваших прослушиваниях.', [
+      ['Без нашей доли.', 'Процент с роялти не удерживаем — ни в первый год, ни потом.', 'percent'],
+      ['Разовая оплата.', `${price.single} за сингл, без подписки и ежегодных сборов.`, 'coins'],
+      ['Отчёт и вывод.', `Отчёт — раз в квартал по запросу, вывод — от суммы, равной ${payoutFrom}.`, 'report'],
+      ['Сколько это в рублях.', 'Прикиньте доход в [калькуляторе роялти](/kalkulyator-royalti/).', 'calc'],
+    ]),
+];
+/** The same block on the landings (by Landing.slug, it follows the block named first) and under the order form: shorter, two points each. */
+export const walletDeep: Record<string, DeepBlock> = {
+  'distribuciya-yandeks-muzyka': wallet('steps', '100% роялти с Яндекс Музыки — артисту',
+    'Яндекс Музыка начисляет роялти за прослушивания, и деньги приходят к нам через агрегатора. Всё, что пришло за ваш релиз, передаём вам: своей доли не берём.', [
+      ['Платите только за выпуск.', `${price.single} за трек один раз, без подписки.`, 'card'],
+      ['Сколько выйдет.', 'Примерную сумму по Яндекс Музыке покажет [калькулятор роялти](/kalkulyator-royalti/).', 'calc'],
+    ]),
+  'distribuciya-vk-muzyka': wallet('reviews', 'В VK Музыке артист получает 100% роялти',
+    'За прослушивания в VK Музыке площадка начисляет роялти. Сумму, которую агрегатор прислал за ваш релиз, передаём вам целиком.', [
+      ['Без удержаний.', 'Процент с дохода не берём: оплачен только выпуск.', 'percent'],
+      ['Отчёт раз в квартал.', `По запросу. Вывести можно сумму, равную ${payoutFrom}.`, 'report'],
+    ]),
+  'distribuciya-ii-muzyki': wallet('reviews', 'За ИИ-трек вы тоже получаете 100% роялти',
+    'Для нас трек из нейросети — обычный релиз, и условия те же. Всё, что агрегатор прислал за его прослушивания, получаете вы.', [
+      ['Без доплаты за ИИ.', `${price.single} за трек, как за любой другой.`, 'coins'],
+      ['Проверьте тариф нейросети.', 'Для выпуска и выплат нужны коммерческие права на трек.', 'shield'],
+    ]),
+  'vypusk-albuma': wallet('reviews', 'С каждого трека альбома — 100% роялти',
+    'Роялти начисляются за прослушивания каждой песни альбома. Всё, что пришло за релиз от агрегатора, передаём вам без своей доли.', [
+      ['Одна оплата за альбом.', `${price.album} за релиз из ${price.albumTracks} треков, без подписки.`, 'album'],
+      ['Отчёт по запросу.', 'Раз в квартал, по данным агрегатора.', 'report'],
+    ]),
+  'kak-vypustit-pesnyu': wallet('reviews', 'Песня вышла — 100% роялти получаете вы',
+    'После выхода площадки начисляют роялти за прослушивания. Мы передаём вам всё, что пришло за релиз от агрегатора, и не удерживаем процент.', [
+      ['Один платёж.', `${price.single} за выпуск. Ежемесячной подписки нет.`, 'card'],
+      ['Условия до оплаты.', 'Как устроены выплаты, написано в [условиях дистрибуции](/usloviya-distribucii/).', 'doc'],
+    ]),
+  'pervyj-trek': wallet('reviews', 'Даже с первого трека — 100% роялти',
+    'Первые прослушивания приносят немного, но это ваши деньги. Всё, что агрегатор прислал за релиз, передаём вам.', [
+      ['Порог вывода.', `Вывести можно сумму, равную ${payoutFrom}. Меньшие суммы копятся.`, 'coins'],
+      ['Прикиньте заранее.', '[Калькулятор роялти](/kalkulyator-royalti/) покажет примерный доход.', 'calc'],
+    ]),
+  'agregator-muzyki': wallet('steps', 'Не берём процент: 100% роялти артисту',
+    'Одни сервисы дистрибуции удерживают долю дохода, другие берут плату каждый год. У нас оплата разовая, а всё, что пришло за релиз от агрегатора, получает артист.', [
+      ['Честная оговорка.', 'Это 100% суммы, которую прислал агрегатор, а не всей выручки стримингов.', 'percent'],
+      ['Права ваши.', 'Нам нужна только лицензия на размещение релиза, авторские права не переходят.', 'shield'],
+    ]),
+  order: wallet('calc', 'Оплатили выпуск — 100% роялти ваши',
+    'Вы платите один раз за релиз. Всё, что агрегатор пришлёт за прослушивания, передаём вам без удержаний.', [
+      ['Отчёт.', 'Раз в квартал по запросу, по данным агрегатора.', 'report'],
+      ['Вывод.', `От суммы, равной ${payoutFrom}, на карту или счёт.`, 'coins'],
+    ]),
+};
 
 /** Promotion pages, by Promo.slug. Reviews are about releases, not about promotion, and the heading says so. */
 export const promoReviews: Record<string, { title: string; accent: string; pick: string[] }> = {

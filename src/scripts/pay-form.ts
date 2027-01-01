@@ -46,10 +46,10 @@ form.addEventListener('focusout', (e) => { if ((e.target as HTMLInputElement).ty
 // goals of another form carry its name: promo_pay_start
 const goal = (name: string, params?: object): Promise<void> => (window as any).goal?.(KEY === 'order' ? name : `${KEY}_${name}`, params) ?? Promise.resolve();
 const AGAIN = 'Не получилось перейти к оплате. Деньги не списаны, данные сохранены — нажмите ещё раз.';
-// a pay button while the payment page is being made: a spinner in place of the arrow and «Переходим к оплате…»
+// a pay button while the payment page is being made: a spinner in place of the arrow and a short «Открываем…», which fits the narrowest button
 const setBusy = (b: HTMLButtonElement, on: boolean) => {
   const t = b.querySelector<HTMLElement>('[data-label]')!;
-  if (on) { b.dataset.idle ??= t.textContent || ''; t.textContent = b.dataset.busy || 'Переходим к оплате…'; }
+  if (on) { b.dataset.idle ??= t.textContent || ''; t.textContent = b.dataset.busy || 'Открываем…'; }
   else if (b.dataset.idle !== undefined) { t.textContent = b.dataset.idle; delete b.dataset.idle; }
   b.disabled = on; b.classList.toggle('is-busy', on); b.setAttribute('aria-busy', String(on));
 };
@@ -184,7 +184,7 @@ function resumePending(fromEmail: boolean) {
   openPayFail('pending', saved, fresh);
   form.scrollIntoView({ block: 'start' });
 }
-// «Назад» from lava often restores this page from the browser's memory, with the button still «Переходим к оплате…»
+// «Назад» from lava often restores this page from the browser's memory, with the button still «Открываем…»
 addEventListener('pageshow', (e) => { if (e.persisted) resumePending(false); });
 
 // back from the lava payment page: lava adds ?pay=ok|fail|cancel (our return addresses) to /order/

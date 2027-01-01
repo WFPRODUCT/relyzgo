@@ -3,7 +3,7 @@
 import Art from './Art.astro';
 import Check from './Check.astro';
 import Rich from './Rich.astro';
-import { rowIcons } from './row-icons';
+import { rowIcons, listIcons } from './row-icons';
 import type { DeepBlock } from '../../deep';
 import { renders } from '../../deep';
 import { copy } from '../../site';
@@ -16,12 +16,12 @@ const [before, after] = glue(b.title).split(accent);
 ---
 <section class={`section deep deep-${b.kind}`} aria-labelledby={`${id}-title`}>
   {b.kind === 'story' && (
-    <div class="container"><div class={`duo${b.flip ? ' is-flip' : ''}${b.art in renders ? ' is-box' : ''}${b.art === 'yandex' || b.art === 'bandlink' ? ' is-key' : ''}`}>
+    <div class="container"><div class={`duo${b.flip ? ' is-flip' : ''}${b.art in renders ? ' is-box' : ''}${b.art === 'yandex' || b.art === 'bandlink' ? ' is-key' : ''}${b.art === 'wallet' ? ' is-wallet' : ''}`}>
       {b.art in renders && <div class="plate plate-side" aria-hidden="true"></div>}
       <div class="copy reveal">
         <h2 id={`${id}-title`}>{before.trimEnd()} <span class="red-grad">{accent}</span>{after}</h2>
         {b.text.map((p) => <p><Rich t={p} /></p>)}
-        {b.list && <ul class={b.list.length === 3 ? 'is-three' : undefined}>{b.list.map(([k, v]) => <li><b>{k.replace(/[.:]$/, '')}<i>{k.match(/[.:]$/)?.[0]}</i></b> <span><Rich t={v} /></span></li>)}</ul>}
+        {b.list && <ul class:list={[b.list.length === 3 && 'is-three', b.list.some((i) => i[2]) && 'has-icons']}>{b.list.map(([k, v, icon]) => { const Icon = icon ? listIcons[icon] : undefined; return <li>{Icon && <Icon class="li-icon" size={20} stroke-width={1.75} aria-hidden="true" />}<b>{k.replace(/[.:]$/, '')}<i>{k.match(/[.:]$/)?.[0]}</i></b> <span><Rich t={v} /></span></li>; })}</ul>}
       </div>
       <div class="pic reveal" style="transition-delay:.1s"><Art name={b.art} alt={b.alt} cover={b.cover} logo={b.logo} /></div>
     </div></div>
@@ -152,4 +152,16 @@ const [before, after] = glue(b.title).split(accent);
   }
   @media (max-width: 339px) { h2, .split-head h2, .copy h2 { font-size: 24px; line-height: 31px; } }
   @media (max-width: 339px) { .is-box h2 { font-size: 22px; } }
+  /* a list with small bare icons: the icon stands before the name, the text hangs under the name */
+  .copy ul.has-icons li { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; align-content: start; } .has-icons li :global(.li-icon) { grid-row: 1 / span 2; margin-top: 1px; color: #fff; }
+  /* the wallet (home page): money is green; the light and the grid stand on the text's side, so the dark render melts into the dark corner and is cut by the lower edge */
+  .is-wallet h2 { --accent: #16b364; --accent-light: #86efac; --accent-dark: #15803d; --accent-pale: #bbf7d0; }
+  .is-wallet .plate { background: radial-gradient(55% 95% at 8% 0%, #2a2c30, transparent 75%), linear-gradient(135deg, #1b1c1f, #0b0c0d 64%); }
+  .is-wallet .plate::after { background-image: linear-gradient(rgba(255, 255, 255, .055) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .055) 1px, transparent 1px); -webkit-mask-image: radial-gradient(ellipse 58% 100% at 0% 0%, #000, transparent); mask-image: radial-gradient(ellipse 58% 100% at 0% 0%, #000, transparent); }
+  .is-wallet .plate-side { -webkit-mask-image: linear-gradient(to bottom right, #000 40%, rgba(0, 0, 0, .6) 92%); mask-image: linear-gradient(to bottom right, #000 40%, rgba(0, 0, 0, .6) 92%); }
+  @media (max-width: 767px) {
+    .is-wallet .pic { height: 94vw; }
+    .is-wallet .plate::after { -webkit-mask-image: radial-gradient(ellipse 100% 42% at 0% 0%, #000, transparent); mask-image: radial-gradient(ellipse 100% 42% at 0% 0%, #000, transparent); }
+    .is-wallet .plate-side { -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, .6)); mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, .6)); }
+  }
 </style>

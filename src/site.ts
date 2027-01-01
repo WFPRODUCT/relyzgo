@@ -351,7 +351,7 @@ export const order = {
   // «Что входит» tiles on the order page; icon names map to Lucide icons in pages/order/index.astro
   included: [
     { icon: 'percent', title: '100% роялти', text: 'Всё, что пришло от агрегатора' },
-    { icon: 'globe', title: 'Все площадки', text: 'Или только российские' },
+    { icon: 'globe', title: 'Все площадки', text: 'Российские и зарубежные' },
     { icon: 'zap', title: usualDays, text: 'Обычный срок, без гарантии даты' },
     { icon: 'shield', title: 'Права у вас', text: 'Песню не покупаем' },
     { icon: 'check', title: 'Разовая оплата', text: 'Без подписки и продлений' },

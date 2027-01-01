@@ -10,6 +10,8 @@ import Reviews from '../components/Reviews.astro';
 import Faq from '../components/Faq.astro';
 import Footer from '../components/Footer.astro';
 import CtaBar from '../components/CtaBar.astro';
+import Deep from '../components/deep/Deep.astro';
+import { homeDeep } from '../deep';
 import { site } from '../site';
 ---
 <Base title={site.title} description={site.description} jsonld>
@@ -20,6 +22,7 @@ import { site } from '../site';
     <Karaoke />
     <AboutName />
     <Steps />
+    {homeDeep.map((b, i) => <Deep b={b} id={`deep-${i + 1}`} />)}
     <Reviews />
     <Faq terms />
   </main>

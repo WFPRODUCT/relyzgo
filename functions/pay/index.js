@@ -147,8 +147,6 @@ function checkOrder(body) {
   // the page the buyer saw: its terms and its sum. A page without them is the older form, it is not asked for the new consent
   o.terms = text(body.terms, 20);
   if (o.terms && o.terms !== TERMS.version) return { error: 'Условия на сайте обновились. Обновите страницу и проверьте сумму — данные формы сохранятся.' };
-  if (o.terms && !yes(body.rights)) return { field: 'rights', error: 'Подтвердите, что права на релиз у вас' };
-  o.rights = yes(body.rights) ? 'Да' : '';
   if (!o.artist) return { field: 'artist', error: 'Укажите исполнителя' };
   if (!o.release) return { field: 'release', error: 'Укажите название релиза' };
   // track and cover links are required: the release cannot go out without them
@@ -177,7 +175,7 @@ function snapshot(o, price, invoiceId, at = new Date()) {
     offer: `${SITE_URL}/oferta/`, distribution: `${SITE_URL}/usloviya-distribucii/`,
     kind: o.kind, tracks: o.tracks, pitching: o.pitching === 'Да', stores: o.stores, date: o.date || 'asap', label: TERMS.label,
     artist: o.artist, release: o.release, owner: o.owner, email: o.email, explicit: o.explicit === 'Да',
-    ai: o.ai === 'Да' ? { parts: o.aiParts, tool: o.aiTool } : false, rightsConfirmed: o.rights === 'Да',
+    ai: o.ai === 'Да' ? { parts: o.aiParts, tool: o.aiTool } : false,
     amount: price.amount, currency: price.currency, method: o.method,
   };
   const json = JSON.stringify(data, null, 2);
@@ -261,7 +259,7 @@ async function sendOrder(o, price, invoiceId) {
       ['Ненормативная лексика', o.explicit], ['Сделан с ИИ', o.ai === 'Да' && o.aiParts.length ? `Да: ${o.aiParts.join(', ')}` : o.ai], ...(o.aiTool ? [['Нейросеть', o.aiTool]] : []),
       ...(o.cards ? [['Карточки артиста', o.cards]] : []), ...(o.codes ? [['Прежние UPC и ISRC', o.codes]] : []),
       ['Почта', o.email], ['Способ оплаты', PAY[o.method].label], ['Счёт lava', invoiceId],
-      ['Права подтверждены', o.rights || 'Форма без этой отметки'], ['Редакция условий', o.terms || 'не передана'], ['Отпечаток заказа', snap.hash],
+      ['Условия приняты', o.terms ? `редакция ${o.terms}, с ними подтверждены права на релиз` : 'форма без редакции условий'], ['Отпечаток заказа', snap.hash],
       ...(o.lyrics ? [[album ? 'Тексты песен' : 'Текст песни', o.lyrics]] : []),
     ],
   });

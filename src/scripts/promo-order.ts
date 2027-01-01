@@ -20,7 +20,7 @@ function show(r: Row, typing = false) {
   if (!typing) number.value = money(r.qty);
   const sum = rub(r.rub);
   document.querySelectorAll('[data-sum], [data-paym-sum]').forEach((e) => { e.textContent = sum; });
-  // while the button shows «Переходим к оплате…», its usual text waits in data-idle
+  // while the button shows «Открываем…», its usual text waits in data-idle
   const busy = label.closest<HTMLElement>('.is-busy');
   if (busy) busy.dataset.idle = `Оплатить ${sum}`; else label.textContent = `Оплатить ${sum}`;
   const usd = document.querySelector('[data-paym-opt="applepay"] [data-label]');

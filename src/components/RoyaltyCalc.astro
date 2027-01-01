@@ -71,7 +71,7 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
       </span>
       <span class="calc-note" data-note>{r.note}</span>
       <a class="calc-more" href={`/blog/${r.post}/`} data-more>Откуда цифры</a>
-      <a class="btn btn-light calc-cta" href="/order/#form" data-glow>Выпустить со 100% роялти<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
+      <a class="btn btn-light calc-cta" href="/order/#form" data-glow><span class="cta-full">Выпустить со 100% роялти</span><span class="cta-mid">Выпустить трек</span><span class="cta-min">Выпустить</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><i class="glow"></i></a>
     </output>
   </div>
 </div>
@@ -194,7 +194,11 @@ const toSlider = (n: number) => Math.round(Math.min(Math.max((Math.log10(Math.ma
   .calc-note { margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .07); align-self: stretch; font: 400 13px/19px var(--sans); color: rgba(255, 255, 255, .5); }
   .calc-more { margin-top: 8px; font: 500 13px/18px var(--sans); color: rgba(255, 255, 255, .8); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .3); }
   .calc-more:hover { color: #fff; }
-  .calc-cta { width: 100%; margin-top: 24px; }
+  .calc-cta { width: 100%; margin-top: 24px; container-type: inline-size; }
+  /* the label is as long as the button allows: it never wraps and never touches the edges */
+  .cta-mid, .cta-min { display: none; }
+  @container (max-width: 252px) { .cta-full { display: none; } .cta-mid { display: inline; } }
+  @container (max-width: 172px) { .cta-mid { display: none; } .cta-min { display: inline; } }
 
   /* global.css sets 16px on every field of a touch screen (no zoom on tap); this one is bigger anyway */
   @media (pointer: coarse) { .calc-streams { font-size: 28px !important; } }

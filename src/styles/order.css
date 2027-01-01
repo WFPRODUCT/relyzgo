@@ -74,9 +74,6 @@
 .order .toggle { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 10px 10px 16px; border: 0; min-width: 0; }
 .order .toggles > * + .toggle { border-top: 1px solid rgba(255, 255, 255, .06); }
 /* a second quiet line under a question: what the option is */
-/* a hint of a switch: its own line under the label and the buttons */
-.order .toggle.has-hint { flex-wrap: wrap; row-gap: 2px; }
-.order .toggle-hint { order: 3; flex: 1 0 100%; padding-right: 6px; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .45); }
 /* the switch never drops under the question: on narrow screens the question wraps to two lines instead.
    Not a fieldset/legend: Safari keeps a legend on the top border even in a flex row */
 .order .toggle-q { flex: 1 1 0; min-width: 0; font: 400 15px/20px var(--sans); color: rgba(255, 255, 255, .92); }
@@ -106,6 +103,8 @@
 .order .order-submit:disabled { opacity: .6; cursor: progress; }
 /* waiting for the payment page: a turning ring takes the arrow's place */
 .order .btn-spin { display: none; flex: none; }
+/* the narrowest phones: a long sum keeps free space at both sides of the pay button */
+@media (max-width: 319px) { .order .order-submit:not(.is-busy) .btn-arrow { display: none; } }
 .order .is-busy .btn-arrow { display: none; }
 .order .is-busy .btn-spin { display: block; animation: btn-spin .8s linear infinite; }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
@@ -175,19 +174,17 @@
 .order .step-head span { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .08); font: 600 13px/1 var(--sans); color: rgba(255, 255, 255, .85); }
 
 /* ---------- the release order: a single or an album, the options, the rights (src/pages/order/index.astro) ---------- */
-/* what is released: two tiles, the chosen one is lighter, as the tiles of the promotion order */
-.order .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* what is released: one switch of two halves, the chosen half is lighter */
+.order .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: #17171a; }
 .order .kind { position: relative; min-width: 0; cursor: pointer; }
 .order .kind input { position: absolute; opacity: 0; pointer-events: none; }
-.order .kind-box { display: flex; flex-direction: column; align-items: center; padding: 20px 8px 18px; border-radius: 18px; background: #17171a; text-align: center; color: rgba(255, 255, 255, .45); transition: background-color .25s, color .25s; }
-.order .kind-box svg { margin-bottom: 12px; transition: scale .3s var(--ease); }
-.order .kind-name { font: 600 15px/20px var(--sans); white-space: nowrap; }
-.order .kind-sub { margin-top: 2px; font: 400 13px/18px var(--sans); white-space: nowrap; opacity: .8; }
-@media (hover: hover) { .order .kind:hover .kind-box { background: #1c1c20; } }
+.order .kind-box { display: flex; flex-direction: column; align-items: center; padding: 9px 6px; border-radius: 12px; text-align: center; color: rgba(255, 255, 255, .5); transition: background-color .25s, color .25s; }
+.order .kind-name { font: 600 14px/20px var(--sans); white-space: nowrap; }
+.order .kind-sub { font: 400 12px/16px var(--sans); white-space: nowrap; opacity: .75; }
+@media (hover: hover) { .order .kind:hover .kind-box { color: rgba(255, 255, 255, .8); } }
 .order .kind input:checked + .kind-box { background: #2a2a2f; color: #fff; }
-.order .kind input:checked + .kind-box svg { scale: 1.08; }
 .order .kind input:focus-visible + .kind-box { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (max-width: 359px) { .order .kind-box { padding: 16px 4px 14px; } .order .kind-name { font-size: 13px; } .order .kind-sub { font-size: 12px; } }
+@media (max-width: 359px) { .order .kind-name { font-size: 13px; } }
 /* a part of the form that opens with a choice (an album, «Да» for AI, one's own date): it grows and folds, nothing jumps.
    Folded, it takes no room at all: the negative margin eats the gap the column would leave around an empty row */
 .order .more { display: grid; grid-template-rows: 0fr; margin-top: -20px; transition: grid-template-rows .35s var(--ease), margin-top .35s var(--ease); }
@@ -199,8 +196,6 @@
 .order .toggles .field input { background: rgba(255, 255, 255, .055); }
 .order .toggles .field input:focus { background: rgba(255, 255, 255, .08); }
 @media (hover: hover) { .order .toggles .field input:hover { background: rgba(255, 255, 255, .08); } }
-.order .field input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
-.order .field input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 /* what the neural network made: several may be chosen */
 .order .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .order .chips label { position: relative; cursor: pointer; }
@@ -208,31 +203,36 @@
 .order .chips span { display: block; padding: 8px 14px; border-radius: 99px; background: rgba(255, 255, 255, .07); font: 600 13px/18px var(--sans); color: rgba(255, 255, 255, .6); white-space: nowrap; transition: background-color .2s, color .2s; }
 .order .chips input:checked + span { background: #fff; color: #000; }
 .order .chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* the rights mark */
-.order .agree { display: flex; flex-direction: column; min-width: 0; }
-.order .check { position: relative; display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
-.order .check input { position: absolute; opacity: 0; pointer-events: none; }
-.order .check-box { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: -1px; border-radius: 7px; background: #19191c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); color: transparent; transition: background-color .2s, color .2s, box-shadow .2s; }
-.order .check input:checked + .check-box { background: #fff; box-shadow: none; color: #000; }
-.order .check input:focus-visible + .check-box { outline: 2px solid var(--accent); outline-offset: 2px; }
-.order .check-text { min-width: 0; font: 400 14px/20px var(--sans); color: rgba(255, 255, 255, .75); }
-.order .agree.bad .check-box { background: rgba(255, 77, 109, .07); box-shadow: inset 0 0 0 1px rgba(255, 77, 109, .85); animation: field-shake .35s var(--ease); }
-.order .agree .field-err { display: block; margin: 8px 0 0 34px; font: 400 13px/18px var(--sans); color: #ff8fa3; animation: rise .25s both var(--ease); }
+/* pitching: a paid service with its own card; the whole card is the switch.
+   A thin even grid fades from the corner, the accent warms the other one */
+.order .pitch { position: relative; display: block; min-width: 0; cursor: pointer; }
+.order .pitch input { position: absolute; opacity: 0; pointer-events: none; }
+.order .pitch-card { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 16px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 15%, #17171a), #17171a 58%); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .3s; }
+.order .pitch-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: linear-gradient(rgba(255, 255, 255, .055) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .055) 1px, transparent 1px); background-size: 28px 28px; background-position: right top; -webkit-mask-image: radial-gradient(circle at 100% 0, #000, transparent 62%); mask-image: radial-gradient(circle at 100% 0, #000, transparent 62%); }
+.order .pitch-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.order .pitch-head svg { flex: none; color: var(--accent); }
+.order .pitch-title { flex: 1 1 0; min-width: 0; font: 600 16px/22px var(--sans); color: #fff; white-space: nowrap; }
+.order .pitch-switch { flex: none; position: relative; width: 34px; height: 20px; border-radius: 99px; background: rgba(255, 255, 255, .14); transition: background-color .25s; }
+.order .pitch-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: translate .25s var(--ease); }
+.order .pitch-text { font: 400 14px/20px var(--sans); color: rgba(255, 255, 255, .72); }
+.order .pitch-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.order .pitch-foot b { font: 600 15px/20px var(--sans); color: #fff; white-space: nowrap; }
+.order .pitch-foot span { font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .45); }
+.order .pitch input:checked + .pitch-card { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+.order .pitch input:checked + .pitch-card .pitch-switch { background: var(--accent); }
+.order .pitch input:checked + .pitch-card .pitch-switch::after { translate: 14px 0; }
+.order .pitch input:focus-visible + .pitch-card { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 359px) { .order .pitch-card { padding: 16px 14px 14px; } .order .pitch-head { gap: 10px; } }
 /* what the sum is made of, above «Итого» */
 .order .sum-lines { display: flex; flex-direction: column; gap: 8px; }
 .order .sum-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 400 14px/20px var(--sans); color: var(--muted); }
 .order .sum-line b { font-weight: 500; color: rgba(255, 255, 255, .85); text-align: right; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .order .more, .order .kind-box svg { transition: none; } .order .agree.bad .check-box, .order .agree .field-err { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .order .more, .order .kind-box, .order .pitch-card, .order .pitch-switch, .order .pitch-switch::after { transition: none; } }
 /* narrow phones: labels stay on one line, the longest one gets a short form */
 .order .q-short { display: none; }
 @media (max-width: 379px) {
   .order .q-long { display: none; }
   .order .q-short { display: inline; }
   .order .toggle-q { font-size: 14px; white-space: nowrap; }
-  /* two long choices do not fit beside the label: the buttons go under it, across the row */
-  .order .toggle.is-wide { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 10px 10px 14px; }
-  .order .toggle.is-wide .seg { display: flex; margin-left: -4px; }
-  .order .toggle.is-wide .seg label { flex: 1 1 auto; }
-  .order .toggle.is-wide .seg span { white-space: nowrap; }
 }
 @media (max-width: 359px) { .order .sum-line { gap: 8px; font-size: 13px; } }

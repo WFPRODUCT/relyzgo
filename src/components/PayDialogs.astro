@@ -17,7 +17,7 @@ const { sum, usd } = Astro.props;
     {/* what exactly is paid for: filled by the release order (release-order.ts) */}
     <p class="paym-what" data-paym-what hidden></p>
     <div class="paym-opts">
-      <button class="paym-opt" type="button" data-paym-opt="sbp" data-busy="Открываем…"><img src="/logos/pay-sbp.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>СБП</b><small>В приложении банка</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
+      <button class="paym-opt" type="button" data-paym-opt="sbp" data-busy="Открываем…"><img src="/logos/pay-sbp.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>СБП</b><small><span class="t-long-xs">В приложении банка</span><span class="t-short-xs">Через банк</span></small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
       <button class="paym-opt" type="button" data-paym-opt="card" data-busy="Открываем…"><img src="/logos/pay-mir.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>Картой</b><small>Карты банков РФ</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
       <button class="paym-opt" type="button" data-paym-opt="applepay" data-busy="Открываем…"><img src="/logos/pay-apple.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>Apple Pay · {usd}</b><small>Зарубежные карты</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
     </div>
@@ -31,7 +31,7 @@ const { sum, usd } = Astro.props;
     <h2 id="payfail-title" data-payfail-title>Оплата не прошла</h2>
     <p class="payfail-text">Деньги не списаны, данные заказа сохранены.</p>
     <button class="btn payfail-retry" type="button" data-payfail-retry><span data-label>Попробовать ещё раз</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
-    <a class="btn btn-light payfail-tg" href={brand.telegram} target="_blank" rel="noopener" data-payfail-tg><SocialIcon name="tg-badge" class="tg-badge" />Написать менеджеру</a>
+    <a class="btn btn-light payfail-tg" href={brand.telegram} target="_blank" rel="noopener" data-payfail-tg><SocialIcon name="tg-badge" class="tg-badge" />Написать<span class="t-long-xs">&nbsp;менеджеру</span></a>
     <p class="payfail-note" data-payfail-note aria-live="polite">Текст с данными заказа скопируется — вставьте его в чат</p>
   </div>
 </dialog>
@@ -62,6 +62,8 @@ const { sum, usd } = Astro.props;
   @media (hover: hover) { .payfail-retry:hover { filter: brightness(1.08); } }
   .payfail-retry:active { filter: brightness(.94); }
   .payfail-retry:disabled { cursor: progress; filter: none; }
+  /* the narrowest phones: the label keeps free space at both sides */
+  @media (max-width: 319px) { .payfail-retry { font-size: 15px; } .payfail-retry .btn-arrow { display: none; } }
   /* «Способ оплаты»: the same window, no emoji; two full-width ways to pay */
   .paym h2 { margin-top: 0; }
   .paym-what { margin: 8px 0 0; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); text-wrap: balance; }

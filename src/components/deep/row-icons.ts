@@ -1,6 +1,7 @@
 // The small icon before the heading of a table row; it is seen on phones, where every row is a card
 import AudioLines from '@lucide/astro/icons/audio-lines';
 import AudioWaveform from '@lucide/astro/icons/audio-waveform';
+import Calculator from '@lucide/astro/icons/calculator';
 import CalendarDays from '@lucide/astro/icons/calendar-days';
 import ChartColumn from '@lucide/astro/icons/chart-column';
 import Clapperboard from '@lucide/astro/icons/clapperboard';
@@ -9,6 +10,7 @@ import Copy from '@lucide/astro/icons/copy';
 import CreditCard from '@lucide/astro/icons/credit-card';
 import Disc3 from '@lucide/astro/icons/disc-3';
 import DiscAlbum from '@lucide/astro/icons/disc-album';
+import FileChartColumn from '@lucide/astro/icons/file-chart-column';
 import FileText from '@lucide/astro/icons/file-text';
 import Flame from '@lucide/astro/icons/flame';
 import Gift from '@lucide/astro/icons/gift';
@@ -49,3 +51,5 @@ export const rowIcons: Record<string, typeof Music> = {
   'Подписка': CreditCard, 'Доля роялти': Percent, 'Разовая оплата': Coins,
   'Подписка слушателя': Headphones, 'Страна': Globe, 'Месяц': CalendarDays, 'Договор': FileText, 'Соавторы': Users,
 };
+// small bare icons of a story's list, by the third word of an item (src/deep.ts)
+export const listIcons: Record<string, typeof Music> = { percent: Percent, card: CreditCard, calc: Calculator, report: FileChartColumn, coins: Coins, shield: ShieldCheck, album: DiscAlbum, doc: FileText };

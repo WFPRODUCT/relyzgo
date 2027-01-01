@@ -13,9 +13,9 @@ import Reviews from '../../components/Reviews.astro';
 import RoyaltyCalc from '../../components/RoyaltyCalc.astro';
 import OrderShell from '../../components/OrderShell.astro';
 import FaqBase from '../../components/FaqBase.astro';
-import Disc from '@lucide/astro/icons/disc';
-import Album from '@lucide/astro/icons/disc-album';
-import Check from '@lucide/astro/icons/check';
+import Deep from '../../components/deep/Deep.astro';
+import { walletDeep } from '../../deep';
+import ListMusic from '@lucide/astro/icons/list-music';
 import { order, site, copy } from '../../site';
 import { terms, price as p, faqBaseFlat } from '../../terms';
 // the base price in the markup is the single: the real one, not an invented price of an album
@@ -38,11 +38,11 @@ const ld = [
       <div class="kinds" role="radiogroup" aria-label="Что выпускаем" data-release data-terms={JSON.stringify({ single: terms.single, album: terms.album, pitching: terms.pitching.rub, version: terms.version })}>
         <label class="kind">
           <input type="radio" name="kind" value="single" checked />
-          <span class="kind-box"><Disc size={28} stroke-width={1.5} aria-hidden="true" /><span class="kind-name">Сингл</span><span class="kind-sub">{p.single}</span></span>
+          <span class="kind-box"><span class="kind-name">Сингл</span><span class="kind-sub">{p.single}</span></span>
         </label>
         <label class="kind">
           <input type="radio" name="kind" value="album" />
-          <span class="kind-box"><Album size={28} stroke-width={1.5} aria-hidden="true" /><span class="kind-name">Альбом или EP</span><span class="kind-sub">от {p.album}</span></span>
+          <span class="kind-box"><span class="kind-name">Альбом<span class="t-long-xs"> или EP</span></span><span class="kind-sub">от {p.album}</span></span>
         </label>
       </div>
       <div class="more" data-more="album" inert>
@@ -61,7 +61,7 @@ const ld = [
           <small>Псевдоним</small>
         </div>
         <div class="field">
-          <label for="release">Название релиза<span class="req" aria-hidden="true">*</span></label>
+          <label for="release"><span data-release-label>Название релиза</span><span class="req" aria-hidden="true">*</span></label>
           <input id="release" name="release" type="text" placeholder="Ночной город" required maxlength="160" />
           <small>Как на обложке</small>
         </div>
@@ -129,64 +129,24 @@ const ld = [
             </div>
           </div>
         </div>
-        <div class="toggle has-hint" role="radiogroup" aria-labelledby="pitching-q" aria-describedby="pitching-hint">
-          <span class="toggle-q" id="pitching-q">Питчинг<span class="t-long-xs">, +{p.pitching}</span></span>
-          <div class="seg">
-            <label><input type="radio" name="pitching" value="Нет" checked /><span>Нет</span></label>
-            <label><input type="radio" name="pitching" value="Да" /><span>Да</span></label>
-          </div>
-          <small class="toggle-hint" id="pitching-hint"><span class="t-short-xs">+{p.pitching}. </span>Заявка редакторам, без гарантии</small>
-        </div>
-        <div class="toggle is-wide" role="radiogroup" aria-labelledby="stores-q">
-          <span class="toggle-q" id="stores-q">Площадки</span>
-          <div class="seg">
-            <label><input type="radio" name="stores" value="all" checked /><span>Все</span></label>
-            <label><input type="radio" name="stores" value="ru" /><span>Только РФ</span></label>
-          </div>
-        </div>
-        <div class="toggle is-wide" role="radiogroup" aria-labelledby="when-q">
-          <span class="toggle-q" id="when-q">Дата выхода</span>
-          <div class="seg">
-            <label><input type="radio" name="when" value="asap" checked /><span>Ближайшая</span></label>
-            <label><input type="radio" name="when" value="date" /><span>Своя</span></label>
-          </div>
-        </div>
-        <div class="more" data-more="date" inert>
-          <div class="more-in">
-            <div class="toggle-more">
-              <div class="field">
-                <label class="sr-only" for="date">Желаемая дата выхода</label>
-                <input id="date" name="date" type="date" />
-                <small>Постараемся успеть. Точный день определяют площадки</small>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
-      <div class="field-row">
-        <div class="field">
-          <label for="cards">Карточка артиста <span class="opt">необязательно</span></label>
-          <input id="cards" class="ym-disable-keys" name="cards" type="text" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="music.yandex.ru/artist/…" maxlength="1000" />
-          <small>Ссылка, если вы уже есть на площадках</small>
-        </div>
-        <div class="field">
-          <label for="codes">Прежние UPC и ISRC <span class="opt">необязательно</span></label>
-          <input id="codes" class="ym-disable-keys" name="codes" type="text" autocapitalize="characters" spellcheck="false" placeholder="UPC, ISRC" maxlength="300" />
-          <small>Если этот релиз уже выходил</small>
-        </div>
-      </div>
+      {/* pitching: a paid service, so it says what the buyer gets; the whole card is the switch */}
+      <label class="pitch">
+        <input type="checkbox" name="pitching" value="Да" role="switch" aria-describedby="pitch-text" />
+        <span class="pitch-card">
+          <span class="pitch-head">
+            <ListMusic size={24} stroke-width={1.75} aria-hidden="true" />
+            <span class="pitch-title">Питчинг<span class="q-long"> редакторам</span></span>
+            <span class="pitch-switch" aria-hidden="true"></span>
+          </span>
+          <span class="pitch-text" id="pitch-text">Расскажем о релизе редакторам площадок: подадим заявку и опишем трек так, как ждут редакции. Это шанс попасть в редакционные плейлисты и найти новых слушателей.</span>
+          <span class="pitch-foot"><b>+{p.pitching}</b><span>Решение за редакторами, без гарантии</span></span>
+        </span>
+      </label>
       <div class="field">
         <label for="email">Ваша почта<span class="req" aria-hidden="true">*</span></label>
         <input id="email" name="email" class="ym-disable-keys" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" required maxlength="254" />
         <small>Для чека и связи по заказу</small>
-      </div>
-      {/* the rights: without this mark the order is not taken */}
-      <div class="agree">
-        <label class="check">
-          <input type="checkbox" name="rights" required />
-          <span class="check-box" aria-hidden="true"><Check size={14} stroke-width={3} /></span>
-          <span class="check-text">Права на запись, музыку, текст и обложку у меня, или есть разрешение их владельцев</span>
-        </label>
       </div>
       {/* what the buyer saw: the function refuses an order with other terms or another sum */}
       <input type="hidden" name="terms" value={terms.version} />
@@ -194,8 +154,6 @@ const ld = [
       <div class="sum-lines" slot="sum">
         <div class="sum-line"><span data-sum-kind>Сингл</span><b data-sum-base>{p.single}</b></div>
         <div class="sum-line"><span>Питчинг</span><b data-sum-pitching>Нет</b></div>
-        <div class="sum-line"><span>Площадки</span><b data-sum-stores>Все</b></div>
-        <div class="sum-line"><span>Дата выхода</span><b data-sum-when>Ближайшая</b></div>
       </div>
     </OrderShell>
     <!-- under the form: the buyer can see what the track earns on each platform before paying -->
@@ -204,6 +162,7 @@ const ld = [
         <RoyaltyCalc id="order-calc" />
       </div>
     </section>
+    <Deep b={walletDeep.order} id="royalty" />
     <Reviews />
     <FaqBase title={order.faqTitle} />
   </main>

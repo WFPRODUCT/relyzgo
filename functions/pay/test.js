@@ -215,10 +215,10 @@ const json = (r) => JSON.parse(r.body);
     assert.deepEqual([inv.amount, inv.currency, inv.paymentMethod, inv.clientUtm.utm_source, inv.clientUtm.utm_campaign], [17800, 'RUB', 'CARD', 'relyzgo', 'order']);
     // the owner's email names the release as ordered and carries the snapshot file with its fingerprint
     const m = calls.find((c) => c.url.includes('resend')).body;
-    for (const part of ['Тип релиза: Альбом или EP, 18 треков', 'Сумма: 17\u00a0800 ₽', 'Питчинг: Да', 'Площадки: Только российские площадки', 'Дата выхода: 01.03.2027', 'Лейбл: Release Go Label', 'Права подтверждены: Да', 'Редакция условий: 2027-01-01', 'Список треков: 1. Первый']) assert.ok(m.text.includes(part), part);
+    for (const part of ['Тип релиза: Альбом или EP, 18 треков', 'Сумма: 17\u00a0800 ₽', 'Питчинг: Да', 'Площадки: Только российские площадки', 'Дата выхода: 01.03.2027', 'Лейбл: Release Go Label', 'Условия приняты: редакция 2027-01-01', 'Список треков: 1. Первый']) assert.ok(m.text.includes(part), part);
     assert.equal(m.attachments.length, 1);
     const snapText = Buffer.from(m.attachments[0].content, 'base64').toString('utf8'), snap = JSON.parse(snapText);
-    assert.deepEqual([snap.kind, snap.tracks, snap.pitching, snap.stores, snap.date, snap.amount, snap.currency, snap.terms, snap.rightsConfirmed, snap.invoice], ['album', 18, true, 'ru', '2027-03-01', 17800, 'RUB', '2027-01-01', true, lava.invoice.body.id]);
+    assert.deepEqual([snap.kind, snap.tracks, snap.pitching, snap.stores, snap.date, snap.amount, snap.currency, snap.terms, snap.invoice], ['album', 18, true, 'ru', '2027-03-01', 17800, 'RUB', '2027-01-01', lava.invoice.body.id]);
     assert.ok(!Number.isNaN(Date.parse(snap.agreedAt)) && !('lyrics' in snap) && !('audio' in snap), 'the consent time is kept, lyrics and links are not');
     assert.ok(m.text.includes(require('node:crypto').createHash('sha256').update(snapText).digest('hex')), 'the fingerprint of the very file');
     // nothing about the order goes into the address or the UTM marks except the artist and the release
@@ -240,9 +240,9 @@ const json = (r) => JSON.parse(r.body);
     // the terms the page showed are not the current ones
     calls.length = 0; r = await post('order', { ...album, terms: '2026-12-31' });
     assert.equal(r.statusCode, 400); assert.ok(json(r).error.includes('Условия на сайте обновились')); assert.equal(calls.length, 0);
-    // the new form without the rights mark
-    calls.length = 0; r = await post('order', { ...album, rights: '' });
-    assert.deepEqual([r.statusCode, json(r).field, calls.length], [400, 'rights', 0]);
+    // the form has no rights mark: the terms accepted with the payment hold that confirmation
+    calls.length = 0; r = await post('order', { ...album, rights: undefined });
+    assert.equal(r.statusCode, 200);
     // dollars: approved only for a single without pitching — an album or pitching cannot be paid by Apple Pay, whatever the page sends
     for (const o of [{ ...album, method: 'applepay', sum: undefined }, { ...order, pitching: 'Да', method: 'applepay' }, { ...album, method: 'applepay', sum: '19', currency: 'USD' }]) {
       calls.length = 0; r = await post('order', o);

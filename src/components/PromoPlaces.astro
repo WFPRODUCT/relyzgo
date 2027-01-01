@@ -19,7 +19,7 @@ const parts = c.text.split(new RegExp(`(${names.map(([n]) => n).join('|')})`)).m
       <div class="places-copy">
         <h2 id="places-title" class="reveal">{before.trimEnd()} <span class="red-grad">{c.accent}</span>{after}</h2>
         <p class="places-text reveal" style="transition-delay:.08s">{parts.map((x) => (x.href ? <a href={x.href}>{x.t}</a> : x.t))}</p>
-        <div class="places-act reveal" style="transition-delay:.16s"><a class="btn places-btn" href={promoOrderHref(page)}>{c.cta}<ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a></div>
+        <div class="places-act reveal" style="transition-delay:.16s"><a class="btn places-btn" href={promoOrderHref(page)}>{c.cta.split(' ')[0]}<span class="t-long-xs">&nbsp;{c.cta.split(' ').slice(1).join(' ')}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /></a></div>
       </div>
       {/* three layers, one movement each: .places-in comes in, .places-art turns on hover, the image floats */}
       <div class="places-pic" aria-hidden="true">
@@ -78,5 +78,7 @@ const parts = c.text.split(new RegExp(`(${names.map(([n]) => n).join('|')})`)).m
   }
   @media (max-width: 399px) { h2 { font-size: 28px; line-height: 34px; } }
   @media (max-width: 374px) { h2 { font-size: 25px; line-height: 31px; } }
-  @media (max-width: 319px) { h2 { font-size: 22px; line-height: 28px; } .places-btn { padding-inline: 12px; font-size: 15px; } .places-btn .btn-arrow { display: none; } }
+  /* the button's label never touches the edges: no arrow at 320–339px, one word below that */
+  @media (min-width: 320px) and (max-width: 339px) { .places-btn .btn-arrow { display: none; } }
+  @media (max-width: 319px) { h2 { font-size: 22px; line-height: 28px; } }
 </style>

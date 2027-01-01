@@ -17,7 +17,7 @@ import Deep from '../components/deep/Deep.astro';
 import Guide from '../components/Guide.astro';
 import { landings, worksOf, type Landing } from '../landings';
 import { guides } from '../guides';
-import { landingDeep } from '../deep';
+import { landingDeep, walletDeep } from '../deep';
 import { posts } from '../blog';
 import { site, copy, works } from '../site';
 export const getStaticPaths = () => landings.map((l) => ({ params: { landing: l.slug }, props: { l } }));
@@ -26,7 +26,7 @@ const path = `/${l.slug}/`;
 const url = `${site.url}${path}`;
 const related = l.related.posts.map((s) => posts.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p);
 // deep blocks follow the block they name; one that follows another deep block names its kind
-const deep = (landingDeep[l.slug] ?? []).map((b, i) => ({ b, id: `deep-${i + 1}` }));
+const deep = [...(landingDeep[l.slug] ?? []), ...(walletDeep[l.slug] ? [walletDeep[l.slug]] : [])].map((b, i) => ({ b, id: `deep-${i + 1}` }));
 const deepAfter = (name: string) => { const out: typeof deep = []; let on = false; for (const d of deep) { if ((l.blocks as string[]).includes(d.b.after)) on = d.b.after === name; if (on) out.push(d); } return out; };
 const price = Number(copy.post.barPrice.replace(/\D/g, ''));
 const ld = [
