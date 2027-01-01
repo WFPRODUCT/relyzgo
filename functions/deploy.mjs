@@ -23,6 +23,8 @@
 //   RELYZGO_PROMO_BUCKET       the Object Storage bucket that keeps spent codes (made here if it does not exist yet)
 //   YC_RELYZGO_RUNTIME_SA_ID   optional: the service account the function runs as; by default the deploy account itself.
 //                              It needs storage.editor in the folder, and the deploy account needs iam.serviceAccounts.user
+//   RELYZGO_TG_ADMIN_ID       optional: the owner's Telegram user id. With it the bot passes people's questions to the owner's chat
+//                              with the bot and the owner's replies back; without it the bot gives the manager's link
 //   RELYZGO_TG_API_BASE        optional: another address of the Bot API, if api.telegram.org is not reachable from the cloud
 // Prints no secrets.
 import { readFileSync, readdirSync } from 'node:fs';
@@ -130,9 +132,10 @@ if (!process.argv.includes('--url')) {
     ORDER_EMAIL: need('RELYZGO_ORDER_EMAIL'),
     MAIL_FROM: (process.env.RELYZGO_MAIL_FROM || '').trim() || 'relyzgo <orders@notify.coverplace.ru>',
     // promo codes: all the settings or none, so a half-set function never takes a code it cannot check
-    ...(promoMissing.length ? {} : { ...Object.fromEntries(Object.entries(promoVars).map(([k, v]) => [k, opt(v)])), ...(opt('RELYZGO_TG_API_BASE') ? { TG_API_BASE: opt('RELYZGO_TG_API_BASE') } : {}) }),
+    ...(promoMissing.length ? {} : { ...Object.fromEntries(Object.entries(promoVars).map(([k, v]) => [k, opt(v)])), ...(opt('RELYZGO_TG_API_BASE') ? { TG_API_BASE: opt('RELYZGO_TG_API_BASE') } : {}), ...(opt('RELYZGO_TG_ADMIN_ID') ? { TG_ADMIN_ID: opt('RELYZGO_TG_ADMIN_ID') } : {}) }),
   };
   console.log(promoMissing.length ? `промокоды выключены (не заданы: ${promoMissing.join(', ')})` : 'промокоды включены');
+  if (!promoMissing.length) console.log(opt('RELYZGO_TG_ADMIN_ID') ? 'поддержка в боте включена' : 'поддержка в боте выключена (не задан RELYZGO_TG_ADMIN_ID)');
   if (!promoMissing.length) {
     // the private bucket for spent codes: made once, through the S3 API with the same IAM token the function uses
     // (the buckets API of the cloud wants rights on the whole cloud, the deploy account has them only in its folder)

@@ -388,7 +388,7 @@ const json = (r) => JSON.parse(r.body);
     r = await call('code', { code }); assert.deepEqual([r.statusCode, json(r).error.includes('уже использован')], [400, true]);
     calls.length = 0; r = await call('order', { ...order, promo: code });
     assert.deepEqual([r.statusCode, json(r).field, calls.length], [400, 'promo', 0]);
-    said.length = 0; await call('tg', { message: { from: { id: 7 }, chat: { id: 7, type: 'private' } } }, tgHead);
+    said.length = 0; await call('tg', { message: { text: '/promo', from: { id: 7 }, chat: { id: 7, type: 'private' } } }, tgHead);
     assert.ok(said[0].text.includes('уже использован') && !said[0].reply_markup);
     calls.length = 0; await call('lava', paidWith('inv-promo-2'), { 'X-Api-Key': 'hook-secret' });
     assert.ok(calls.find((c) => c.url.includes('resend')).body.text.includes('уже был использован в заказе № INV-PROM'));
@@ -400,6 +400,160 @@ const json = (r) => JSON.parse(r.body);
     // an order without a code is as before
     calls.length = 0; r = await call('order', order);
     assert.deepEqual([r.statusCode, calls.find((c) => c.url.endsWith('/api/v3/invoice')).body.amount, calls.find((c) => c.url.endsWith('/api/v3/invoice')).body.clientUtm.utm_medium], [200, 1690, 'site']);
+    global.fetch = base;
+  }
+
+  // 15. the bot as the way to the site and as the support line (Telegram and Object Storage are fakes, as in 14)
+  {
+    const objects = new Map(), members = new Set([7]), said = [], blocked = new Set();
+    let storageOk = true, nextId = 500;
+    const base = global.fetch;
+    global.fetch = async (url, init = {}) => {
+      const u = String(url), res = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
+      if (u.startsWith('https://storage.yandexcloud.net/relyzgo-promo/')) {
+        if (!storageOk) return res(500, 'down');
+        const key = u.split('/relyzgo-promo/')[1];
+        if (init.method === 'PUT') { objects.set(key, init.body); return res(200, ''); }
+        return objects.has(key) ? res(200, objects.get(key)) : res(404, 'NoSuchKey');
+      }
+      if (u.startsWith('https://api.telegram.org/botbot-token/')) {
+        const method = u.split('/').pop(), body = JSON.parse(init.body);
+        if (method === 'getChatMember') return res(200, { ok: true, result: { status: members.has(body.user_id) ? 'member' : 'left' } });
+        if (blocked.has(body.chat_id)) return res(403, { ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' });
+        const message_id = ++nextId; said.push({ method, sent: message_id, ...body }); // sent: the id of the bot's own message
+        return res(200, { ok: true, result: { message_id } });
+      }
+      return base(url, init);
+    };
+    const ctx = { token: { access_token: 'iam-1' } }, tgHead = { 'X-Telegram-Bot-Api-Secret-Token': 'tg-secret' };
+    const tgSend = async (update) => { said.length = 0; const x = await handler({ httpMethod: 'POST', queryStringParameters: { r: 'tg' }, headers: tgHead, body: JSON.stringify(update) }, ctx); assert.equal(x.statusCode, 200); return said.slice(); };
+    const from = (id, extra = {}) => ({ from: { id, first_name: 'Аня', last_name: '<b>Крик</b>', username: 'anya', ...extra }, chat: { id, type: 'private' } });
+    const buttons = (m) => m.reply_markup.inline_keyboard.flat();
+
+    // no owner set: the menu leads to the site and to the manager; a plain message gets the menu, nothing is passed on
+    let out = await tgSend({ message: { message_id: 1, text: '/start', ...from(9) } });
+    assert.deepEqual([out.length, out[0].chat_id], [1, 9]);
+    assert.deepEqual(buttons(out[0]).map((b) => b.text), ['Открыть приложение', 'Выпустить трек', 'Продвижение', 'Как выложить трек', 'Калькулятор роялти', 'Блог', 'Промокод −20%', 'Написать менеджеру']);
+    assert.deepEqual(buttons(out[0])[0].web_app, { url: 'https://relyzgo.ru/app/' });
+    assert.equal(buttons(out[0])[1].url, 'https://relyzgo.ru/order/?utm_source=telegram&utm_medium=bot#form');
+    assert.ok(buttons(out[0]).filter((b) => b.url).every((b) => /^https:\/\/(relyzgo\.ru\/|t\.me\/)/.test(b.url)));
+    assert.ok(!out[0].text.includes('поддержка'));
+    out = await tgSend({ message: { message_id: 2, text: 'Сколько ждать релиз?', ...from(9) } });
+    assert.deepEqual([out.length, out[0].chat_id, !!out[0].reply_markup], [1, 9, true]);
+
+    process.env.TG_ADMIN_ID = '100';
+    // the menu with the owner set: a question button; the window's link and /promo still give the code
+    out = await tgSend({ message: { message_id: 3, text: '/start', ...from(9) } });
+    assert.deepEqual(buttons(out[0]).at(-1), { text: 'Задать вопрос', callback_data: 'ask' });
+    assert.ok(out[0].text.includes('ответит поддержка') && !out[0].text.includes('администратор'));
+    out = await tgSend({ message: { message_id: 4, text: '/start site', ...from(7) } }); assert.ok(out[0].text.includes('<code>'));
+    out = await tgSend({ message: { message_id: 5, text: '/promo@relyzgo_bot', ...from(9) } }); assert.ok(out[0].text.includes('Подпишитесь на канал'));
+    out = await tgSend({ callback_query: { id: 'c1', data: 'promo', from: from(9).from, message: { chat: from(9).chat } } });
+    assert.deepEqual([out[0].method, out[1].text.includes('Здравствуйте! Подпишитесь')], ['answerCallbackQuery', true]);
+    out = await tgSend({ callback_query: { id: 'c2', data: 'ask', from: from(9).from, message: { chat: from(9).chat } } });
+    assert.ok(out[1].text.startsWith('Напишите вопрос прямо сюда'));
+    out = await tgSend({ message: { message_id: 6, text: '/help', ...from(9) } }); assert.ok(out[0].text.startsWith('Напишите вопрос'));
+
+    // a question: the owner gets it with the name and the way to answer; the person is told once, not after every message
+    out = await tgSend({ message: { message_id: 10, text: 'Сколько ждать <релиз>? #id555', ...from(9) } });
+    assert.deepEqual(out.map((m) => [m.method, m.chat_id]), [['sendMessage', 100], ['sendMessage', 9]]);
+    assert.ok(out[0].text.startsWith('<b>Вопрос от Аня &lt;b&gt;Крик&lt;/b&gt; · @anya</b>\n\nСколько ждать &lt;релиз&gt;? #id555\n\n'));
+    assert.ok(out[0].text.endsWith('Чтобы ответить, ответьте на это сообщение. #id9'));
+    assert.equal(out[1].text, 'Вопрос передан поддержке. Ответ придёт сюда, в этот чат.');
+    const asked = out[0];
+    assert.equal(objects.get(`support/${asked.sent}`), '9');
+    out = await tgSend({ message: { message_id: 11, text: 'И ещё вопрос', ...from(9) } });
+    assert.deepEqual(out.map((m) => m.chat_id), [100], 'the second message goes to the owner without a second «передан»');
+    // Telegram repeats an update: the owner does not get the question twice
+    out = await tgSend({ message: { message_id: 11, text: 'И ещё вопрос', ...from(9) } }); assert.equal(out.length, 0);
+    // a photo or a voice message: a line about who it is from, then the message itself; a reply to either finds the person
+    out = await tgSend({ message: { message_id: 12, voice: { file_id: 'v' }, ...from(9, { username: undefined }) } });
+    assert.deepEqual(out.map((m) => m.method), ['sendMessage', 'copyMessage']);
+    assert.deepEqual([out[1].chat_id, out[1].from_chat_id, out[1].message_id], [100, 9, 12]);
+    assert.ok(out[0].text.startsWith('<b>Сообщение от Аня &lt;b&gt;Крик&lt;/b&gt;</b>'));
+    const voice = out[1];
+    assert.equal(objects.get(`support/${voice.sent}`), '9');
+
+    // the owner answers with Reply: the person gets it from the support, the owner is told it went
+    const owner = { from: { id: 100, first_name: 'Влад' }, chat: { id: 100, type: 'private' } };
+    out = await tgSend({ message: { message_id: 20, text: 'Обычно <3 дней', reply_to_message: { message_id: asked.sent, from: { is_bot: true }, text: 'x' }, ...owner } });
+    assert.deepEqual(out.map((m) => [m.chat_id, m.text]), [[9, '<b>Поддержка relyzgo</b>\n\nОбычно &lt;3 дней'], [100, 'Ответ отправлен.']]);
+    assert.deepEqual(out[1].reply_parameters, { message_id: 20 });
+    // a reply with a file, to the copied voice message
+    out = await tgSend({ message: { message_id: 21, document: { file_id: 'd' }, reply_to_message: { message_id: voice.sent, from: { is_bot: true } }, ...owner } });
+    assert.deepEqual([out[0].method, out[0].chat_id, out[0].from_chat_id, out[0].message_id, out[1].text], ['copyMessage', 9, 100, 21, 'Ответ отправлен.']);
+    // the storage is away: the tag at the end of the bot's message still finds the person, a tag typed by a person does not
+    storageOk = false;
+    out = await tgSend({ message: { message_id: 22, text: 'Да', reply_to_message: { message_id: 999, from: { is_bot: true }, text: 'Вопрос от X\n\n#id555 текст\n\nЧтобы ответить, ответьте на это сообщение. #id9' }, ...owner } });
+    assert.deepEqual([out[0].chat_id, out[1].text], [9, 'Ответ отправлен.']);
+    out = await tgSend({ message: { message_id: 23, text: 'Да', reply_to_message: { message_id: 998, from: { is_bot: true }, text: 'ответ про #id555 в середине' }, ...owner } });
+    assert.deepEqual(out.map((m) => [m.chat_id, m.text]), [[100, 'Не нашёл, кому ответить. Ответьте на сообщение с вопросом клиента.']]);
+    out = await tgSend({ message: { message_id: 24, text: 'Да', reply_to_message: { message_id: 997, from: { id: 100 }, text: 'моё сообщение #id555' }, ...owner } });
+    assert.equal(out[0].text.startsWith('Не нашёл'), true);
+    // a question still reaches the owner without the storage, and the person is told
+    out = await tgSend({ message: { message_id: 13, text: 'Ау', ...from(9) } });
+    assert.deepEqual(out.map((m) => m.chat_id), [100, 9]);
+    storageOk = true;
+    // the person stopped the bot: the owner is told the reply did not go
+    blocked.add(9);
+    out = await tgSend({ message: { message_id: 25, text: 'Да', reply_to_message: { message_id: asked.sent, from: { is_bot: true } }, ...owner } });
+    assert.deepEqual(out.map((m) => [m.chat_id, m.text]), [[100, 'Не доставлено: человек остановил бота.']]);
+    blocked.delete(9);
+    // the owner writes without Reply: told how to answer; the owner's menu says where questions come
+    out = await tgSend({ message: { message_id: 26, text: 'Привет', ...owner } });
+    assert.deepEqual([out.length, out[0].chat_id, out[0].text.startsWith('Чтобы ответить клиенту')], [1, 100, true]);
+    out = await tgSend({ message: { message_id: 27, text: '/start', ...owner } });
+    assert.ok(out[0].text.includes('Вы администратор'));
+    // «Задать вопрос» is the clients' button: the owner's menu has none
+    assert.ok(!buttons(out[0]).some((b) => b.callback_data === 'ask'));
+    // the owner has not opened the bot: the person is sent to the manager, nothing is lost silently
+    blocked.add(100); objects.delete('support/ack/9');
+    out = await tgSend({ message: { message_id: 14, text: 'Есть кто?', ...from(9) } });
+    assert.deepEqual(out.map((m) => [m.chat_id, m.text.startsWith('Не получилось передать вопрос. Напишите менеджеру: https://t.me/')]), [[9, true]]);
+    blocked.delete(100);
+    // groups and other bots are not answered
+    out = await tgSend({ message: { message_id: 30, text: 'Вопрос', from: { id: 9 }, chat: { id: -5, type: 'group' } } }); assert.equal(out.length, 0);
+    out = await tgSend({ message: { message_id: 31, text: 'Вопрос', from: { id: 77, is_bot: true }, chat: { id: 77, type: 'private' } } }); assert.equal(out.length, 0);
+    // the mini app (?r=app): Telegram signs its words with the bot's token, only they are believed
+    const crypto = require('node:crypto'), index = require('./index.js');
+    const signed = (user, at = Math.floor(Date.now() / 1000), token = 'bot-token') => {
+      const p = new URLSearchParams({ query_id: 'q1', user: JSON.stringify(user), auth_date: String(at), signature: 'sig' });
+      const check = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join('\n');
+      p.set('hash', crypto.createHmac('sha256', crypto.createHmac('sha256', 'WebAppData').update(token).digest()).update(check).digest('hex'));
+      return p.toString();
+    };
+    const app = async (body) => { said.length = 0; const x = await handler({ httpMethod: 'POST', queryStringParameters: { r: 'app' }, headers: { origin: 'https://relyzgo.ru' }, body: JSON.stringify(body) }, ctx); return [x.statusCode, JSON.parse(x.body)]; };
+    // not Telegram's words: another bot's token, a changed name, old words, no words at all
+    for (const bad of [signed({ id: 7 }, undefined, 'other-token'), signed({ id: 7 }).replace('q1', 'q2'), signed({ id: 7 }, Math.floor(Date.now() / 1000) - 2 * 86400), '', 'hash=', undefined]) {
+      r = await app({ initData: bad });
+      assert.deepEqual([r[0], !!r[1].code, said.length], [403, false, 0]);
+    }
+    // in the channel: the person's own code, the same one the bot gives; not in it: the way to the channel, no code
+    r = await app({ initData: signed({ id: 7, first_name: 'Аня' }) });
+    assert.deepEqual([r[0], r[1].promo, r[1].percent, r[1].now.replace(/\s/g, ' '), r[1].was.replace(/\s/g, ' ')], [200, 'code', 20, '1352 ₽', '1690 ₽']);
+    assert.equal(r[1].code, index._test.showCode(index._test.codeFor(7)));
+    r = await app({ initData: signed({ id: 9 }) });
+    assert.deepEqual([r[0], r[1].promo, r[1].channel, r[1].code], [200, 'join', 'https://t.me/relyzgo', undefined]);
+    // a spent code is not shown again
+    objects.set(`used/${index._test.codeFor(7)}`, 'inv-1');
+    r = await app({ initData: signed({ id: 7 }) });
+    assert.deepEqual([r[0], r[1].promo, r[1].code], [200, 'used', undefined]);
+    objects.delete(`used/${index._test.codeFor(7)}`);
+    // Telegram does not answer: the screen is told to try again, no code is guessed
+    blocked.add(7); members.delete(7);
+    const tgFetch = global.fetch;
+    global.fetch = async (url, init) => (String(url).endsWith('/getChatMember') ? { ok: false, status: 500, json: async () => ({ ok: false, error_code: 500 }) } : tgFetch(url, init));
+    r = await app({ initData: signed({ id: 7 }) });
+    assert.deepEqual([r[0], !!r[1].error, r[1].code], [502, true, undefined]);
+    global.fetch = tgFetch; blocked.delete(7); members.add(7);
+    // «Задать вопрос» in the mini app: the bot writes to that person's chat that it waits for the question
+    r = await app({ initData: signed({ id: 9 }), action: 'ask' });
+    assert.deepEqual([r[0], r[1].ok, said.map((m) => [m.chat_id, m.text.startsWith('Напишите вопрос прямо сюда')])], [200, true, [[9, true]]]);
+    r = await app({ initData: signed({ id: 100 }), action: 'ask' });
+    assert.ok(said[0].text.startsWith('Чтобы ответить клиенту'));
+    r = await app({ initData: signed({ id: 7 }, undefined, 'other-token'), action: 'ask' });
+    assert.deepEqual([r[0], said.length], [403, 0]);
+    delete process.env.TG_ADMIN_ID;
     global.fetch = base;
   }
 

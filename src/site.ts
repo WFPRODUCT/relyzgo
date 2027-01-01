@@ -8,8 +8,8 @@ import { terms, price, rub, usualDays, payoutFrom } from './terms';
 // the release order form. The bot gives the code, the payment function checks it and counts the sum (functions/pay);
 // the size of the discount is in functions/pay/release-terms.json ("promo").
 // on: false takes both the window and the field off the site (the function then still knows the codes, nobody can type one);
-// bot: the bot's link (https://t.me/<name>?start=site); art: the window's picture, 'wallet' or 'plane' (?gift=plane to compare).
-export const gift = { on: true, bot: 'https://t.me/relyzgo_bot?start=site', art: 'wallet' };
+// bot: the bot's link (https://t.me/<name>?start=site); channel: the channel the bot checks (the mini app /app/ links to it); art: the window's picture, 'wallet' or 'plane' (?gift=plane to compare).
+export const gift = { on: true, bot: 'https://t.me/relyzgo_bot?start=site', channel: 'https://t.me/relyzgo', art: 'wallet' };
 
 export const brand = {
   name: 'relyzgo',

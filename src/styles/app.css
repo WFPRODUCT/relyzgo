@@ -1,0 +1,139 @@
+/* The mini app (/app/): the bot's home screen inside Telegram. A phone-wide column in the site's own look:
+   the red aurora, the renders, the same buttons. Telegram's safe areas come as --tg-* variables from its script. */
+.app { --gap: 12px; display: flex; flex-direction: column; gap: var(--gap); width: 100%; max-width: 480px; min-height: 100dvh; margin: 0 auto;
+  padding: calc(8px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)) 12px calc(24px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+.app > * { animation: rise .7s backwards var(--ease); }
+.app > :nth-child(2) { animation-delay: .06s; }
+.app > :nth-child(3) { animation-delay: .12s; }
+.app > :nth-child(4) { animation-delay: .18s; }
+.app > :nth-child(n + 5) { animation-delay: .24s; }
+.app :where(h1, h2, p, ul) { margin: 0; }
+/* low buttons across the whole block: short bold labels */
+.app .btn { width: 100%; min-height: 48px; padding: 12px 24px; gap: 8px; border-radius: 16px; font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: -.1px; }
+.app .btn svg { stroke-width: 2.5; }
+.app .btn .tg-badge { width: 20px; height: 20px; margin-left: -4px; border-radius: 6px; }
+.app-btns { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.app-btns .btn { flex: 1 1 0; width: auto; min-width: max-content; }
+
+/* top line: the mark and the way to the channel */
+.app-top { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 8px; }
+.app-brand { display: inline-flex; align-items: center; gap: 10px; height: 44px; font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
+.app-brand svg { height: 22px; width: auto; }
+/* a small rounded plate; the tap area around it stays 44px high */
+.app-chan { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 22px 0 20px; border-radius: 12px; background: rgba(255, 255, 255, .08); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; transition: background-color .2s; }
+.app-chan::after { content: ''; position: absolute; inset: -3px 0; }
+.app-chan:hover { background: rgba(255, 255, 255, .14); }
+.app-chan svg { width: 16px; height: 16px; color: #2aabee; }
+
+/* first screen: the render over the aurora, the heading, the order button */
+.app-hero { position: relative; overflow: hidden; border-radius: 28px; clip-path: inset(0 round 28px); background: linear-gradient(90deg, #050303, var(--accent-deep), #050303); isolation: isolate; }
+.app-hero .aurora, .app-hero .grain { z-index: -1; }
+.app-hero::after { content: ''; position: absolute; inset: 40% 0 0; z-index: -1; background: linear-gradient(transparent, rgba(5, 3, 3, .82) 70%); pointer-events: none; }
+/* the keychain lies on its side: the balls in the middle, the carabiner leaves over the right edge, the top ball over the upper one */
+.app-hero-art { position: relative; height: 212px; }
+.app-hero-art img { position: absolute; left: 62%; top: 34%; width: 240px; max-width: none; height: auto; translate: -50% -50%; rotate: 64deg; filter: drop-shadow(0 26px 34px rgba(0, 0, 0, .55)); }
+.app-hero-body { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 20px 20px; text-align: center; }
+.app-hero h1 { max-width: 320px; font-size: 30px; line-height: 34px; font-weight: 600; letter-spacing: -.6px; text-wrap: balance; }
+.app-lead { max-width: 320px; margin-top: 10px; font: 300 13px/18px var(--mono); color: var(--muted); text-wrap: balance; }
+.app-cta { margin-top: 20px; }
+.app-facts { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin-top: 22px; padding: 0; list-style: none; }
+.app-facts li { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0 4px; }
+.app-facts li + li { box-shadow: -1px 0 0 rgba(255, 255, 255, .12); }
+.app-facts b { font-size: 16px; line-height: 22px; font-weight: 600; color: rgba(255, 255, 255, .72); white-space: nowrap; }
+.app-facts span { font: 300 11px/14px var(--mono); color: var(--dim); }
+
+/* the promo code: Telegram's blue, as in the site's offer window */
+.app-promo { position: relative; overflow: hidden; border-radius: 28px; background: #0a0a0a; }
+/* the thin outline lies over the picture too: one line around the whole block */
+.app-promo::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); pointer-events: none; }
+.app-promo-art { position: relative; height: 132px; overflow: hidden; clip-path: inset(0 round 28px 28px 0 0); background: radial-gradient(120% 140% at 88% 10%, #1b5cf0, #0b2a86 45%, #04081c 78%); }
+.app-promo-art::after { content: ''; position: absolute; inset: auto 0 0; height: 30px; background: linear-gradient(transparent, #0a0a0a); }
+.app-promo-art img { position: absolute; right: 8px; top: -58px; width: 156px; height: auto; transform: rotate(6deg); filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .5)); }
+.app-promo-head { position: relative; z-index: 1; padding: 22px 0 0 20px; }
+.app-promo-head h2 { font-size: 46px; line-height: 48px; font-weight: 700; letter-spacing: -1.5px; }
+.app-promo-head p { font-size: 15px; line-height: 20px; font-weight: 600; }
+.app-promo-body { position: relative; padding: 4px 20px 20px; }
+.app-state { display: flex; flex-direction: column; gap: 12px; }
+.app-state .btn, .app-btns { margin-top: 4px; }
+.app-btns .btn { margin-top: 0; }
+.app-state[hidden] { display: none; }
+.app-state.is-in { animation: appIn .4s var(--ease) both; }
+@keyframes appIn { from { opacity: 0; transform: translateY(8px); } }
+.app-note { font: 300 13px/18px var(--mono); color: var(--muted); }
+.app-note b { font-weight: 500; color: #fff; white-space: nowrap; }
+.app-note s { white-space: nowrap; }
+.app-warn { font: 400 13px/18px var(--mono); color: #ffb4bf; }
+.app-warn[hidden] { display: none; }
+.app-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 0; text-align: left; }
+.app-code b { font: 500 22px/28px var(--mono); letter-spacing: .5px; white-space: nowrap; }
+.app-code-hint { display: inline-flex; align-items: center; gap: 6px; flex: none; font: 400 12px/16px var(--mono); color: #8fd3ff; white-space: nowrap; }
+.app-code-hint i { font-style: normal; }
+/* waiting for the answer: lines where the code and the button will stand */
+.app-sk { display: block; height: 16px; width: 82%; border-radius: 8px; background: linear-gradient(90deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .13), rgba(255, 255, 255, .06)) 0 0 / 200% 100%; animation: appSk 1.3s linear infinite; }
+.app-sk-lg { height: 28px; width: 64%; margin: 14px 0; }
+.app-sk-btn { height: 48px; width: 100%; margin-top: 4px; border-radius: 16px; }
+@keyframes appSk { to { background-position: -200% 0; } }
+
+/* the sections: four tiles, each with its own light */
+.app-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.app-tile { --tone: 224, 35, 78; position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 172px; padding: 16px 14px; overflow: hidden; border-radius: 24px;
+  background: radial-gradient(120% 90% at 100% 100%, rgba(var(--tone), .34), rgba(var(--tone), .08) 48%, transparent 72%), #0b0b0b; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); transition: box-shadow .3s; }
+.app-tile:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.app-tile[data-tone='blue'] { --tone: 42, 120, 255; }
+.app-tile[data-tone='amber'] { --tone: 234, 179, 8; }
+.app-tile b { position: relative; z-index: 1; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.2px; white-space: nowrap; }
+.app-tile span { position: relative; z-index: 1; max-width: 130px; font: 300 12px/16px var(--mono); color: var(--muted); }
+.app-tile img { position: absolute; right: var(--x, -8px); bottom: var(--y, -10px); width: var(--w, 96px); height: auto; transform: rotate(var(--r, 0deg)); filter: drop-shadow(0 14px 20px rgba(0, 0, 0, .5)); pointer-events: none; }
+.app-tile[data-tone='green'] { --tone: 22, 179, 100; }
+/* big pictures, cut by the tile's right and lower edges; the keychain lies on its side, the carabiner leaves to the right */
+.app-tile:nth-child(1) img { --w: 146px; right: auto; bottom: auto; left: 80%; top: 70%; translate: -50% -50%; --r: 62deg; }
+.app-tile:nth-child(2) img { --w: 170px; --x: -48px; --y: -50px; }
+.app-tile:nth-child(3) img { --w: 150px; --x: -28px; --y: -40px; --r: -4deg; }
+.app-tile:nth-child(4) img { --w: 196px; --x: -62px; --y: -24px; --r: -6deg; }
+
+/* the channel: its own picture, its name and where the tap leads */
+.app-channel { position: relative; display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 4px 14px; padding: 16px; overflow: hidden; border-radius: 24px;
+  background: radial-gradient(110% 140% at 0% 0%, rgba(var(--accent-rgb), .3), rgba(var(--accent-rgb), .06) 50%, transparent 75%), #0b0b0b; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); transition: box-shadow .3s; }
+.app-channel:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.app-channel img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+.app-channel-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.app-channel-text b { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.2px; white-space: nowrap; }
+.app-channel-text span { font: 300 12px/16px var(--mono); color: var(--muted); }
+.app-channel-go { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 10px; border-radius: 14px; background: #2aabee; color: #fff; transition: background-color .2s; font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+.app-channel-go svg { width: 18px; height: 18px; }
+.app-channel:hover .app-channel-go { background: #3db6f2; }
+
+/* the question: plain lines, no card */
+.app-help { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 20px 0; text-align: center; }
+.app-help h2 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.3px; }
+.app-help > p:first-of-type { font: 300 13px/18px var(--mono); color: var(--muted); }
+.app-help p { text-wrap: balance; }
+.app-help .btn { margin-top: 10px; }
+.app-foot { margin-top: auto; padding-top: 8px; text-align: center; font: 300 11px/16px var(--mono); color: var(--dim); }
+
+.btn.is-busy { pointer-events: none; opacity: .6; }
+
+/* narrower phones: the wallet steps aside so that it does not touch the words beside it */
+@media (max-width: 379px) {
+  .app-promo-art img { width: 134px; right: -16px; top: -46px; }
+  /* the code and «Скопировать» do not fit in one line here: one under the other */
+  .app-code { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+}
+@media (max-width: 339px) {
+  .app-hero h1 { font-size: 26px; line-height: 30px; }
+  .app-hero-art { height: 178px; } .app-hero-art img { width: 200px; }
+  .app-promo-head h2 { font-size: 40px; line-height: 44px; }
+  .app-promo-art img { width: 116px; right: -22px; top: -30px; }
+  .app-promo-head p { font-size: 13px; line-height: 18px; }
+  .app-code b { font-size: 19px; }
+  .app-facts b { font-size: 14px; }
+  .app-tile { min-height: 164px; padding: 14px 12px; }
+  .app-tile b { font-size: 14px; letter-spacing: -.3px; }
+  .app-tile:nth-child(1) img { --w: 112px; top: 75%; }
+  .app-tile:nth-child(2) img { --w: 136px; --x: -40px; --y: -42px; }
+  .app-tile:nth-child(3) img { --w: 120px; --x: -24px; --y: -32px; }
+  .app-tile:nth-child(4) img { --w: 156px; --x: -52px; --y: -18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app > *, .app-state.is-in, .app-sk { animation: none; }
+}

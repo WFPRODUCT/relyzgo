@@ -16,6 +16,10 @@
  *   POST ?r=tg     — the Telegram bot's webhook. A person who is subscribed to the channel gets a promo code: a discount
  *                    on one release (release-terms.json, "promo"). The code is made from the Telegram id and a secret, so
  *                    one account always gets the same code and nothing is stored when it is given.
+ *                    The bot also shows the way to the site (a menu of links) and is the support line: with TG_ADMIN_ID
+ *                    set, a person's message goes to the owner's chat with the bot and the owner's reply goes back.
+ *   POST ?r=app    — the mini app (the site's /app/ page inside Telegram) asks for the person's promo code. The request carries
+ *                    Telegram's signed init data, so a code is shown only to the account it belongs to.
  *   POST ?r=code   — the order form asks whether a typed promo code is real and not used yet, to show the sum before paying.
  *   timer (every 15 min, Yandex Cloud trigger) — reminds buyers who left the payment page: a relyzgo
  *                    invoice still unpaid an hour after it was made gets one email to the buyer
@@ -174,15 +178,19 @@ async function tg(method, payload) {
   });
   const data = await res.json().catch(() => null);
   // the bot's token is in the address: only the method and Telegram's own words go to the log
-  if (!data?.ok) { console.error('telegram failed', method, res.status, String(data?.description || '').slice(0, 200)); throw new Error('telegram'); }
+  if (!data?.ok) { console.error('telegram failed', method, res.status, String(data?.description || '').slice(0, 200)); throw Object.assign(new Error('telegram'), { code: data?.error_code || res.status }); }
   return data.result;
+}
+
+/** Is the person in the channel now. */
+async function subscribed(userId) {
+  const member = await tg('getChatMember', { chat_id: env('TG_CHANNEL'), user_id: userId });
+  return ['creator', 'administrator', 'member'].includes(member?.status) || (member?.status === 'restricted' && member.is_member === true);
 }
 
 /** What the bot says to a person: the code when they are in the channel, the way to it when they are not. */
 async function botAnswer(userId, pressed) {
-  const channel = env('TG_CHANNEL');
-  const member = await tg('getChatMember', { chat_id: channel, user_id: userId });
-  const inChannel = ['creator', 'administrator', 'member'].includes(member?.status) || (member?.status === 'restricted' && member.is_member === true);
+  const channel = env('TG_CHANNEL'), inChannel = await subscribed(userId);
   const percent = TERMS.promo.percent, was = TERMS.single.rub, now = was - discountRub({ kind: 'single', promo: true });
   if (!inChannel) {
     return {
@@ -200,23 +208,159 @@ async function botAnswer(userId, pressed) {
   };
 }
 
+// The bot beside the promo code: the way to the site and the support line. Orders stay on the site.
+// TG_ADMIN_ID is the owner's Telegram user id: a person's message goes to the owner's chat with the bot, the owner
+// replies to it there (Reply), and the bot passes the reply on. Without it the bot offers the manager's link instead.
+const adminId = () => Number(env('TG_ADMIN_ID')) || 0;
+const supportOn = () => adminId() > 0;
+const storeOn = () => !!env('PROMO_BUCKET');
+const siteLink = (path) => { const [p, hash] = path.split('#'); return `${SITE_URL}${p}?utm_source=telegram&utm_medium=bot${hash ? `#${hash}` : ''}`; };
+const APP_URL = `${SITE_URL}/app/`; // the mini app: a page of the site made for Telegram's window
+const ASK = 'Напишите вопрос прямо сюда, одним сообщением: текстом, голосом или с файлом. Поддержка ответит в этом чате.';
+const ADMIN_HINT = 'Чтобы ответить клиенту, ответьте на сообщение с его вопросом: смахните его влево или нажмите «Ответить».';
+
+function botMenu(admin) {
+  return {
+    text: `Здравствуйте! Это бот relyzgo: выпуск музыки на площадки и продвижение.\n\nВыберите раздел сайта${supportOn() ? ' или напишите вопрос прямо сюда: ответит поддержка' : ''}.`
+      + (admin ? '\n\nВы администратор: вопросы клиентов приходят в этот чат. Чтобы ответить, ответьте на сообщение с вопросом.' : ''),
+    reply_markup: { inline_keyboard: [
+      [{ text: 'Открыть приложение', web_app: { url: APP_URL } }],
+      [{ text: 'Выпустить трек', url: siteLink('/order/#form') }, { text: 'Продвижение', url: siteLink('/prodvizhenie-muzyki/') }],
+      [{ text: 'Как выложить трек', url: siteLink('/kak-vypustit-pesnyu/') }, { text: 'Калькулятор роялти', url: siteLink('/kalkulyator-royalti/') }],
+      [{ text: 'Блог', url: siteLink('/blog/') }, ...(promoOn() ? [{ text: `Промокод −${TERMS.promo.percent}%`, callback_data: 'promo' }] : [])],
+      ...(admin ? [] : [[supportOn() ? { text: 'Задать вопрос', callback_data: 'ask' } : { text: 'Написать менеджеру', url: TELEGRAM_URL }]]),
+    ] },
+  };
+}
+
+async function promoAnswer(userId, pressed) {
+  try {
+    return await botAnswer(userId, pressed);
+  } catch {
+    return { text: `Не получилось проверить подписку. Попробуйте через минуту или напишите менеджеру: ${TELEGRAM_URL}` };
+  }
+}
+
+const who = (u) => `${esc([u.first_name, u.last_name].filter(Boolean).join(' ').slice(0, 64) || 'Без имени')}${u.username ? ` · @${esc(u.username)}` : ''}`;
+
+/** A person's message → the owner's chat. True when it went now, false when Telegram sent the same message twice. */
+async function toSupport(message, user) {
+  const admin = adminId(), seen = `support/in/${message.chat.id}-${message.message_id}`;
+  if (storeOn() && message.message_id) {
+    if (await store.get(seen).catch(() => null)) return false;
+    await store.put(seen, 1).catch(() => {});
+  }
+  // the tag ends the bot's own message: the reply finds the person by it even if the storage is away
+  const foot = `Чтобы ответить, ответьте на это сообщение. #id${user.id}`, sent = [];
+  if (typeof message.text === 'string') {
+    sent.push(await tg('sendMessage', { chat_id: admin, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, text: `<b>Вопрос от ${who(user)}</b>\n\n${esc(message.text.slice(0, 3500))}\n\n${foot}` }));
+  } else {
+    sent.push(await tg('sendMessage', { chat_id: admin, parse_mode: 'HTML', text: `<b>Сообщение от ${who(user)}</b> — ниже.\n\n${foot}` }));
+    sent.push(await tg('copyMessage', { chat_id: admin, from_chat_id: message.chat.id, message_id: message.message_id }));
+  }
+  // whose message each one in the owner's chat is: the owner may reply to any of them
+  if (storeOn()) await Promise.all(sent.map((m) => (m?.message_id ? store.put(`support/${m.message_id}`, message.chat.id).catch(() => {}) : null)));
+  return true;
+}
+
+/** «Вопрос передан» once in ten minutes, not after every message of a long question. */
+async function ackOnce(chatId) {
+  const key = `support/ack/${chatId}`, now = Date.now();
+  if (storeOn()) {
+    if (now - (Number(await store.get(key).catch(() => null)) || 0) < 10 * 60 * 1000) return null;
+    await store.put(key, now).catch(() => {});
+  }
+  return { text: 'Вопрос передан поддержке. Ответ придёт сюда, в этот чат.' };
+}
+
+/** The owner's reply → the person who asked. Says to the owner what happened. */
+async function fromSupport(message) {
+  const to = message.reply_to_message;
+  let client = Number(storeOn() ? await store.get(`support/${to.message_id}`).catch(() => null) : 0) || 0;
+  // only the tag that ends the bot's own text counts: a person can type «#id…» into a question
+  if (!client && to.from?.is_bot) client = Number(/#id(\d{1,20})$/.exec(String(to.text || '').trim())?.[1]) || 0;
+  if (!client) return { text: 'Не нашёл, кому ответить. Ответьте на сообщение с вопросом клиента.' };
+  try {
+    if (typeof message.text === 'string') await tg('sendMessage', { chat_id: client, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, text: `<b>Поддержка relyzgo</b>\n\n${esc(message.text.slice(0, 3800))}` });
+    else await tg('copyMessage', { chat_id: client, from_chat_id: message.chat.id, message_id: message.message_id });
+  } catch (e) {
+    return { text: e.code === 403 ? 'Не доставлено: человек остановил бота.' : 'Не получилось отправить ответ. Отправьте его ещё раз.' };
+  }
+  return { text: 'Ответ отправлен.' };
+}
+
 async function handleTg(event) {
   // Telegram sends the secret we gave it with setWebhook; nobody else can talk to the bot through this address
-  if (!promoOn() || !sameSecret(header(event, 'x-telegram-bot-api-secret-token'), env('TG_WEBHOOK_SECRET'))) return reply(event, 403, { error: 'forbidden' });
+  if (!env('TG_BOT_TOKEN') || !env('TG_WEBHOOK_SECRET') || !sameSecret(header(event, 'x-telegram-bot-api-secret-token'), env('TG_WEBHOOK_SECRET'))) return reply(event, 403, { error: 'forbidden' });
   const update = readJson(event) || {};
   const pressed = update.callback_query, message = pressed ? pressed.message : update.message, user = pressed ? pressed.from : message?.from;
   // only a person who writes to the bot itself: the channel's posts and groups are not answered
   if (!user?.id || user.is_bot || message?.chat?.type !== 'private') return reply(event, 200, { ok: true });
-  if (pressed) await tg('answerCallbackQuery', { callback_query_id: pressed.id }).catch(() => {});
-  let answer;
+  const chat = message.chat.id, admin = supportOn() && user.id === adminId();
+  const say = (answer, extra = {}) => (answer ? tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...extra, ...answer }).catch(() => {}) : null);
+  // 200 whatever happens: Telegram must not repeat the update, the person presses the button or writes again
   try {
-    answer = await botAnswer(user.id, !!pressed);
-  } catch {
-    answer = { text: `Не получилось проверить подписку. Попробуйте через минуту или напишите менеджеру: ${TELEGRAM_URL}` };
+    if (pressed) {
+      await tg('answerCallbackQuery', { callback_query_id: pressed.id }).catch(() => {});
+      const d = pressed.data;
+      await say(d === 'ask' && supportOn() ? { text: admin ? ADMIN_HINT : ASK } : d === 'menu' || !promoOn() ? botMenu(admin) : await promoAnswer(user.id, d !== 'promo'));
+      return reply(event, 200, { ok: true });
+    }
+    const cmd = /^\/([a-z_]+)(?:@\w+)?(?:\s+(\S+))?/i.exec(typeof message.text === 'string' ? message.text.trim() : '');
+    if (cmd) {
+      const name = cmd[1].toLowerCase();
+      // the site's offer window opens the bot with «start site»: straight to the code
+      if (promoOn() && (name === 'promo' || (name === 'start' && ['site', 'promo'].includes(cmd[2])))) await say(await promoAnswer(user.id, false));
+      else if (supportOn() && !admin && ['help', 'support'].includes(name)) await say({ text: ASK });
+      else await say(botMenu(admin));
+    } else if (admin) {
+      await say(message.reply_to_message ? await fromSupport(message) : { text: ADMIN_HINT }, message.message_id ? { reply_parameters: { message_id: message.message_id } } : {});
+    } else if (supportOn()) {
+      try {
+        if (await toSupport(message, user)) await say(await ackOnce(chat));
+      } catch {
+        await say({ text: `Не получилось передать вопрос. Напишите менеджеру: ${TELEGRAM_URL}` });
+      }
+    } else await say(botMenu(false));
+  } catch (e) {
+    console.error('bot failed', String(e?.message || e).slice(0, 100));
   }
-  // 200 whatever happens: Telegram must not repeat the update, the person presses the button again
-  await tg('sendMessage', { chat_id: message.chat.id, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...answer }).catch(() => {});
   return reply(event, 200, { ok: true });
+}
+
+// ---------- the mini app (/app/ on the site, opened inside Telegram) ----------
+
+/** Telegram signs what it gives the mini app with the bot's token: → the person, or null when the words are not Telegram's or are old. */
+function appUser(initData) {
+  const p = new URLSearchParams(String(initData || '').slice(0, 4096)), hash = p.get('hash') || '';
+  p.delete('hash');
+  const check = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join('\n');
+  const sign = crypto.createHmac('sha256', crypto.createHmac('sha256', 'WebAppData').update(env('TG_BOT_TOKEN')).digest()).update(check).digest('hex');
+  if (!sameSecret(hash, sign) || Math.abs(Date.now() / 1000 - Number(p.get('auth_date'))) > 24 * 3600) return null;
+  try { const u = JSON.parse(p.get('user')); return Number.isSafeInteger(u?.id) && !u.is_bot ? u : null; } catch { return null; }
+}
+
+/** The mini app asks what to show about the promo code, or asks the bot to wait for a question in the chat. */
+async function handleApp(event) {
+  if (!env('TG_BOT_TOKEN')) return reply(event, 404, { error: 'not found' });
+  const body = readJson(event) || {}, user = appUser(body.initData);
+  if (!user) return reply(event, 403, { error: 'Закройте приложение и откройте его из бота ещё раз.' });
+  if (body.action === 'ask') {
+    // the person goes back to the chat: the bot's words wait for them there
+    const admin = supportOn() && user.id === adminId();
+    const sent = await tg('sendMessage', { chat_id: user.id, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, text: admin ? ADMIN_HINT : supportOn() ? ASK : `Напишите менеджеру: ${TELEGRAM_URL}` }).then(() => true, () => false);
+    return reply(event, 200, { ok: sent });
+  }
+  const percent = TERMS.promo.percent, was = TERMS.single.rub, now = was - discountRub({ kind: 'single', promo: true });
+  const price = { percent, was: rub(was), now: rub(now) };
+  if (!promoOn()) return reply(event, 200, { ok: true, promo: 'off' });
+  let inChannel;
+  try { inChannel = await subscribed(user.id); } catch { return reply(event, 502, { error: 'Не получилось проверить подписку. Нажмите «Повторить».' }); }
+  if (!inChannel) return reply(event, 200, { ok: true, promo: 'join', channel: `https://t.me/${env('TG_CHANNEL').replace(/^@/, '')}`, ...price });
+  const code = codeFor(user.id);
+  // as in the bot: the storage may be away for a moment, the order form checks the code again
+  if (await usedBy(code).catch(() => null)) return reply(event, 200, { ok: true, promo: 'used' });
+  return reply(event, 200, { ok: true, promo: 'code', code: showCode(code), ...price });
 }
 
 // ---------- order form ----------
@@ -698,6 +842,7 @@ module.exports.handler = async (event, context) => {
   if (route === 'promo') return handlePromo(event);
   if (route === 'code') return handleCode(event);
   if (route === 'tg') return handleTg(event);
+  if (route === 'app') return handleApp(event);
   return reply(event, 404, { error: 'not found' });
 };
 

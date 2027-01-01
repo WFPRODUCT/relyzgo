@@ -1,0 +1,121 @@
+---
+// The mini app: the bot's home screen, opened inside Telegram (the «Открыть» button of the chat and of the bot's menu).
+// It is a page of the site made for a phone-wide window: the way to the site's sections, the person's promo code
+// (functions/pay, ?r=app) and the way back to the chat for a question. Orders and payment stay on the site itself.
+// Not for search: noindex, not in the sitemap.
+import '../styles/app.css';
+import Base from '../layouts/Base.astro';
+import Logo from '../components/Logo.astro';
+import SocialIcon from '../components/SocialIcon.astro';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Copy from '@lucide/astro/icons/copy';
+import { brand, site, gift, order, facts } from '../site';
+import { terms, rub, price } from '../terms';
+
+const api = `${order.endpoint.replace(/\?.*$/, '')}?r=app`;
+const bot = (gift.bot || brand.telegram).replace(/\?.*$/, '');
+const percent = terms.promo.percent, was = terms.single.rub, now = was - Math.round((was * percent) / 100);
+const releases = `${String(facts.releases).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}+`;
+
+// the sections: each with its own render and its own colour of light
+const tiles = [
+  { href: '/prodvizhenie-muzyki/', title: 'Продвижение', text: 'По базе слушателей', art: 'bandlink-md', w: 720, h: 973, tone: 'red' },
+  { href: '/kak-vypustit-pesnyu/', title: 'Как выложить', text: 'Инструкция по шагам', art: 'capsule-md', w: 720, h: 735, tone: 'blue' },
+  { href: '/kalkulyator-royalti/', title: 'Калькулятор', text: 'Сколько принесёт трек', art: 'cup-sm', w: 560, h: 528, tone: 'amber' },
+  { href: '/blog/', title: 'Блог', text: 'Статьи для артистов', art: 'ring-md', w: 760, h: 509, tone: 'green' },
+];
+---
+<Base title={`${brand.name} — приложение в Telegram`} description="Выпуск музыки на площадки, продвижение и промокод на скидку: приложение relyzgo в Telegram." path="/app/" noindex>
+  <main class="app" data-app>
+    <header class="app-top">
+      <a class="app-brand" href="/" aria-label={`${brand.name} — на сайт`}><Logo /><span>{brand.name}</span></a>
+      <a class="app-chan" href={gift.channel}><SocialIcon name="telegram" />Канал</a>
+    </header>
+
+    <section class="app-hero">
+      <canvas class="aurora" data-aurora="hero" aria-hidden="true"></canvas>
+      <div class="grain" aria-hidden="true"></div>
+      <div class="app-hero-art" aria-hidden="true"><img src="/renders/promo-md.webp" width="720" height="973" alt="" fetchpriority="high" decoding="async" /></div>
+      <div class="app-hero-body">
+        <h1>Выпустите трек на&nbsp;все площадки</h1>
+        <p class="app-lead">Яндекс Музыка, VK&nbsp;Музыка, Spotify и&nbsp;другие. Все роялти остаются у&nbsp;вас.</p>
+        <a class="btn btn-light app-cta" href="/order/#form" data-app-order>Выпустить трек<ArrowUpRight size={16} aria-hidden="true" class="btn-arrow" /></a>
+        <ul class="app-facts">
+          <li><b>{price.single}</b><span>за сингл</span></li>
+          <li><b>100%</b><span>роялти ваши</span></li>
+          <li><b>{releases}</b><span>релизов</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="app-promo" aria-labelledby="app-promo-title" data-app-promo data-api={api} data-state="loading">
+      <div class="app-promo-art">
+        <div class="app-promo-head">
+          <h2 id="app-promo-title"><span class="tg-grad">−{percent}%</span></h2>
+          <p>подписчикам канала</p>
+        </div>
+        <img src="/renders/wallet-md.webp" width="720" height="1003" alt="" decoding="async" aria-hidden="true" />
+      </div>
+      <div class="app-promo-body" data-app-states aria-live="polite">
+        <div class="app-state" data-s="loading">
+          <span class="app-sk app-sk-lg"></span>
+          <span class="app-sk"></span>
+          <span class="app-sk app-sk-btn"></span>
+        </div>
+        <div class="app-state" data-s="code" hidden>
+          <button class="app-code" type="button" data-app-copy aria-label="Скопировать промокод">
+            <b data-app-code>····-····-····</b>
+            <span class="app-code-hint" data-app-copied><Copy size={16} aria-hidden="true" /><i>Скопировать</i></span>
+          </button>
+          <p class="app-note">Сингл выйдет за <b data-app-now>{rub(now)}</b> вместо <s data-app-was>{rub(was)}</s>. Промокод действует один раз.</p>
+          <a class="btn btn-light" href="/order/#form" data-app-go>Оформить<ArrowUpRight size={16} aria-hidden="true" class="btn-arrow" /></a>
+        </div>
+        <div class="app-state" data-s="join" hidden>
+          <p class="app-note">Подпишитесь на канал {brand.name}, и сингл выйдет за <b data-app-now>{rub(now)}</b> вместо <s data-app-was>{rub(was)}</s>.</p>
+          <p class="app-warn" data-app-miss hidden>Пока не видим вашу подписку. Подпишитесь и нажмите «Проверить».</p>
+          <div class="app-btns">
+            <a class="btn btn-light" href={gift.channel} data-app-channel><SocialIcon name="tg-badge" class="tg-badge" />Подписаться</a>
+            <button class="btn btn-ghost" type="button" data-app-check>Проверить</button>
+          </div>
+        </div>
+        <div class="app-state" data-s="used" hidden>
+          <p class="app-note">Ваш промокод уже использован: он действует один раз. Спасибо, что выпускаете музыку с&nbsp;{brand.name}!</p>
+        </div>
+        <div class="app-state" data-s="browser" hidden>
+          <p class="app-note">Промокод выдаёт наш бот в Telegram: сингл выйдет за <b>{rub(now)}</b> вместо <s>{rub(was)}</s>.</p>
+          <a class="btn btn-light" href={gift.bot || brand.telegram}><SocialIcon name="tg-badge" class="tg-badge" />Открыть бота</a>
+        </div>
+        <div class="app-state" data-s="error" hidden>
+          <p class="app-warn" data-app-error>Нет связи. Проверьте интернет и попробуйте ещё раз.</p>
+          <button class="btn btn-ghost" type="button" data-app-check>Повторить</button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="app-tiles" aria-label="Разделы сайта">
+      {tiles.map((t) => (
+        <a class="app-tile" href={t.href} data-tone={t.tone}>
+          <b>{t.title}</b>
+          <span>{t.text}</span>
+          <img src={`/renders/${t.art}.webp`} width={t.w} height={t.h} alt="" decoding="async" aria-hidden="true" />
+        </a>
+      ))}
+    </nav>
+
+    <a class="app-channel" href={gift.channel}>
+      <img src="/app/channel.webp" width="240" height="240" alt="" decoding="async" />
+      <span class="app-channel-text"><b>Канал {brand.name}</b><span>Новости и полезное для артистов</span></span>
+      <span class="app-channel-go"><SocialIcon name="telegram" />Перейти в канал</span>
+    </a>
+
+    <section class="app-help">
+      <h2>Остались вопросы?</h2>
+      <p>Напишите в чат с ботом: ответит поддержка.</p>
+      <a class="btn btn-ghost" href={bot} data-app-ask>Задать вопрос</a>
+      <p class="app-warn" data-app-ask-note hidden>Вернитесь в чат с ботом и напишите вопрос там.</p>
+    </section>
+
+    <p class="app-foot">Заказ и оплата проходят на сайте {new URL(site.url).hostname}</p>
+  </main>
+  <script>import '../scripts/tg-app.ts';</script>
+</Base>

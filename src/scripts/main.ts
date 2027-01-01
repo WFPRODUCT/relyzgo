@@ -1,4 +1,9 @@
 import { aurora } from './aurora';
+import { initData, shell } from './tg';
+
+// Opened from the bot's mini app: the page lives in Telegram's window (src/scripts/tg.ts)
+const inTelegram = !!initData();
+if (inTelegram) shell();
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Each aurora is a WebGL context with its own shader: building all five at once blocked phones for ~1.5 s.
@@ -435,7 +440,8 @@ if (gift) {
   const saved = read();
   // a visitor who already holds a code from the bot (the order form keeps it) is not offered one again
   let holds = false; try { holds = !!localStorage.getItem('relyzgo-promo'); } catch { /* private mode */ }
-  const due = !holds && (!saved || (saved.state === 'closed' && Date.now() - saved.at > 14 * 864e5));
+  // nor one who came from the bot's mini app: the code is on its first screen
+  const due = !holds && !inTelegram && (!saved || (saved.state === 'closed' && Date.now() - saved.at > 14 * 864e5));
   const forced = new URLSearchParams(location.search).has('gift');
   // ?gift=wallet: the same window with another picture, to compare them
   const pick = new URLSearchParams(location.search).get('gift') || '', arts = JSON.parse(gift.dataset.arts || '{}'), pic = gift.querySelector<HTMLImageElement>('[data-gift-pic]');
