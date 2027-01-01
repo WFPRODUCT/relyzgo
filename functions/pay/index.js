@@ -148,7 +148,7 @@ function checkOrder(body) {
   o.terms = text(body.terms, 20);
   if (o.terms && o.terms !== TERMS.version) return { error: 'Условия на сайте обновились. Обновите страницу и проверьте сумму — данные формы сохранятся.' };
   if (!o.artist) return { field: 'artist', error: 'Укажите исполнителя' };
-  if (!o.release) return { field: 'release', error: 'Укажите название релиза' };
+  if (!o.release) return { field: 'release', error: 'Укажите название' };
   // track and cover links are required: the release cannot go out without them
   if (!o.audio) return { field: 'audio', error: 'Добавьте ссылку на трек' };
   if (!o.cover) return { field: 'cover', error: 'Добавьте ссылку на обложку' };

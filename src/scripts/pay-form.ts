@@ -14,7 +14,7 @@ let payFailState: { saved: Record<string, string>; pending: { url: string; at: n
 const err = document.querySelector<HTMLElement>('[data-order-error]')!;
 const showError = (text: string) => { err.textContent = text; err.hidden = false; };
 // the message under a field: what is missing, or what looks wrong
-const empty: Record<string, string> = { artist: 'Укажите исполнителя', release: 'Укажите название релиза', audio: 'Добавьте ссылку', cover: 'Добавьте ссылку на обложку', link: 'Добавьте ссылку на трек', email: 'Укажите почту', tracks: 'Укажите число треков', tracklist: 'Добавьте список треков' };
+const empty: Record<string, string> = { artist: 'Укажите исполнителя', release: 'Укажите название', audio: 'Добавьте ссылку', cover: 'Добавьте ссылку на обложку', link: 'Добавьте ссылку на трек', email: 'Укажите почту', tracks: 'Укажите число треков', tracklist: 'Добавьте список треков' };
 const wrong: Record<string, string> = { audio: 'Проверьте ссылку', cover: 'Проверьте ссылку', link: 'Проверьте ссылку', email: 'Проверьте почту', tracks: 'От 2 до 100 треков', rights: 'Подтвердите права на релиз' };
 // a field is an input or a text area in .field, or the mark in .agree
 const FIELD = '.field, .agree';
