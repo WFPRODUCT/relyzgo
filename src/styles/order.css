@@ -58,7 +58,8 @@
 }
 .order .field textarea { height: auto; min-height: 112px; padding: 13px 14px; resize: vertical; }
 .order .field input::placeholder, .order .field textarea::placeholder { color: rgba(255, 255, 255, .3); }
-.order .field input:hover, .order .field textarea:hover { background: #1e1e22; }
+/* mouse only: on phones the hover stays on the field after a tap */
+@media (hover: hover) { .order .field input:hover, .order .field textarea:hover { background: #1e1e22; } }
 /* focus and error each draw one thin line around the field, no second ring */
 .order .field input:focus, .order .field textarea:focus { background: #1e1e22; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32); }
 .order .field.bad input, .order .field.bad textarea { background: rgba(255, 77, 109, .07); box-shadow: inset 0 0 0 1px rgba(255, 77, 109, .85); animation: field-shake .35s var(--ease); }
@@ -72,8 +73,9 @@
 .order .toggles { display: flex; flex-direction: column; border-radius: 12px; background: #19191c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .035); }
 .order .toggle { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 10px 10px 16px; border: 0; min-width: 0; }
 .order .toggle + .toggle { border-top: 1px solid rgba(255, 255, 255, .06); }
-/* the switch never drops under the question: on narrow screens the question wraps to two lines instead */
-.order .toggle legend { float: left; flex: 1 1 0; min-width: 0; padding: 0; font: 400 15px/20px var(--sans); color: rgba(255, 255, 255, .92); }
+/* the switch never drops under the question: on narrow screens the question wraps to two lines instead.
+   Not a fieldset/legend: Safari keeps a legend on the top border even in a flex row */
+.order .toggle-q { flex: 1 1 0; min-width: 0; font: 400 15px/20px var(--sans); color: rgba(255, 255, 255, .92); }
 .order .seg { flex: none; display: inline-flex; gap: 2px; margin-left: auto; padding: 3px; border-radius: 99px; background: rgba(255, 255, 255, .07); }
 .order .seg label { position: relative; cursor: pointer; }
 .order .seg input { position: absolute; opacity: 0; pointer-events: none; }

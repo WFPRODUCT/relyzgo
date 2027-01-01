@@ -12,7 +12,7 @@
 
 .tool-input { width: 100%; height: 60px; padding: 0 18px; border: 0; border-radius: 16px; background: #17171a; font: 600 20px/26px var(--sans); color: #fff; color-scheme: dark; outline: none; transition: background-color .2s; }
 .tool-input::placeholder { color: rgba(255, 255, 255, .3); font-weight: 500; }
-.tool-input:hover { background: #1c1c20; }
+@media (hover: hover) { .tool-input:hover { background: #1c1c20; } }
 .tool-input:focus { background: #222226; }
 .tool-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tool-input.is-code { font-family: var(--mono); letter-spacing: .02em; text-transform: uppercase; }
@@ -24,7 +24,7 @@
 .tool-opts label { position: relative; min-width: 0; cursor: pointer; }
 .tool-opts input { position: absolute; opacity: 0; pointer-events: none; }
 .tool-opts span { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 56px; padding: 10px 14px; border-radius: 16px; background: #17171a; font: 500 15px/20px var(--sans); text-align: center; text-wrap: balance; color: rgba(255, 255, 255, .6); transition: background-color .2s, color .2s; }
-.tool-opts label:hover span { background: #1c1c20; color: #fff; }
+@media (hover: hover) { .tool-opts label:hover span { background: #1c1c20; color: #fff; } }
 .tool-opts input:checked + span { background: #fff; color: #000; }
 .tool-opts input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tool-opts.is-line { grid-template-columns: repeat(4, minmax(0, 1fr)); }
