@@ -18,9 +18,9 @@
   /* 3. Step numbers pop in just before their text */
   .step.reveal.in .step-n { animation: m-pop .7s cubic-bezier(.2, 1.5, .4, 1) .15s backwards; }
 
-  /* 4. A finger or a click presses the card in a little */
+  /* 4. A finger or a click presses a button in a little; cards and tiles stay still */
   .btn { transition: background-color .2s, opacity .2s, filter .2s, scale .25s var(--ease); }
-  .btn:active { scale: .97; } .tile, .post-card { will-change: auto; } .tile:active, .post-card:active { scale: .98; }
+  .btn:active { scale: .97; } .tile, .post-card { will-change: auto; }
 
   /* phones: cards grow a little as they come up */
   @media (max-width: 767px) {
