@@ -2,7 +2,8 @@
 import Plus from '@lucide/astro/icons/plus';
 import { faq } from '../site';
 // another page can pass its own questions and title (the home page uses faq from site.ts)
-interface Props { title?: string; items?: { q: string; a: string }[] }
+// terms: a line under the questions that leads to every condition of a release (/order/#faq) — the pages about distribution
+interface Props { title?: string; items?: { q: string; a: string }[]; terms?: boolean }
 const title = Astro.props.title ?? faq.title;
 const items = Astro.props.items ?? faq.items;
 // two columns on desktop: first half left, second half right (one column on phones keeps the same order)
@@ -28,5 +29,6 @@ const half = Math.ceil(items.length / 2);
         </div>
       ))}
     </div>
+    {Astro.props.terms && <p class="faq-more reveal">Цена, права, роялти и возврат — <a href="/order/#faq">все условия выпуска</a></p>}
   </div>
 </section>

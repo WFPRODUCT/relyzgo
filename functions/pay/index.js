@@ -2,12 +2,14 @@
 /*
  * relyzgo payments: one Yandex Cloud Function, public over HTTPS.
  *
- *   POST ?r=order  — the order form on /order/. Checks the fields, creates a lava.top invoice
- *                    for the fixed price (СБП through PAY2ME or a Russian card through SMART_GLOCAL in roubles,
- *                    or Apple Pay through UNLIMINT in dollars for foreign cards, as the buyer chose), emails the release data with the
- *                    invoice id and answers { url, order } — the lava payment page and the short order number.
+ *   POST ?r=order  — the order form on /order/. Checks the fields, counts the price of the release itself from
+ *                    release-terms.json (a single, or an album by the number of tracks, plus pitching), creates a lava.top invoice
+ *                    (СБП through PAY2ME or a Russian card through SMART_GLOCAL in roubles, or Apple Pay through UNLIMINT in dollars
+ *                    where a dollar price is approved), emails the release data with the invoice id and the order snapshot,
+ *                    and answers { url, order } — the lava payment page and the short order number.
  *   POST ?r=lava   — lava.top webhook. Accepts only requests with our X-Api-Key, only for relyzgo
- *                    invoices; on payment.success sends «оплачено», on payment.failed «оплата не прошла»
+ *                    invoices; on payment.success sends «оплачено» (and, once lava itself confirms the payment, a short
+ *                    confirmation to the buyer of a release), on payment.failed «оплата не прошла»
  *                    (with lava's reason and the buyer's email, so the manager can write to them).
  *   POST ?r=promo  — the order form on /order/prodvizhenie/: the same as ?r=order, the price is the chosen pack's
  *                    (promo-prices.json; closed until "approved" is true there).
@@ -19,7 +21,8 @@
  * so relyzgo invoices are told apart by their UTM mark: every invoice made here carries
  * utm_source=relyzgo, lava sends it back in the webhook and keeps it on the invoice.
  *
- * Nothing is stored: the two emails are linked by the invoice (contract) id.
+ * Nothing is stored here: the emails are linked by the invoice (contract) id, and the order email carries the order
+ * snapshot (what was ordered, the terms version, the consent time, the sum) as a JSON file with its SHA-256 fingerprint.
  * The order email is sent before the buyer goes to pay; if it cannot be sent, no payment link is
  * given, so a paid order never comes without its data.
  *
@@ -34,9 +37,9 @@ const crypto = require('node:crypto');
 const env = (name, fallback = '') => (process.env[name] || fallback).trim();
 const LAVA_BASE = env('LAVA_BASE_URL', 'https://gate.lava.top').replace(/\/$/, '');
 const SITE_URL = env('SITE_URL', 'https://relyzgo.ru').replace(/\/$/, '');
-const PRICE_RUB = Number(env('PRICE_RUB', '1690'));
-// Apple Pay in lava exists only in USD/EUR through UNLIMINT (foreign cards; Russian cards cannot be added to Apple Pay)
-const PRICE_USD = Number(env('PRICE_USD', '19'));
+// The release prices and terms: one file for the site (src/terms.ts) and for this function, so the page, the invoice and
+// the emails cannot show different sums. A sum or a currency sent by the browser never makes the invoice.
+const TERMS = require('./release-terms.json');
 const MARK = 'relyzgo';
 // how the buyer pays: the form sends `method`; anything else (an older page) is СБП
 const PAY = {
@@ -44,8 +47,23 @@ const PAY = {
   card: { label: 'Карта', paymentProvider: 'SMART_GLOCAL', paymentMethod: 'CARD' },
   applepay: { label: 'Apple Pay', paymentProvider: 'UNLIMINT', paymentMethod: 'APPLE_PAY', currency: 'USD' },
 };
-/** What the buyer pays by this way: roubles, or dollars for Apple Pay. */
-const priceOf = (method) => (PAY[method].currency === 'USD' ? { currency: 'USD', amount: PRICE_USD, text: `${PRICE_USD} $` } : { currency: 'RUB', amount: PRICE_RUB, text: `${PRICE_RUB} ₽` });
+/** 1690 ₽, 15 900 ₽: four digits stay together, as on the site. */
+const rub = (n) => `${n > 9999 ? String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0') : n} ₽`;
+/** The release in roubles: a single, or an album (EP) by the number of tracks, plus pitching. */
+function releaseRub(o) {
+  const a = TERMS.album;
+  const base = o.kind === 'album' ? a.rub + Math.max(0, o.tracks - a.included) * a.extraRub : TERMS.single.rub;
+  return base + (o.pitching === 'Да' ? TERMS.pitching.rub : 0);
+}
+/**
+ * What the buyer pays by this way. Apple Pay in lava exists only in USD/EUR through UNLIMINT (foreign cards), and a dollar
+ * price is approved only for a single without pitching: any other release gets null, so no invoice in dollars is made for it.
+ */
+function priceOf(o) {
+  if (PAY[o.method].currency !== 'USD') { const sum = releaseRub(o); return { currency: 'RUB', amount: sum, text: rub(sum) }; }
+  const usd = o.kind === 'single' && o.pitching !== 'Да' ? TERMS.single.usd : null;
+  return usd ? { currency: 'USD', amount: usd, text: `${usd} $` } : null;
+}
 const ORIGINS = env('ALLOWED_ORIGINS', SITE_URL).split(',').map((s) => s.trim()).filter(Boolean);
 
 // ---------- http helpers ----------
@@ -83,7 +101,10 @@ function sameSecret(a, b) {
 
 // ---------- order form ----------
 
-const LIMITS = { artist: 120, release: 160, owner: 160, audio: 1000, cover: 1000, lyrics: 10000, email: 254 };
+const LIMITS = { artist: 120, release: 160, owner: 160, audio: 1000, cover: 1000, lyrics: 10000, email: 254, tracklist: 6000, cards: 1000, codes: 300, aiTool: 120 };
+const STORES = { all: 'Все доступные площадки', ru: 'Только российские площадки' };
+const AI_PARTS = { aiMusic: 'музыка', aiVocal: 'вокал', aiLyrics: 'текст', aiCover: 'обложка' };
+const yes = (v) => v === 'Да' || v === 'on' || v === true;
 
 function text(v, max) {
   return typeof v === 'string' ? v.trim().slice(0, max) : '';
@@ -105,7 +126,29 @@ function checkOrder(body) {
   for (const [k, max] of Object.entries(LIMITS)) o[k] = text(body[k], max);
   o.explicit = body.explicit === 'Да' ? 'Да' : 'Нет';
   o.ai = body.ai === 'Да' ? 'Да' : 'Нет';
+  o.aiParts = o.ai === 'Да' ? Object.keys(AI_PARTS).filter((k) => yes(body[k])).map((k) => AI_PARTS[k]) : [];
+  if (o.ai !== 'Да') o.aiTool = '';
   o.method = Object.hasOwn(PAY, body.method) ? body.method : 'sbp';
+  // a single by default: a page opened before the album was added sends no type
+  o.kind = body.kind === 'album' ? 'album' : 'single';
+  o.tracks = 1;
+  if (o.kind === 'album') {
+    const n = Number(String(body.tracks ?? '').trim());
+    const a = TERMS.album;
+    if (!Number.isInteger(n) || n < a.minTracks) return { field: 'tracks', error: `Укажите число треков: от ${a.minTracks}` };
+    if (n > a.maxTracks) return { field: 'tracks', error: `Больше ${a.maxTracks} треков оформим в переписке: напишите менеджеру` };
+    o.tracks = n;
+  } else o.tracklist = '';
+  o.pitching = body.pitching === 'Да' ? 'Да' : 'Нет';
+  o.stores = body.stores === 'ru' ? 'ru' : 'all';
+  // the wished day: a real date, or «как можно скорее»
+  const day = text(body.date, 10);
+  o.date = body.when === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) ? day : '';
+  // the page the buyer saw: its terms and its sum. A page without them is the older form, it is not asked for the new consent
+  o.terms = text(body.terms, 20);
+  if (o.terms && o.terms !== TERMS.version) return { error: 'Условия на сайте обновились. Обновите страницу и проверьте сумму — данные формы сохранятся.' };
+  if (o.terms && !yes(body.rights)) return { field: 'rights', error: 'Подтвердите, что права на релиз у вас' };
+  o.rights = yes(body.rights) ? 'Да' : '';
   if (!o.artist) return { field: 'artist', error: 'Укажите исполнителя' };
   if (!o.release) return { field: 'release', error: 'Укажите название релиза' };
   // track and cover links are required: the release cannot go out without them
@@ -113,8 +156,32 @@ function checkOrder(body) {
   if (!o.cover) return { field: 'cover', error: 'Добавьте ссылку на обложку' };
   if (!isLink(o.audio)) return { field: 'audio', error: 'Проверьте ссылку на трек' };
   if (!isLink(o.cover)) return { field: 'cover', error: 'Проверьте ссылку на обложку' };
+  if (o.kind === 'album' && !o.tracklist) return { field: 'tracklist', error: 'Добавьте список треков' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) return { field: 'email', error: 'Проверьте почту' };
-  return { order: o };
+  // the way of payment must have an approved price for this release, and the sum the buyer saw must be the real one
+  const price = priceOf(o);
+  if (!price) return { error: 'Apple Pay пока работает только для сингла без питчинга. Выберите СБП или карту.' };
+  // the page shows the sum in roubles whatever the way of payment: Apple Pay has its own fixed dollar price next to it
+  if (body.sum !== undefined && body.sum !== '' && Number(body.sum) !== releaseRub(o)) return { error: 'Цена на странице устарела. Обновите страницу и проверьте сумму — данные формы сохранятся.' };
+  return { order: o, price };
+}
+
+/**
+ * The order as the buyer confirmed it: what is released and where, the options, the terms version, the consent time and the
+ * sum. It goes to the owner with the order email as a file; the fingerprint shows later that the file was not changed.
+ * No lyrics, links or payment data: only what is needed to tell what was agreed.
+ */
+function snapshot(o, price, invoiceId, at = new Date()) {
+  const data = {
+    order: orderNo(invoiceId), invoice: invoiceId, terms: TERMS.version, agreedAt: at.toISOString(),
+    offer: `${SITE_URL}/oferta/`, distribution: `${SITE_URL}/usloviya-distribucii/`,
+    kind: o.kind, tracks: o.tracks, pitching: o.pitching === 'Да', stores: o.stores, date: o.date || 'asap', label: TERMS.label,
+    artist: o.artist, release: o.release, owner: o.owner, email: o.email, explicit: o.explicit === 'Да',
+    ai: o.ai === 'Да' ? { parts: o.aiParts, tool: o.aiTool } : false, rightsConfirmed: o.rights === 'Да',
+    amount: price.amount, currency: price.currency, method: o.method,
+  };
+  const json = JSON.stringify(data, null, 2);
+  return { json, hash: crypto.createHash('sha256').update(json).digest('hex') };
 }
 
 /** The release order by default; a promotion order brings its own price, marks and return page. */
@@ -155,14 +222,14 @@ async function createInvoice({ email, method, price, utm, paid = '/order/paid/',
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Sends one email to the owner. `key` makes a retried webhook send the same email only once. */
-async function mail({ subject, rows, note, replyTo, key }) {
+async function mail({ subject, rows, note, replyTo, key, files }) {
   const html = `<div style="font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111">${note ? `<p>${note}</p>` : ''}`
     + `<table cellpadding="6" style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="color:#666;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="white-space:pre-wrap">${/^https?:\/\//.test(v) ? `<a href="${esc(v)}">${esc(v)}</a>` : esc(v)}</td></tr>`).join('')}</table></div>`;
   const text = [note?.replace(/<[^>]+>/g, ''), ...rows.map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join('\n');
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) },
-    body: JSON.stringify({ from: env('MAIL_FROM'), to: env('ORDER_EMAIL').split(',').map((a) => a.trim()), subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    body: JSON.stringify({ from: env('MAIL_FROM'), to: env('ORDER_EMAIL').split(',').map((a) => a.trim()), subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}), ...(files ? { attachments: files.map(([filename, body]) => ({ filename, content: Buffer.from(body, 'utf8').toString('base64') })) } : {}) }),
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) {
@@ -174,15 +241,28 @@ async function mail({ subject, rows, note, replyTo, key }) {
 /** The short order number the buyer sees on the «Заказ оплачен» page and every owner email carries. */
 const orderNo = (id) => String(id).slice(0, 8).toUpperCase();
 
-async function sendOrder(o, invoiceId) {
+/** «Альбом или EP, 7 треков» — the release as the owner and the buyer read it. */
+const tracksWord = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'трек' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'трека' : 'треков'}`;
+const kindText = (o) => (o.kind === 'album' ? `Альбом или EP, ${tracksWord(o.tracks)}` : 'Сингл');
+const dateText = (o) => (o.date ? o.date.split('-').reverse().join('.') : 'Как можно скорее');
+
+async function sendOrder(o, price, invoiceId) {
+  const snap = snapshot(o, price, invoiceId);
+  const album = o.kind === 'album';
   await mail({
     subject: `Заказ relyzgo № ${orderNo(invoiceId)}: ${o.artist} — ${o.release} (ждёт оплаты)`,
-    note: `Новый заказ, ждёт оплаты ${priceOf(o.method).text}. Когда покупатель заплатит, придёт письмо «Оплачено» с тем же номером заказа.`,
+    note: `Новый заказ, ждёт оплаты ${price.text}. Когда покупатель заплатит, придёт письмо «Оплачено» с тем же номером заказа.`,
     replyTo: o.email,
+    files: [[`order-${orderNo(invoiceId)}.json`, snap.json]],
     rows: [
+      ['Тип релиза', kindText(o)], ['Сумма', price.text], ['Питчинг', o.pitching], ['Площадки', STORES[o.stores]], ['Дата выхода', dateText(o)], ['Лейбл', TERMS.label],
       ['Исполнитель', o.artist], ['Релиз', o.release], ...(o.owner ? [['ФИО правообладателя', o.owner]] : []),
-      ['Трек', o.audio], ['Обложка', o.cover], ['Ненормативная лексика', o.explicit], ['Сделан с ИИ', o.ai],
-      ['Почта', o.email], ['Способ оплаты', PAY[o.method].label], ['Счёт lava', invoiceId], ...(o.lyrics ? [['Текст песни', o.lyrics]] : []),
+      [album ? 'Треки' : 'Трек', o.audio], ['Обложка', o.cover], ...(o.tracklist ? [['Список треков', o.tracklist]] : []),
+      ['Ненормативная лексика', o.explicit], ['Сделан с ИИ', o.ai === 'Да' && o.aiParts.length ? `Да: ${o.aiParts.join(', ')}` : o.ai], ...(o.aiTool ? [['Нейросеть', o.aiTool]] : []),
+      ...(o.cards ? [['Карточки артиста', o.cards]] : []), ...(o.codes ? [['Прежние UPC и ISRC', o.codes]] : []),
+      ['Почта', o.email], ['Способ оплаты', PAY[o.method].label], ['Счёт lava', invoiceId],
+      ['Права подтверждены', o.rights || 'Форма без этой отметки'], ['Редакция условий', o.terms || 'не передана'], ['Отпечаток заказа', snap.hash],
+      ...(o.lyrics ? [[album ? 'Тексты песен' : 'Текст песни', o.lyrics]] : []),
     ],
   });
 }
@@ -193,12 +273,12 @@ async function handleOrder(event) {
   let invoice;
   try {
     const o = checked.order;
-    invoice = await createInvoice({ email: o.email, method: o.method, price: priceOf(o.method), utm: { utm_campaign: 'order', utm_term: o.artist.slice(0, 100), utm_content: o.release.slice(0, 100) } });
+    invoice = await createInvoice({ email: o.email, method: o.method, price: checked.price, utm: { utm_campaign: 'order', utm_term: o.artist.slice(0, 100), utm_content: o.release.slice(0, 100) } });
   } catch {
     return reply(event, 502, { error: 'Не получилось создать оплату. Деньги не списаны — попробуйте ещё раз.' });
   }
   try {
-    await sendOrder(checked.order, invoice.id);
+    await sendOrder(checked.order, checked.price, invoice.id);
   } catch {
     return reply(event, 502, { error: 'Не получилось отправить заказ. Деньги не списаны — попробуйте ещё раз.' });
   }
@@ -333,7 +413,29 @@ async function handleLava(event) {
     // 503 makes lava retry the webhook (up to 20 times), so a paid order is not missed
     return reply(event, 503, { error: 'retry' });
   }
+  // the buyer of a release hears that the money came, only when lava itself says the invoice is paid (a return address proves nothing).
+  // The owner already has «Оплачено»: a failed confirmation must not make lava send the webhook again
+  const buyer = String(body.buyer?.email || '');
+  if (!promo && check?.status === 'COMPLETED' && buyer && !SKIP_EMAIL.test(buyer)) {
+    try { await mailBuyer({ to: buyer, key: `paid-buyer-${id}`, copy: false, ...paidMail(orderNo(id), `${body.amount ?? ''} ${body.currency === 'USD' ? '$' : '₽'}`.trim()) }); } catch { /* the owner writes to the buyer anyway */ }
+  }
   return reply(event, 200, { ok: true });
+}
+
+/** «Оплата получена»: the order number and what happens next. No promise of a date: the platforms decide it. */
+function paidMail(no, sum) {
+  const steps = [
+    'Проверим трек, обложку и данные релиза. Если что-то нужно поправить, напишем на эту почту.',
+    `Отправим релиз на площадки через ${TERMS.aggregator}. Обычно он выходит за ${TERMS.days.usual}, точную дату определяют площадки.`,
+    'После выхода пришлём ссылку на релиз и его коды ISRC и UPC.',
+  ];
+  const html = `<div style="font:15px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111;max-width:520px"><p>Здравствуйте!</p>`
+    + `<p>Оплата получена${sum ? ` — ${esc(sum)}` : ''}. Номер заказа: <b>${esc(no)}</b>.</p><p>Что дальше:</p><ol>${steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`
+    + `<p>Вопросы по заказу: ответьте на это письмо или напишите менеджеру в Telegram — <a href="${esc(TELEGRAM_URL)}">${esc(TELEGRAM_URL.replace('https://t.me/', '@'))}</a>. Назовите номер заказа.</p>`
+    + `<p style="color:#777;font-size:13px">Условия заказа: <a href="${esc(SITE_URL)}/oferta/">оферта</a> и <a href="${esc(SITE_URL)}/usloviya-distribucii/">условия дистрибуции</a>.</p></div>`;
+  const text = `Здравствуйте!\n\nОплата получена${sum ? ` — ${sum}` : ''}. Номер заказа: ${no}.\n\nЧто дальше:\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\n`
+    + `Вопросы по заказу: ответьте на это письмо или напишите менеджеру в Telegram ${TELEGRAM_URL}. Назовите номер заказа.\n\nУсловия: ${SITE_URL}/oferta/ и ${SITE_URL}/usloviya-distribucii/`;
+  return { subject: `Оплата получена: заказ relyzgo № ${no}`, html, text };
 }
 
 // ---------- reminder for unpaid orders ----------
@@ -352,11 +454,11 @@ async function lava(path) {
 }
 
 /** One email to the buyer, a hidden copy to the owner. A repeated key is answered by Resend without a second email. */
-async function mailBuyer({ to, subject, html, text, key }) {
+async function mailBuyer({ to, subject, html, text, key, copy = true }) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': key },
-    body: JSON.stringify({ from: env('MAIL_FROM'), to: [to], bcc: env('ORDER_EMAIL').split(',').map((a) => a.trim()), subject, html, text }),
+    body: JSON.stringify({ from: env('MAIL_FROM'), to: [to], ...(copy ? { bcc: env('ORDER_EMAIL').split(',').map((a) => a.trim()) } : { reply_to: env('ORDER_EMAIL').split(',')[0].trim() }), subject, html, text }),
     signal: AbortSignal.timeout(8000),
   });
   // 409: this key was already used today for this buyer (a newer invoice changes the body) — they were reminded
@@ -365,7 +467,7 @@ async function mailBuyer({ to, subject, html, text, key }) {
   throw new Error('mail');
 }
 
-function reminderMail(artist, release, price = `${PRICE_RUB} ₽`) {
+function reminderMail(artist, release, price = rub(TERMS.single.rub)) {
   const what = release ? `релиза «${release}»${artist ? ` (${artist})` : ''}` : 'релиза';
   const link = `${SITE_URL}/order/?pay=resume#form`;
   const btn = 'display:inline-block;padding:14px 22px;border-radius:14px;text-decoration:none;font-weight:600';
@@ -415,11 +517,13 @@ async function handleRemind(now = Date.now()) {
     try { full = await lava(`/api/v1/invoices/${encodeURIComponent(inv.id)}`); utm = full.clientUtm || {}; } catch { result.failed++; continue; }
     if (utm.utm_source !== MARK) { result.skipped++; continue; } // a coverplace order on the shared product
     try {
-      // the sum the buyer saw: dollars for an Apple Pay invoice, roubles otherwise
+      // the sum the buyer saw: dollars for an Apple Pay invoice, roubles otherwise; an album costs its own sum, read from the invoice
       const cur = String(inv.amountTotal?.currency || full.amountTotal?.currency || full.receipt?.currency || 'RUB').toUpperCase();
+      const due = Number(inv.amountTotal?.amount ?? full.amountTotal?.amount ?? full.receipt?.amount);
+      const sum = cur === 'USD' ? `${due > 0 ? due : TERMS.single.usd} $` : rub(due > 0 ? due : TERMS.single.rub);
       const promoPack = utm.utm_campaign === 'promo' && PROMO.packs.find((x) => x.id === utm.utm_term);
       if (utm.utm_campaign === 'promo' && !promoPack) { result.skipped++; continue; }
-      const m = promoPack ? promoReminder(promoPack, packPrice(promoPack, cur === 'USD' ? 'applepay' : 'sbp').text) : reminderMail(String(utm.utm_term || ''), String(utm.utm_content || ''), cur === 'USD' ? `${PRICE_USD} $` : `${PRICE_RUB} ₽`);
+      const m = promoPack ? promoReminder(promoPack, packPrice(promoPack, cur === 'USD' ? 'applepay' : 'sbp').text) : reminderMail(String(utm.utm_term || ''), String(utm.utm_content || ''), sum);
       const hash = crypto.createHash('sha256').update(email).digest('hex').slice(0, 24);
       result[await mailBuyer({ to: email, key: `remind-${hash}`, ...m })]++;
     } catch { result.failed++; }
@@ -445,4 +549,4 @@ module.exports.handler = async (event) => {
 };
 
 // exported for the local test only
-module.exports._test = { checkOrder, sameSecret, handleRemind, reminderMail, promoReminder };
+module.exports._test = { checkOrder, sameSecret, handleRemind, reminderMail, promoReminder, releaseRub, priceOf, snapshot, paidMail };

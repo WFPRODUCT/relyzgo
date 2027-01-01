@@ -49,7 +49,7 @@ const ld = [
       : b === 'reviews' ? <Reviews c={l.reviews} pick={l.reviews.pick} />
       : b === 'karaoke' ? <Karaoke c={l.karaoke} />
       : b === 'about' ? <AboutName c={l.about} />
-      : b === 'faq' ? <Faq title={l.faq.title} items={l.faq.items} />
+      : b === 'faq' ? <Faq title={l.faq.title} items={l.faq.items} terms />
       : related.length ? (
         <section class="section related" aria-labelledby="related-title">
           <div class="container">

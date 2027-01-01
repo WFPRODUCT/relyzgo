@@ -4,6 +4,8 @@
 //   «Импульс» and «Нитро» — bandlink.media/impulse1, cnews.ru 2025-07-21, upsound.org (5 000 listeners, donations, verification);
 //   «ФастТрек» — vk.ru/@vkmusic-fasttrek-bystryi-put-vashego-treka-k-novym-slushatelyam; Spotify — support.spotify.com/artists;
 //   the 71% and 89% of «Моя волна» — band.link/blog/presave-guide.
+import { price, rub, releaseRub } from './terms';
+
 export type ArtName = 'mail' | 'wave' | 'curve' | 'price' | 'odds' | 'shares' | 'presave' | 'calendar' | 'flow' | 'card' | 'tags' | 'rights' | 'player' | 'globe' | 'tracks' | 'lyrics' | RenderName;
 // 3D renders: the block becomes one panel, the render rises above it (public/renders)
 export type RenderName = 'cup' | 'capsule' | 'yandex' | 'bandlink';
@@ -507,13 +509,13 @@ export const landingDeep: Record<string, DeepBlock[]> = {
     {
       kind: 'table', after: 'faq',
       title: 'Сколько стоит выпустить альбом', accent: 'выпустить альбом',
-      text: 'Считаем просто: 1690 ₽ за каждый трек, один раз.',
+      text: `Сингл стоит ${price.single}. Альбом или EP из ${price.albumTracks} треков — ${price.album}, каждый следующий трек — ещё ${price.extra}.`,
       head: ['Релиз', 'Сколько песен', 'Стоимость', 'Когда подходит'],
       rows: [
-        ['Сингл', '1', '1690 ₽', 'Показать новую песню'],
-        ['EP', '4', '6760 ₽', 'Собрать песни одного настроения'],
-        ['Альбом', '8', '13 520 ₽', 'Рассказать большую историю'],
-        ['Альбом', '12', '20 280 ₽', 'Подвести итог года и выйти с туром'],
+        ['Сингл', '1', price.single, 'Показать новую песню'],
+        ['EP', '4', rub(releaseRub('album', 4)), 'Собрать песни одного настроения'],
+        ['Альбом', '8', rub(releaseRub('album', 8)), 'Рассказать большую историю'],
+        ['Альбом', '12', rub(releaseRub('album', 12)), 'Подвести итог года и выйти с туром'],
       ],
       note: 'Ежегодной платы и процента с прослушиваний нет. Если песня уже вышла синглом, скажите нам об этом: укажем её прежний ISRC.',
     },

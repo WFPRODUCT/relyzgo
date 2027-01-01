@@ -419,6 +419,55 @@ main .btn-ghost:hover { background: #37383e; }
 .faq-item[open] summary .round svg { transform: rotate(45deg); }
 .faq-body { overflow: hidden; }
 .faq-body p { max-width: 760px; padding-bottom: 24px; font: 300 14px/19px var(--mono); color: var(--muted); }
+.faq-more { margin-top: 40px; text-align: center; font: 300 14px/20px var(--mono); color: var(--muted); text-wrap: balance; }
+.faq-more a { color: #fff; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255, 255, 255, .35); white-space: nowrap; }
+.faq-more a:hover { text-decoration-color: currentColor; }
+.faq-tabs { justify-content: center; }
+/* the paper version of a document */
+.legal-tools { display: flex; }
+.legal-print { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 18px; border-radius: 99px; background: rgba(255, 255, 255, .07); font: 500 14px/20px var(--sans); color: #fff; white-space: nowrap; transition: background-color .2s; }
+@media (hover: hover) { .legal-print:hover { background: rgba(255, 255, 255, .12); } }
+.legal-print:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 359px) { .legal-print { padding: 10px 14px; gap: 8px; font-size: 13px; } }
+@media print {
+  body:has(.legal) { background: #fff !important; color: #000; }
+  body:has(.legal) :is(.topbar, .footer, .legal-tools, .crumbs, .grain, .aurora, canvas, dialog, .page-hero p) { display: none !important; }
+  body:has(.legal) :is(.hero-wrap, .page-hero, .page-hero-content, main) { min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: none !important; }
+  body:has(.legal) .page-hero h1 { margin: 0 0 14pt !important; }
+  body:has(.legal) .page-hero * { color: #000 !important; -webkit-text-fill-color: #000 !important; background: none !important; }
+  body:has(.legal) .page-hero h1 { font-size: 20pt; line-height: 1.2; text-align: left; }
+  .legal { max-width: none; margin: 0 !important; padding: 0; }
+  body:has(.legal) .nav-space { display: none !important; }
+  .legal .prose { padding: 0; border-radius: 0; background: none; box-shadow: none; font-size: 11pt; line-height: 1.5; color: #000; }
+  .legal .prose h2 { margin-top: 16pt; font-size: 13pt; line-height: 1.3; color: #000; break-after: avoid; }
+  .legal .prose strong, .legal .prose a { color: #000; }
+  .legal .prose ul > li::before { background: #000; }
+  .legal .prose > * + * { margin-top: 6pt; }
+}
+.faq-body a { color: #fff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .35); }
+/* the order page's questions (src/components/FaqBase.astro): the conditions in short, the topics, one topic shown at a time */
+.term-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 48px; margin: 80px 0 0; padding: 0; list-style: none; }
+.term-facts li { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
+.tf-icon { flex: none; display: flex; margin-top: 1px; }
+.tf-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tf-text b { font: 600 17px/24px var(--sans); color: #fff; }
+.tf-text span { font: 400 14px/20px var(--sans); color: var(--muted); }
+.faq-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 64px; }
+.faq-tab { padding: 10px 18px; border-radius: 99px; background: rgba(255, 255, 255, .06); font: 600 14px/20px var(--sans); color: rgba(255, 255, 255, .65); white-space: nowrap; transition: background-color .2s, color .2s; }
+@media (hover: hover) { .faq-tab:hover { background: rgba(255, 255, 255, .1); color: #fff; } }
+.faq-tab[aria-current] { background: #fff; color: #000; }
+.faq-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.faq-group { display: none; scroll-margin-top: 190px; }
+.faq-group .faq-list { margin-top: 32px; }
+/* without scripts the chips are links: the topic in the address is shown, or the first one */
+.faq-base:not(.is-js) .faq-group:target, .faq-base:not(.is-js) .faq-groups:not(:has(.faq-group:target)) .faq-group:first-child, .faq-base.is-js .faq-group.is-on { display: block; }
+@media (max-width: 1080px) { .term-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 32px; } }
+@media (max-width: 767px) {
+  .term-facts { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 48px; }
+  .faq-tabs { margin-top: 48px; }
+  .faq-tab { padding: 9px 14px; font-size: 13px; }
+  .faq-group .faq-list { margin-top: 24px; }
+}
 
 /* ---------- Footer ---------- */
 .footer { position: relative; padding: var(--section) var(--frame) var(--frame); overflow: hidden; }

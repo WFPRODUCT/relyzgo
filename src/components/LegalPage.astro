@@ -5,8 +5,10 @@ import PageHero from './PageHero.astro';
 import Footer from './Footer.astro';
 import { legalPages } from '../legal';
 import { site } from '../site';
-interface Props { title: string; description: string; path: string; h1: string; lead: string; noindex?: boolean; type?: string; wide?: boolean } // wide: sections in two columns across the page on desktop (/rekvizity/)
-const { title, description, path, h1, lead, noindex = false, type = 'WebPage', wide = false } = Astro.props;
+import Printer from '@lucide/astro/icons/printer';
+// wide: sections in two columns across the page on desktop (/rekvizity/); print: a button for the paper or PDF version
+interface Props { title: string; description: string; path: string; h1: string; lead: string; noindex?: boolean; type?: string; wide?: boolean; print?: boolean }
+const { title, description, path, h1, lead, noindex = false, type = 'WebPage', wide = false, print = false } = Astro.props;
 const url = `${site.url}${path}`;
 const ld = [
   { '@type': type, '@id': `${url}#page`, url, name: h1, description, inLanguage: 'ru', about: { '@id': `${site.url}/#organization` } },
@@ -21,6 +23,7 @@ const others = Object.values(legalPages).filter((p) => p.path !== path);
   <main>
     <div class:list={['container legal', wide && 'is-wide']}>
       <article class:list={['prose', wide && 'is-cols']}>
+        {print && <p class="legal-tools"><button class="legal-print" type="button" data-print><Printer size={18} stroke-width={1.75} aria-hidden="true" />Версия для печати</button></p>}
         <slot />
         {wide ? <section class="legal-sec is-full"><h2>Другие документы</h2><ul>{others.map((p) => <li><a href={p.path}>{p.h1}</a></li>)}</ul></section> : <>
         <h2>Другие документы</h2>
@@ -31,3 +34,4 @@ const others = Object.values(legalPages).filter((p) => p.path !== path);
   </main>
   <Footer />
 </Base>
+{print && <script>document.querySelector('[data-print]')?.addEventListener('click', () => window.print());</script>}

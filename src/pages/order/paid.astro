@@ -49,8 +49,8 @@ const price = Number(order.price.replace(/\D/g, ''));
   const SAVED = promo ? 'relyzgo-promo' : 'relyzgo-order', PENDING = promo ? 'relyzgo-promo-pending' : 'relyzgo-pending';
   const text = document.querySelector<HTMLElement>('[data-paid-text]')!;
   if (promo) text.textContent = 'Берём заказ в работу. Когда закончим, пришлём отчёт на почту.';
-  let email = '', no = '', pack = '';
-  try { const o = JSON.parse(localStorage.getItem(SAVED) || '{}'); email = String(o.email || ''); pack = String(o.pack || ''); } catch {}
+  let email = '', no = '', pack = '', sum = 0; // sum: what the release order cost (an album, pitching), kept by the form
+  try { const o = JSON.parse(localStorage.getItem(SAVED) || '{}'); email = String(o.email || ''); pack = String(o.pack || ''); sum = Number(o.sum) || 0; } catch {}
   // the short order number the function gave with the payment page (the same as in the owner's emails)
   try { no = String(JSON.parse(localStorage.getItem(PENDING) || '{}').order || ''); } catch {}
   if (/^[0-9A-F]{8}$/.test(no)) {
@@ -58,7 +58,7 @@ const price = Number(order.price.replace(/\D/g, ''));
     n.querySelector('b')!.textContent = no;
     n.hidden = false;
     // counted once: the saved order is cleared below, so a reload of this page is not a second purchase
-    (window as any).goal?.('ym-purchase', { order_id: no, order_price: Number(promo ? JSON.parse(n.dataset.packs || '{}')[pack] : n.dataset.price) || 0, currency: 'RUB' });
+    (window as any).goal?.('ym-purchase', { order_id: no, order_price: Number(promo ? JSON.parse(n.dataset.packs || '{}')[pack] : sum || n.dataset.price) || 0, currency: 'RUB' });
     // a tap copies the number; the icon turns into a check and «Скопировано» shows for a moment
     let t = 0;
     n.addEventListener('click', async () => {

@@ -22,8 +22,9 @@ interface Props {
   endpoint: string; title: string; price: string; usd: string; tags: string[]; formTitle: string; formText: string;
   cover?: { glow: string; punch?: boolean; arts: { name: string; file: string; alt: string }[] }; // the promotion order: a dark card lit in the platform's colour, a render for each platform
   included: { icon: string; title: string; text: string; key?: string }[]; // key: a text the page's script changes
+  distribution?: boolean; // a release order: the buyer also accepts the terms of distribution
 }
-const { store, endpoint, title, price, usd, tags, included, formTitle, formText, cover } = Astro.props;
+const { store, endpoint, title, price, usd, tags, included, formTitle, formText, cover, distribution } = Astro.props;
 ---
 <section class="order" aria-label="Форма заказа">
   <div class="container order-grid">
@@ -37,7 +38,7 @@ const { store, endpoint, title, price, usd, tags, included, formTitle, formText,
         {cover?.arts.map((a) => <img class="pc-art" hidden data-art={a.name} src={`/renders/${a.file}.webp`} srcset={`/renders/${a.file}-md.webp 720w, /renders/${a.file}.webp 1280w`} sizes="(max-width: 1023px) 76vw, 400px" width="1280" height="1730" alt={a.alt} loading="lazy" decoding="async" />)}
       </div>
       <ul class="product-tags">{tags.map((t) => <li>{t}</li>)}</ul>
-      <h2 class="product-title">{title}</h2>
+      <h2 class="product-title" data-product-title>{title}</h2>
       <p class="product-price" data-sum>{price}</p>
       <div class="product-inc">
         <h3>Что входит</h3>
@@ -58,10 +59,11 @@ const { store, endpoint, title, price, usd, tags, included, formTitle, formText,
         {/* set by the «Способ оплаты» window; kept with the order, so a retry pays the same way */}
         <input type="hidden" name="method" value="sbp" />
         <div class="form-foot">
+          <slot name="sum" />
           <div class="sum-total"><span>Итого</span><b data-sum>{price}</b></div>
           <p class="order-error" role="alert" data-order-error hidden></p>
           <button class="btn order-submit" type="button" data-order-submit><span data-pay-label data-label>Оплатить {price}</span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /><i class="pay-shine" aria-hidden="true"></i></button>
-          <p class="order-note">Нажимая «Оплатить», вы принимаете <a href="/oferta/" target="_blank">оферту</a> и даёте <a href="/soglasie/" target="_blank">согласие на обработку персональных данных</a>. <a href="/politika/" target="_blank">Политика данных</a>.</p>
+          <p class="order-note">Нажимая «Оплатить», вы принимаете <a href="/oferta/" target="_blank">оферту</a>{distribution && <Fragment>, <a href="/usloviya-distribucii/" target="_blank">условия дистрибуции</a></Fragment>} и даёте <a href="/soglasie/" target="_blank">согласие на обработку персональных данных</a>. <a href="/politika/" target="_blank">Политика данных</a>.</p>
         </div>
       </div>
     </form>

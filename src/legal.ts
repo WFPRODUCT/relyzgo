@@ -1,4 +1,4 @@
-// The seller and the legal pages (/rekvizity/, /oferta/, /politika/, /soglasie/).
+// The seller and the legal pages (/rekvizity/, /oferta/, /usloviya-distribucii/, /politika/, /soglasie/).
 // Published with the seller's consent (2026-12-29): name, INN and email only. Passport data never goes into this project.
 import { brand } from './site';
 
@@ -31,10 +31,17 @@ export const legalPages = {
     lead: 'Кто оказывает услуги, как с нами связаться и как проходит оплата.',
   },
   oferta: {
-    path: '/oferta/', label: 'Оферта', updated: '2026-12-31', h1: 'Публичная оферта',
+    path: '/oferta/', label: 'Оферта', updated: '2027-01-01', h1: 'Публичная оферта',
     title: 'Публичная оферта relyzgo: выпуск и продвижение музыки',
     description: 'Условия выпуска и продвижения трека через relyzgo: что входит в услуги, цены, порядок оплаты, права на музыку, выплата роялти и возврат денег.',
     lead: 'Условия, на которых мы выпускаем и продвигаем вашу музыку.',
+  },
+  // the release order in detail: the licence, the royalties, refunds and removal (src/terms.ts holds the numbers)
+  usloviya: {
+    path: '/usloviya-distribucii/', label: 'Условия дистрибуции', updated: '2027-01-01', h1: 'Условия дистрибуции музыки',
+    title: 'Условия дистрибуции музыки: права, роялти, возврат',
+    description: 'Условия выпуска музыки через relyzgo: цена сингла и альбома, лицензия на размещение, 100% роялти, отчёты и выплаты, сроки, возврат денег и снятие релиза.',
+    lead: 'Права, деньги и сроки выпуска — простыми словами.',
   },
   politika: {
     path: '/politika/', label: 'Политика данных', updated: '2026-12-31', h1: 'Политика обработки персональных данных',

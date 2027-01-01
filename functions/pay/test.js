@@ -201,6 +201,88 @@ const json = (r) => JSON.parse(r.body);
   const pm = require('./index.js')._test.promoReminder(rost, '1 ₽');
   assert.ok(pm.html.includes('/order/prodvizhenie/?pay=resume#form') && pm.html.includes('1 ₽') && pm.text.includes('5000 слушателей'));
 
+  // 15. the release price: a single, an album by the number of tracks, pitching — counted here from release-terms.json
+  {
+    const t = require('./index.js')._test;
+    const sum = (kind, tracks, pitching) => t.releaseRub({ kind, tracks, pitching: pitching ? 'Да' : 'Нет' });
+    assert.deepEqual([sum('single', 1), sum('single', 1, true)], [1690, 2590]);
+    assert.deepEqual([2, 6, 7, 17, 18].map((n) => sum('album', n)), [4900, 4900, 5900, 15900, 16900]);
+    assert.equal(sum('album', 18, true), 17800);
+    const album = { ...order, kind: 'album', tracks: '18', tracklist: '1. Первый\n2. Второй', pitching: 'Да', stores: 'ru', when: 'date', date: '2027-03-01', terms: '2027-01-01', rights: 'on', sum: '17800', method: 'card' };
+    calls.length = 0; r = await post('order', album);
+    assert.equal(r.statusCode, 200);
+    const inv = calls.find((c) => c.url.endsWith('/api/v3/invoice')).body;
+    assert.deepEqual([inv.amount, inv.currency, inv.paymentMethod, inv.clientUtm.utm_source, inv.clientUtm.utm_campaign], [17800, 'RUB', 'CARD', 'relyzgo', 'order']);
+    // the owner's email names the release as ordered and carries the snapshot file with its fingerprint
+    const m = calls.find((c) => c.url.includes('resend')).body;
+    for (const part of ['Тип релиза: Альбом или EP, 18 треков', 'Сумма: 17\u00a0800 ₽', 'Питчинг: Да', 'Площадки: Только российские площадки', 'Дата выхода: 01.03.2027', 'Лейбл: Release Go Label', 'Права подтверждены: Да', 'Редакция условий: 2027-01-01', 'Список треков: 1. Первый']) assert.ok(m.text.includes(part), part);
+    assert.equal(m.attachments.length, 1);
+    const snapText = Buffer.from(m.attachments[0].content, 'base64').toString('utf8'), snap = JSON.parse(snapText);
+    assert.deepEqual([snap.kind, snap.tracks, snap.pitching, snap.stores, snap.date, snap.amount, snap.currency, snap.terms, snap.rightsConfirmed, snap.invoice], ['album', 18, true, 'ru', '2027-03-01', 17800, 'RUB', '2027-01-01', true, lava.invoice.body.id]);
+    assert.ok(!Number.isNaN(Date.parse(snap.agreedAt)) && !('lyrics' in snap) && !('audio' in snap), 'the consent time is kept, lyrics and links are not');
+    assert.ok(m.text.includes(require('node:crypto').createHash('sha256').update(snapText).digest('hex')), 'the fingerprint of the very file');
+    // nothing about the order goes into the address or the UTM marks except the artist and the release
+    assert.deepEqual(Object.keys(inv.clientUtm).sort(), ['utm_campaign', 'utm_content', 'utm_medium', 'utm_source', 'utm_term']);
+
+    // a wrong number of tracks: nothing is created
+    for (const tracks of ['1', '0', '2.5', 'много', '', '101', '-3']) {
+      calls.length = 0; r = await post('order', { ...album, tracks, sum: undefined });
+      assert.equal(r.statusCode, 400, `tracks ${tracks}`); assert.equal(json(r).field, 'tracks'); assert.equal(calls.length, 0);
+    }
+    // an album without its list of tracks
+    calls.length = 0; r = await post('order', { ...album, tracklist: ' ' });
+    assert.deepEqual([r.statusCode, json(r).field, calls.length], [400, 'tracklist', 0]);
+    // the sum the page showed is not the real one (an old page, a changed price, a price typed by hand)
+    for (const sum of ['1690', '16900', '1', '17800.5']) {
+      calls.length = 0; r = await post('order', { ...album, sum });
+      assert.equal(r.statusCode, 400, `sum ${sum}`); assert.ok(json(r).error.includes('Цена на странице устарела')); assert.equal(calls.length, 0);
+    }
+    // the terms the page showed are not the current ones
+    calls.length = 0; r = await post('order', { ...album, terms: '2026-12-31' });
+    assert.equal(r.statusCode, 400); assert.ok(json(r).error.includes('Условия на сайте обновились')); assert.equal(calls.length, 0);
+    // the new form without the rights mark
+    calls.length = 0; r = await post('order', { ...album, rights: '' });
+    assert.deepEqual([r.statusCode, json(r).field, calls.length], [400, 'rights', 0]);
+    // dollars: approved only for a single without pitching — an album or pitching cannot be paid by Apple Pay, whatever the page sends
+    for (const o of [{ ...album, method: 'applepay', sum: undefined }, { ...order, pitching: 'Да', method: 'applepay' }, { ...album, method: 'applepay', sum: '19', currency: 'USD' }]) {
+      calls.length = 0; r = await post('order', o);
+      assert.equal(r.statusCode, 400); assert.ok(json(r).error.includes('Apple Pay')); assert.equal(calls.length, 0);
+    }
+    calls.length = 0; r = await post('order', { ...order, terms: '2027-01-01', rights: 'on', sum: '1690', method: 'applepay' });
+    assert.equal(r.statusCode, 200); assert.deepEqual([calls[0].body.amount, calls[0].body.currency], [19, 'USD']);
+    // a single with pitching in roubles; the AI parts and the service are named in the email
+    calls.length = 0; r = await post('order', { ...order, pitching: 'Да', aiMusic: 'on', aiCover: 'on', aiTool: 'Suno', terms: '2027-01-01', rights: 'on', sum: '2590' });
+    assert.equal(r.statusCode, 200); assert.equal(calls[0].body.amount, 2590);
+    const sm = calls.find((c) => c.url.includes('resend')).body.text;
+    assert.ok(sm.includes('Тип релиза: Сингл') && sm.includes('Сделан с ИИ: Да: музыка, обложка') && sm.includes('Нейросеть: Suno') && sm.includes('Дата выхода: Как можно скорее') && sm.includes('Площадки: Все доступные площадки'));
+    // the page opened before the album was added (no type, no terms, no rights mark): the same single as before
+    calls.length = 0; r = await post('order', order);
+    assert.equal(r.statusCode, 200); assert.equal(calls[0].body.amount, 1690);
+
+    // the buyer's confirmation: only for a release, only when lava itself says «paid», once per invoice
+    const paid = { eventType: 'payment.success', product: { id: 'product-1' }, contractId: 'inv-9', amount: 17800, currency: 'RUB', buyer: { email: 'artist@mail.ru' }, clientUtm: { utm_source: 'relyzgo', utm_campaign: 'order' } };
+    lava.get = { status: 200, body: { status: 'COMPLETED', clientUtm: { utm_source: 'relyzgo' } } };
+    calls.length = 0; r = await post('lava', paid, { 'x-api-key': 'hook-secret' });
+    assert.equal(r.statusCode, 200);
+    const mails = calls.filter((c) => c.url.includes('resend'));
+    assert.equal(mails.length, 2);
+    assert.deepEqual([mails[1].body.to, mails[1].headers['Idempotency-Key'], mails[1].body.bcc], [['artist@mail.ru'], 'paid-buyer-inv-9', undefined]);
+    assert.ok(mails[1].body.subject.includes('Оплата получена') && mails[1].body.text.includes('INV-9') && mails[1].body.text.includes('17800 ₽') && mails[1].body.text.includes('/usloviya-distribucii/'));
+    assert.ok(!/гарант|точно выйдет/i.test(mails[1].body.text), 'no promise of a date');
+    lava.get = { status: 200, body: { status: 'NEW', clientUtm: { utm_source: 'relyzgo' } } };
+    calls.length = 0; await post('lava', paid, { 'x-api-key': 'hook-secret' });
+    assert.equal(calls.filter((c) => c.url.includes('resend')).length, 1, 'lava has not confirmed: the buyer is not told the money came');
+    lava.get = { status: 200, body: { status: 'COMPLETED', clientUtm: { utm_source: 'relyzgo' } } };
+    calls.length = 0; await post('lava', { ...paid, clientUtm: { utm_source: 'relyzgo', utm_campaign: 'promo' } }, { 'x-api-key': 'hook-secret' });
+    assert.equal(calls.filter((c) => c.url.includes('resend')).length, 1, 'a promotion order keeps its own letters');
+    // the reminder names the sum of the invoice itself, not the price of a single
+    lava.list = [{ id: 'alb-1', status: 'NEW', datetime: new Date(Date.now() - 2 * 3600e3).toISOString(), buyer: { email: 'late@mail.ru' }, product: { id: 'product-1' }, amountTotal: { currency: 'RUB', amount: 17800 } }];
+    lava.byId = { 'alb-1': { clientUtm: { utm_source: 'relyzgo', utm_campaign: 'order', utm_term: 'NOVA', utm_content: 'Альбом' } } };
+    calls.length = 0; await t.handleRemind();
+    assert.ok(calls.find((c) => c.url.includes('resend')).body.html.includes('17\u00a0800 ₽'));
+    lava.list = []; lava.byId = undefined;
+  }
+
   // 13. CORS preflight and an unknown site
   r = await handler({ httpMethod: 'OPTIONS', headers: { origin: 'http://localhost:4380' } });
   assert.equal(r.statusCode, 204); assert.equal(r.headers['Access-Control-Allow-Origin'], 'http://localhost:4380');

@@ -1,0 +1,85 @@
+---
+// The order page's questions: every condition of a release in one place, by topic (src/terms.ts: termFacts, faqBase).
+// All answers are in the page's HTML. One topic is shown at a time: the chips are plain links to #faq-<topic>, so they work
+// without scripts (CSS :target); with scripts the topic changes in place, without a jump. Other pages link here: /order/#faq-royalti.
+import Plus from '@lucide/astro/icons/plus';
+import Percent from '@lucide/astro/icons/badge-percent';
+import Wallet from '@lucide/astro/icons/wallet';
+import Shield from '@lucide/astro/icons/shield-check';
+import Chart from '@lucide/astro/icons/chart-column';
+import Clock from '@lucide/astro/icons/clock';
+import User from '@lucide/astro/icons/user';
+import { faqBase, termFacts } from '../terms';
+interface Props { title: string }
+const { title } = Astro.props;
+const icons = { percent: Percent, wallet: Wallet, shield: Shield, report: Chart, clock: Clock, user: User } as const;
+// the texts are this site's own constants: the only markup in them is [text](/path/)
+const html = (s: string) => s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+---
+<section class="section faq-base" id="faq" aria-labelledby="faq-title" data-faq-base>
+  <span class="faq-mark" aria-hidden="true">?<span>?</span></span>
+  <div class="container head reveal">
+    <div>
+      <h2 id="faq-title">{title}</h2>
+    </div>
+  </div>
+  <div class="container">
+    <ul class="term-facts reveal" aria-label="Условия коротко">
+      {termFacts.map((f) => {
+        const Icon = icons[f.icon];
+        return <li><span class="tf-icon" style={`color:${f.color}`} aria-hidden="true"><Icon size={24} stroke-width={1.75} /></span><span class="tf-text"><b>{f.title}</b><span>{f.text}</span></span></li>;
+      })}
+    </ul>
+    <nav class="faq-tabs reveal" aria-label="Темы вопросов">
+      {faqBase.map((g, i) => <a class="faq-tab" href={`#faq-${g.id}`} aria-current={i === 0 ? 'true' : undefined} data-faq-tab={g.id}>{g.title}</a>)}
+    </nav>
+    <div class="faq-groups">
+      {faqBase.map((g) => {
+        const half = Math.ceil(g.items.length / 2);
+        return (
+          <div class="faq-group" id={`faq-${g.id}`} data-faq-group={g.id}>
+            <h3 class="sr-only">{g.title}</h3>
+            <div class="faq-list">
+              {[g.items.slice(0, half), g.items.slice(half)].map((col) => (
+                <div class="faq-col">
+                  {col.map((item) => (
+                    <details class="faq-item">
+                      <summary><span>{item.q}</span><span class="round" aria-hidden="true"><Plus size={20} /></span></summary>
+                      <div class="faq-body"><p set:html={html(item.a)} /></div>
+                    </details>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-faq-base]');
+  if (box) {
+    const tabs = [...box.querySelectorAll<HTMLAnchorElement>('[data-faq-tab]')], groups = [...box.querySelectorAll<HTMLElement>('[data-faq-group]')];
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const show = (id: string, moved = false) => {
+      for (const t of tabs) { if (t.dataset.faqTab === id) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); }
+      for (const g of groups) {
+        const on = g.dataset.faqGroup === id;
+        if (on && moved && !g.classList.contains('is-on') && !calm.matches) g.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 280, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+        g.classList.toggle('is-on', on);
+      }
+    };
+    const fromHash = () => groups.find((g) => `#${g.id}` === location.hash)?.dataset.faqGroup;
+    box.classList.add('is-js');
+    show(fromHash() ?? groups[0].dataset.faqGroup!);
+    tabs.forEach((t) => t.addEventListener('click', (e) => {
+      e.preventDefault();
+      show(t.dataset.faqTab!, true);
+      history.replaceState(null, '', t.hash); // the address names the topic, the page does not jump
+    }));
+    // a link to a topic from inside the page, or «Назад»
+    addEventListener('hashchange', () => { const id = fromHash(); if (id) show(id, true); });
+  }
+</script>

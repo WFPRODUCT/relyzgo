@@ -14,24 +14,27 @@ let payFailState: { saved: Record<string, string>; pending: { url: string; at: n
 const err = document.querySelector<HTMLElement>('[data-order-error]')!;
 const showError = (text: string) => { err.textContent = text; err.hidden = false; };
 // the message under a field: what is missing, or what looks wrong
-const empty: Record<string, string> = { artist: 'Укажите исполнителя', release: 'Укажите название релиза', audio: 'Добавьте ссылку на трек', cover: 'Добавьте ссылку на обложку', link: 'Добавьте ссылку на трек', email: 'Укажите почту' };
-const wrong: Record<string, string> = { audio: 'Проверьте ссылку', cover: 'Проверьте ссылку', link: 'Проверьте ссылку', email: 'Проверьте почту' };
+const empty: Record<string, string> = { artist: 'Укажите исполнителя', release: 'Укажите название релиза', audio: 'Добавьте ссылку', cover: 'Добавьте ссылку на обложку', link: 'Добавьте ссылку на трек', email: 'Укажите почту', tracks: 'Укажите число треков', tracklist: 'Добавьте список треков' };
+const wrong: Record<string, string> = { audio: 'Проверьте ссылку', cover: 'Проверьте ссылку', link: 'Проверьте ссылку', email: 'Проверьте почту', tracks: 'От 2 до 100 треков', rights: 'Подтвердите права на релиз' };
+// a field is an input or a text area in .field, or the mark in .agree
+const FIELD = '.field, .agree';
 const mark = (i: HTMLInputElement, text?: string) => {
-  const field = i.closest<HTMLElement>('.field')!;
+  const field = i.closest<HTMLElement>(FIELD)!;
   let msg = field.querySelector<HTMLElement>('.field-err');
   if (!msg) { msg = Object.assign(document.createElement('p'), { className: 'field-err', id: `${i.id}-err` }); field.append(msg); }
   msg.textContent = text ?? (i.value.trim() ? (wrong[i.name] ?? 'Проверьте поле') : (empty[i.name] ?? 'Заполните поле'));
+  if (i.name === 'rights') msg.setAttribute('role', 'alert');
   i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', msg.id);
   field.classList.remove('bad'); void field.offsetWidth; field.classList.add('bad'); // restart the short shake
 };
 const unmark = (field: Element | null) => {
   if (!field?.classList.contains('bad')) return;
   field.classList.remove('bad'); field.querySelector('.field-err')?.remove();
-  field.querySelector('input')?.removeAttribute('aria-invalid'); field.querySelector('input')?.removeAttribute('aria-describedby');
+  field.querySelector('input, textarea')?.removeAttribute('aria-invalid'); field.querySelector('input, textarea')?.removeAttribute('aria-describedby');
 };
 
 // a field the user fixes stops being marked as wrong
-form.addEventListener('input', (e) => unmark((e.target as HTMLElement).closest('.field')));
+form.addEventListener('input', (e) => unmark((e.target as HTMLElement).closest(FIELD)));
 // links may be pasted without the scheme (the placeholder shows «disk.yandex.ru/…»): add https:// so the url field accepts them
 const fixUrls = () => form.querySelectorAll<HTMLInputElement>('input[type="url"]').forEach((i) => {
   const v = i.value.trim();
@@ -57,16 +60,17 @@ const setBusy = (b: HTMLButtonElement, on: boolean) => {
 // Returns the first wrong field, if any, after marking them all.
 function check() {
   err.hidden = true;
-  form.querySelectorAll('.field.bad').forEach(unmark);
+  form.querySelectorAll('.bad').forEach(unmark);
   fixUrls();
-  const invalid = [...form.querySelectorAll<HTMLInputElement>('.field input')].filter((i) => !i.checkValidity() || (i.required && !i.value.trim()));
+  // a switched-off field (the number of tracks of a single) is not asked for
+  const invalid = [...form.querySelectorAll<HTMLInputElement>('.field input, .field textarea, .agree input')].filter((i) => !i.disabled && (!i.checkValidity() || (i.required && !i.value.trim())));
   invalid.forEach((i) => mark(i));
   return invalid;
 }
 function showInvalid(invalid: HTMLInputElement[]) {
   showError(invalid.length > 1 ? 'Заполните отмеченные поля' : 'Заполните отмеченное поле');
   invalid[0].focus({ preventScroll: true });
-  invalid[0].closest('.field')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  invalid[0].closest(FIELD)!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
 }
 
 async function pay(trigger: HTMLButtonElement, leave?: () => Promise<void>) {
@@ -155,7 +159,7 @@ const dropStore = (...keys: string[]) => keys.forEach((k) => { try { localStorag
 const refill = (saved: Record<string, string>) => {
   for (const [name, value] of Object.entries(saved)) {
     const els = form.querySelectorAll<HTMLInputElement>(`[name="${name}"]`);
-    els.forEach((el) => { if (el.type === 'radio') el.checked = el.value === value; else el.value = value; });
+    els.forEach((el) => { if (el.type === 'radio') el.checked = el.value === value; else if (el.type === 'checkbox') el.checked = true; else el.value = value; });
   }
   form.dispatchEvent(new Event('refill')); // the promotion form shows the sum of the restored pack
 };

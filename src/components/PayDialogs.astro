@@ -14,6 +14,8 @@ const { sum, usd } = Astro.props;
     <button class="round payfail-close" type="button" aria-label="Закрыть" data-paym-close><X size={18} /></button>
     <h2 id="paym-title">Способ оплаты</h2>
     <p class="payfail-text">К оплате <span data-paym-sum>{sum}</span></p>
+    {/* what exactly is paid for: filled by the release order (release-order.ts) */}
+    <p class="paym-what" data-paym-what hidden></p>
     <div class="paym-opts">
       <button class="paym-opt" type="button" data-paym-opt="sbp" data-busy="Открываем…"><img src="/logos/pay-sbp.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>СБП</b><small>В приложении банка</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
       <button class="paym-opt" type="button" data-paym-opt="card" data-busy="Открываем…"><img src="/logos/pay-mir.svg" width="28" height="28" alt="" /><span class="paym-txt"><b data-label>Картой</b><small>Карты банков РФ</small></span><ArrowUpRight size={20} aria-hidden="true" class="btn-arrow" /><LoaderCircle size={20} aria-hidden="true" class="btn-spin" /></button>
@@ -62,6 +64,8 @@ const { sum, usd } = Astro.props;
   .payfail-retry:disabled { cursor: progress; filter: none; }
   /* «Способ оплаты»: the same window, no emoji; two full-width ways to pay */
   .paym h2 { margin-top: 0; }
+  .paym-what { margin: 8px 0 0; font: 400 13px/18px var(--sans); color: rgba(255, 255, 255, .5); text-wrap: balance; }
+  .paym-what[hidden], .paym-opt[hidden] { display: none; }
   .paym-opts { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 28px; }
   .paym-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 16px; text-align: left; color: #fff; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); cursor: pointer; transition: background-color .2s, box-shadow .2s, opacity .2s; }
   .paym-opt img { flex: none; width: 32px; height: 32px; border-radius: 8px; }

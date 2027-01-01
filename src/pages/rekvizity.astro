@@ -3,6 +3,7 @@ import LegalPage from '../components/LegalPage.astro';
 import ContactMap from '../components/ContactMap.astro';
 import { legalPages, seller, postal } from '../legal';
 import { brand, order } from '../site';
+import { price } from '../terms';
 ---
 <LegalPage {...legalPages.rekvizity} type="ContactPage" wide>
   <section class="legal-sec">
@@ -28,7 +29,7 @@ import { brand, order } from '../site';
   <section class="legal-sec">
     <h2>Оплата и чек</h2>
     <ul>
-      <li>Выпуск одного трека стоит {order.price}. Подписок, ежегодных сборов и процента с роялти нет.</li>
+      <li>Выпуск одного трека стоит {order.price}, альбома или EP из {price.albumTracks} треков — {price.album}. Подписок, ежегодных сборов и процента с роялти нет.</li>
       <li>Оплатить можно через СБП, картой или через Apple Pay. Платёж проходит на странице сервиса lava.top, данные карты к нам не попадают.</li>
       <li>Чек приходит на почту, указанную в заказе.</li>
     </ul>

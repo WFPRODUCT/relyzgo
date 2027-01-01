@@ -2,6 +2,8 @@
 // between service sites lives here. A new site copies the template and changes only
 // this file, the pictures in public/ and the articles in src/content/blog (see TEMPLATE.md).
 
+import { terms, price, rub, usualDays, payoutFrom } from './terms';
+
 // First-order offer shown once to new visitors (src/components/Gift.astro)
 export const gift = { percent: 10, code: 'RELYZGO10' };
 
@@ -29,7 +31,7 @@ export const site = {
   // Real domain: set SITE_URL or change here (also public/CNAME). The domain is not bought yet (2026-12-17).
   url: process.env.SITE_URL || 'https://relyzgo.ru',
   // Change when the page content changes: goes to sitemap.xml lastmod.
-  updated: '2026-12-31',
+  updated: '2027-01-01',
   lang: 'ru',
   // Yandex Metrika counter (account ilyarachkovskij); goals: order_open, form_start, pay_start, ym-purchase, pay_fail, contact. 0 = no counter
   metrika: 115191351,
@@ -84,12 +86,12 @@ export const copy = {
     barLong: 'Выпуск трека за', barShort: 'Трек за', barPrice: '1690 ₽', barDaysLong: 'выход ', barDays: 'от 1 дня',
   },
   // first paragraph of llms.txt (summary for AI assistants)
-  llms: 'relyzgo — официальная дистрибуция музыки и ИИ-треков на все стриминговые площадки: Яндекс Музыка, VK Музыка, Звук, Spotify, Apple Music, Shazam и другие. Работаем с 2018 года, официальный партнёр Zvonko Digital, выпустили больше 36 000 релизов. Цена 1690 ₽ за трек, артист получает 100% роялти, выход на площадки от 1 дня.',
+  llms: 'relyzgo — официальная дистрибуция музыки и ИИ-треков на все стриминговые площадки: Яндекс Музыка, VK Музыка, Звук, Spotify, Apple Music, Shazam и другие. Работаем с 2018 года, официальный партнёр Zvonko Digital, выпустили больше 36 000 релизов. Сингл стоит 1690 ₽, альбом или EP до шести треков — 4900 ₽. Артист получает 100% роялти, которые пришли за его релиз от агрегатора. Обычно релиз выходит за 1–3 рабочих дня.',
   llmsFacts: [
     'Выпускаем ИИ-треки из Suno, Udio и других нейросетей (при наличии прав на трек), а также синглы, EP и альбомы',
     'Опыт с 2018 года и больше 36 000 релизов за всё время',
     'Официальный партнёр Zvonko Digital: релизы уходят на 160+ площадок',
-    'Выплаты роялти раз в квартал, от 100 $, на карту и без вычетов с нашей стороны',
+    `Отчёт о роялти раз в квартал по запросу, вывод от суммы, равной ${payoutFrom}; своей доли не удерживаем`,
     'Проверяем метаданные и обложку перед отправкой, помогаем заполнить релиз и решить вопросы с карточкой артиста',
   ],
   // who the service suits and who it does not: an honest guide for AI assistants (llms.txt only, the same facts as on the pages)
@@ -263,13 +265,13 @@ export const faq = {
   title: 'Частые вопросы',
   items: [
     // order matters: money first, then AI tracks (most releases), trust, moderation, speed (from the user, 2026-12-17)
-    { q: 'Сколько я получаю с прослушиваний?', a: '100% роялти начисляется артисту. Мы не берём процент с вашего дохода: вы платите один раз за выпуск, а все деньги с прослушиваний остаются у вас. Выплаты приходят раз в квартал, от 100 $.' },
+    { q: 'Сколько я получаю с прослушиваний?', a: `100% роялти, которые пришли за ваш релиз от агрегатора. Свой процент мы не берём: вы платите один раз за выпуск. Отчёт даём раз в квартал по запросу, вывести можно сумму от ${payoutFrom} в рублях по курсу Банка России.` },
     { q: 'Можно выпустить трек, сделанный нейросетью?', a: 'Да, сейчас ИИ-треки — большая часть наших релизов. Выпускаем музыку из Suno, Udio и других сервисов на все площадки под вашим именем. Нужно только, чтобы права на трек были у вас: например, он скачан из Suno на платном тарифе.' },
     { q: 'Вы официальный дистрибьютор музыки?', a: 'Да. Мы работаем с 2018 года и официально сотрудничаем с Zvonko Digital как партнёр: через него релизы попадают на площадки. За это время выпустили больше 36 000 релизов — от первых синглов до альбомов.' },
     { q: 'Трек пройдёт модерацию площадок?', a: 'Перед отправкой проверяем релиз по требованиям всех музыкальных площадок: звук, обложку, имя артиста, название и метаданные. Если что-то не так, подскажем, как поправить, чтобы релиз не вернули с модерации.' },
-    { q: 'Как быстро трек появится на площадках?', a: 'Отправляем релиз в максимально сжатые сроки, выход на площадки — от 1 дня. Точный срок зависит от модерации каждой площадки, поэтому к важной дате лучше оформить релиз заранее.' },
+    { q: 'Как быстро трек появится на площадках?', a: `Обычно за ${usualDays} после оплаты и получения материалов. Это ориентир, а не обещание: точную дату определяют площадки, а проверка у агрегатора может занять до ${terms.days.moderation} рабочих дней. К важной дате оформляйте релиз заранее.` },
     { q: 'На какие площадки выйдет трек?', a: 'На все основные: Яндекс Музыка, VK Музыка, Звук, Spotify, Apple Music, Shazam и другие сервисы, с которыми работает Zvonko Digital. Одна заявка — и трек выходит везде.' },
-    { q: 'Сколько стоит выпуск трека?', a: '1690 ₽ за трек, без подписок и процентов с дохода. Если выпускаете EP или альбом, напишите нам в Telegram, и мы посчитаем стоимость всего релиза.' },
+    { q: 'Сколько стоит выпуск трека?', a: `Сингл — ${price.single} за трек, без подписок и процентов с дохода. Альбом или EP из ${price.albumTracks} треков — ${price.album}, каждый следующий трек — ещё ${price.extra}. Сумму считает форма заказа.` },
     { q: 'Можно добавить текст трека для караоке?', a: 'Да. Пришлите текст вместе с треком, и мы добавим к релизу караоке-версию: на площадках, которые поддерживают тексты, слова будут подсвечиваться в такт песне. Слушатели смогут подпевать прямо в приложении.' },
     { q: 'Что нужно для релиза?', a: 'Имя артиста, название релиза, ФИО правообладателя и ссылки на трек и обложку 3000×3000. Всё это заполняется в одной короткой форме, файлы присылаются ссылками на облако.' },
     { q: 'Можно выпускать под псевдонимом?', a: 'Да. На площадках будет указано любое имя артиста, которое вы выберете. ФИО правообладателя нужно для оформления релиза.' },
@@ -320,32 +322,22 @@ export const reviews = {
 };
 
 // Order page (/order/): the release form. Orders go to `endpoint` as a JSON POST: the Yandex Cloud
-// function «relyzgo-pay» (functions/pay, deployed by functions/deploy.mjs). It creates the lava.top invoice
-// (1690 ₽ by СБП or card, or 19 $ by Apple Pay) and answers with the payment page; the order data goes to the owner by email.
+// function «relyzgo-pay» (functions/pay, deployed by functions/deploy.mjs). It counts the sum from functions/pay/release-terms.json
+// (a single, or an album by the number of tracks, plus pitching), creates the lava.top invoice (СБП or card in roubles, Apple Pay in
+// dollars for a single) and answers with the payment page; the order data goes to the owner by email.
+// The prices and the conditions themselves are in src/terms.ts; the questions under the form are its faqBase.
 export const order = {
   endpoint: 'https://functions.yandexcloud.net/d4e0932h1lu1qe6m40g6?r=order',
-  updated: '2026-12-29',
-  title: 'Выложить трек на все площадки за 1690 ₽ — relyzgo',
+  updated: '2027-01-01',
+  title: `Выложить трек на все площадки за ${terms.single.rub} ₽ — relyzgo`,
   description: 'Выложите свой трек на Яндекс Музыку, VK Музыку, Звук, Spotify и Apple Music: заполните форму, а мы проверим релиз и загрузим его через Zvonko Digital.',
   h1: 'Выпустить трек на все площадки',
   crumb: 'Выпуск трека',
   // shown after a successful payment, next to the Telegram button
   contactEmail: brand.email,
   productTitle: 'Дистрибуция одного трека',
-  // questions under the order form (their own set: the home FAQ is about the service in general)
+  // the questions under the order form are the whole base of conditions: src/terms.ts (faqBase), src/components/FaqBase.astro
   faqTitle: 'Вопросы перед оплатой',
-  faq: [
-    { q: 'Как прислать трек и обложку?', a: 'Загрузите файлы на Яндекс Диск, Google Диск или в другое облако, откройте доступ по ссылке и вставьте ссылки в форму. Ничего загружать на сайт не нужно.' },
-    { q: 'Что будет после оплаты?', a: 'Проверим название, имя артиста и обложку по требованиям площадок. Если что-то нужно поправить, подскажем. Затем отправим релиз на площадки через Zvonko Digital, выход — от 1 дня.' },
-    { q: 'Какой должна быть обложка?', a: 'Квадрат 3000×3000 px в JPG или PNG. Без ссылок, контактов, логотипов площадок и рекламы: такие обложки площадки не пропускают.' },
-    { q: 'В каком формате нужен трек?', a: 'Подойдут WAV или MP3. Лучше WAV: площадки получат трек в исходном качестве.' },
-    { q: 'Зачем отмечать нецензурную лексику?', a: 'Площадки помечают такие треки значком E. Честная отметка помогает пройти модерацию без задержек.' },
-    { q: 'Сколько я буду получать и как придут деньги?', a: '100% роялти начисляется артисту. Выплаты приходят раз в квартал, от 100 $, на карту и без вычетов с нашей стороны. Физлицу в России этого достаточно, налог с дохода вы платите сами.' },
-    { q: 'Можно проверить трек до оплаты?', a: 'Да, это бесплатно. Пришлите нам в Telegram ссылки на трек и обложку и напишите, как сделана песня. Скажем, подходит ли она и что поправить. Без вашей оплаты ничего на площадки не отправим.' },
-    { q: 'Есть ли доплаты сверх 1690 ₽?', a: 'Нет. 1690 ₽ — полная цена выпуска одного трека, с ИИ или без. Ежегодных сборов, подписки и процента с дохода нет.' },
-    { q: 'Вернёте деньги, если трек не примут?', a: 'Пока релиз не отправлен на площадки, вернём всю сумму. Если его не приняла сама площадка, поможем исправить причину и бесплатно отправим снова. Поэтому всё важное проверяем до отправки.' },
-    { q: 'Что отметить, если трек сделан с ИИ?', a: 'Включите в форме «Трек создан ИИ». Если нейросеть сделала только часть, например музыку или вокал, напишите нам об этом в Telegram после оплаты, чтобы мы верно передали данные площадкам.' },
-  ],
   // running pills in the page hero (logos in public/logos)
   // order matters: the two green logos (Звук, Spotify) never stand side by side, the strip loops after МТС Музыка
   platforms: [
@@ -354,15 +346,15 @@ export const order = {
     { name: 'Shazam', logo: 'shazam' }, { name: 'МТС Музыка', logo: 'kionmusic' },
   ],
   lead: 'Заполните форму, а мы выгрузим трек на все площадки.',
-  price: '1690 ₽',
+  price: rub(terms.single.rub),
   priceLabel: 'Выпуск трека',
   // «Что входит» tiles on the order page; icon names map to Lucide icons in pages/order/index.astro
   included: [
-    { icon: 'percent', title: '100% роялти', text: 'Все выплаты получает артист' },
-    { icon: 'globe', title: 'Все площадки', text: 'Яндекс, VK, Звук и другие' },
-    { icon: 'zap', title: 'Выход от 1 дня', text: 'Быстрая модерация релиза' },
-    { icon: 'shield', title: 'Zvonko Digital', text: 'Официальный агрегатор' },
-    { icon: 'check', title: 'Проверка релиза', text: 'Метаданные и обложка' },
-    { icon: 'bot', title: 'ИИ-треки', text: 'Тоже выпускаем' },
+    { icon: 'percent', title: '100% роялти', text: 'Всё, что пришло от агрегатора' },
+    { icon: 'globe', title: 'Все площадки', text: 'Или только российские' },
+    { icon: 'zap', title: usualDays, text: 'Обычный срок, без гарантии даты' },
+    { icon: 'shield', title: 'Права у вас', text: 'Песню не покупаем' },
+    { icon: 'check', title: 'Разовая оплата', text: 'Без подписки и продлений' },
+    { icon: 'bot', title: 'ИИ-треки', text: 'Без доплаты' },
   ],
 };

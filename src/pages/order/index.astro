@@ -1,32 +1,59 @@
 ---
 // Release order page. Desktop: product on the left (cover, price, what's included), the form on the right, as on coverplace.ru.
 // Fields follow the coverplace release form; materials come as cloud links, no file uploads.
+// The release is a single or an album (EP): the sum is counted on the page by src/scripts/release-order.ts and again, for the
+// invoice, by the payment function — both from functions/pay/release-terms.json (src/terms.ts).
 // Submit sends JSON to order.endpoint (site.ts, the payment function in functions/pay); it answers with the lava
 // payment page. What was typed is kept in localStorage while the buyer pays: a failed or cancelled payment
 // brings them back (?pay=fail|cancel) to the same filled form, a paid one (?pay=ok) goes on to /order/paid/.
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Footer from '../../components/Footer.astro';
-import Faq from '../../components/Faq.astro';
 import Reviews from '../../components/Reviews.astro';
 import RoyaltyCalc from '../../components/RoyaltyCalc.astro';
 import OrderShell from '../../components/OrderShell.astro';
+import FaqBase from '../../components/FaqBase.astro';
+import Disc from '@lucide/astro/icons/disc';
+import Album from '@lucide/astro/icons/disc-album';
+import Check from '@lucide/astro/icons/check';
 import { order, site, copy } from '../../site';
-const price = Number(order.price.replace(/\D/g, ''));
+import { terms, price as p, faqBaseFlat } from '../../terms';
+// the base price in the markup is the single: the real one, not an invented price of an album
+const price = terms.single.rub;
 const ld = [
   { '@type': 'Service', name: order.h1, serviceType: copy.serviceType, provider: { '@id': `${site.url}/#organization` }, areaServed: 'RU', url: `${site.url}/order/`,
     description: order.description, offers: { '@type': 'Offer', url: `${site.url}/order/`, priceCurrency: 'RUB', price } },
   { '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Главная', item: `${site.url}/` },
     { '@type': 'ListItem', position: 2, name: order.crumb, item: `${site.url}/order/` } ] },
-  { '@type': 'FAQPage', mainEntity: order.faq.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })) },
+  { '@type': 'FAQPage', mainEntity: faqBaseFlat.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })) },
 ];
 ---
 <Base title={order.title} description={order.description} path="/order/" ld={ld}>
   <PageHero crumbs={[['Главная', '/'], [order.crumb]]} h1={order.h1} breakAfter="Выпустить трек" lead={order.lead} platforms={order.platforms} compact />
   <main>
-    <OrderShell store="order" endpoint={order.endpoint} title={order.productTitle} price={order.price} usd="19 $" tags={['Официальный релиз', 'Zvonko Digital']}
-      included={order.included} formTitle="Данные релиза" formText="Файлы присылайте ссылками на облако.">
+    <OrderShell store="order" endpoint={order.endpoint} title={order.productTitle} price={order.price} usd={p.singleUsd} tags={['Официальный релиз', 'Zvonko Digital']}
+      included={order.included} formTitle="Данные релиза" formText="Файлы присылайте ссылками на облако." distribution>
+      {/* what is released: the sum follows the choice (release-order.ts) */}
+      <div class="kinds" role="radiogroup" aria-label="Что выпускаем" data-release data-terms={JSON.stringify({ single: terms.single, album: terms.album, pitching: terms.pitching.rub, version: terms.version })}>
+        <label class="kind">
+          <input type="radio" name="kind" value="single" checked />
+          <span class="kind-box"><Disc size={28} stroke-width={1.5} aria-hidden="true" /><span class="kind-name">Сингл</span><span class="kind-sub">{p.single}</span></span>
+        </label>
+        <label class="kind">
+          <input type="radio" name="kind" value="album" />
+          <span class="kind-box"><Album size={28} stroke-width={1.5} aria-hidden="true" /><span class="kind-name">Альбом или EP</span><span class="kind-sub">от {p.album}</span></span>
+        </label>
+      </div>
+      <div class="more" data-more="album" inert>
+        <div class="more-in">
+          <div class="field">
+            <label for="tracks">Сколько треков<span class="req" aria-hidden="true">*</span></label>
+            <input id="tracks" name="tracks" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value={terms.album.included} pattern="([2-9]|[1-9][0-9]|100)" disabled />
+            <small>{p.albumTracks} треков — {p.album}, каждый следующий +{p.extra}</small>
+          </div>
+        </div>
+      </div>
       <div class="field-row">
         <div class="field">
           <label for="artist">Исполнитель<span class="req" aria-hidden="true">*</span></label>
@@ -45,9 +72,9 @@ const ld = [
       </div>
       <div class="field-row">
         <div class="field">
-          <label for="audio">Ссылка на трек<span class="req" aria-hidden="true">*</span></label>
+          <label for="audio"><span data-audio-label>Ссылка на трек</span><span class="req" aria-hidden="true">*</span></label>
           <input id="audio" class="ym-disable-keys" name="audio" type="url" inputmode="url" placeholder="disk.yandex.ru/…" required />
-          <small>WAV или MP3</small>
+          <small data-audio-hint>WAV или MP3</small>
         </div>
         <div class="field">
           <label for="cover">Ссылка на обложку<span class="req" aria-hidden="true">*</span></label>
@@ -55,31 +82,120 @@ const ld = [
           <small>3000×3000 px</small>
         </div>
       </div>
+      <div class="more" data-more="album" inert>
+        <div class="more-in">
+          <div class="field">
+            <label for="tracklist">Список треков<span class="req" aria-hidden="true">*</span></label>
+            <textarea id="tracklist" class="ym-disable-keys" name="tracklist" rows="4" maxlength="6000" placeholder="1. Название — авторы музыки и текста" disabled></textarea>
+            <small>По порядку. Отметьте треки с матом, с ИИ и с гостями</small>
+          </div>
+        </div>
+      </div>
       <div class="field">
-        <label for="lyrics">Текст трека <span class="opt">необязательно</span></label>
+        <label for="lyrics"><span data-lyrics-label>Текст трека</span> <span class="opt">необязательно</span></label>
         <textarea id="lyrics" class="ym-disable-keys" name="lyrics" rows="4" maxlength="10000" placeholder="Слова песни"></textarea>
         <small>Для караоке-версии</small>
       </div>
       <div class="toggles">
         <div class="toggle" role="radiogroup" aria-labelledby="explicit-q">
-          <span class="toggle-q" id="explicit-q">Нецензурная лексика</span>
+          <span class="toggle-q" id="explicit-q"><span class="q-long">Нецензурная лексика</span><span class="q-short">Есть мат</span></span>
           <div class="seg">
             <label><input type="radio" name="explicit" value="Нет" checked /><span>Нет</span></label>
             <label><input type="radio" name="explicit" value="Да" /><span>Да</span></label>
           </div>
         </div>
         <div class="toggle" role="radiogroup" aria-labelledby="ai-q">
-          <span class="toggle-q" id="ai-q">Трек создан ИИ</span>
+          <span class="toggle-q" id="ai-q"><span class="t-long-xs">Трек создан ИИ</span><span class="t-short-xs">Сделан ИИ</span></span>
           <div class="seg">
             <label><input type="radio" name="ai" value="Нет" checked /><span>Нет</span></label>
             <label><input type="radio" name="ai" value="Да" /><span>Да</span></label>
           </div>
+        </div>
+        {/* what exactly the neural network made: opens with «Да» */}
+        <div class="more" data-more="ai" inert>
+          <div class="more-in">
+            <div class="toggle-more">
+              <div class="chips" role="group" aria-label="Что сделала нейросеть">
+                <label><input type="checkbox" name="aiMusic" /><span>Музыка</span></label>
+                <label><input type="checkbox" name="aiVocal" /><span>Вокал</span></label>
+                <label><input type="checkbox" name="aiLyrics" /><span>Текст</span></label>
+                <label><input type="checkbox" name="aiCover" /><span>Обложка</span></label>
+              </div>
+              <div class="field">
+                <label for="aiTool">Нейросеть <span class="opt">необязательно</span></label>
+                <input id="aiTool" name="aiTool" type="text" autocomplete="off" placeholder="Suno, Udio" maxlength="120" />
+                <small>Подтверждение прав могут запросить при модерации</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="toggle has-hint" role="radiogroup" aria-labelledby="pitching-q" aria-describedby="pitching-hint">
+          <span class="toggle-q" id="pitching-q">Питчинг<span class="t-long-xs">, +{p.pitching}</span></span>
+          <div class="seg">
+            <label><input type="radio" name="pitching" value="Нет" checked /><span>Нет</span></label>
+            <label><input type="radio" name="pitching" value="Да" /><span>Да</span></label>
+          </div>
+          <small class="toggle-hint" id="pitching-hint"><span class="t-short-xs">+{p.pitching}. </span>Заявка редакторам, без гарантии</small>
+        </div>
+        <div class="toggle is-wide" role="radiogroup" aria-labelledby="stores-q">
+          <span class="toggle-q" id="stores-q">Площадки</span>
+          <div class="seg">
+            <label><input type="radio" name="stores" value="all" checked /><span>Все</span></label>
+            <label><input type="radio" name="stores" value="ru" /><span>Только РФ</span></label>
+          </div>
+        </div>
+        <div class="toggle is-wide" role="radiogroup" aria-labelledby="when-q">
+          <span class="toggle-q" id="when-q">Дата выхода</span>
+          <div class="seg">
+            <label><input type="radio" name="when" value="asap" checked /><span>Ближайшая</span></label>
+            <label><input type="radio" name="when" value="date" /><span>Своя</span></label>
+          </div>
+        </div>
+        <div class="more" data-more="date" inert>
+          <div class="more-in">
+            <div class="toggle-more">
+              <div class="field">
+                <label class="sr-only" for="date">Желаемая дата выхода</label>
+                <input id="date" name="date" type="date" />
+                <small>Постараемся успеть. Точный день определяют площадки</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="cards">Карточка артиста <span class="opt">необязательно</span></label>
+          <input id="cards" class="ym-disable-keys" name="cards" type="text" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="music.yandex.ru/artist/…" maxlength="1000" />
+          <small>Ссылка, если вы уже есть на площадках</small>
+        </div>
+        <div class="field">
+          <label for="codes">Прежние UPC и ISRC <span class="opt">необязательно</span></label>
+          <input id="codes" class="ym-disable-keys" name="codes" type="text" autocapitalize="characters" spellcheck="false" placeholder="UPC, ISRC" maxlength="300" />
+          <small>Если этот релиз уже выходил</small>
         </div>
       </div>
       <div class="field">
         <label for="email">Ваша почта<span class="req" aria-hidden="true">*</span></label>
         <input id="email" name="email" class="ym-disable-keys" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" required maxlength="254" />
         <small>Для чека и связи по заказу</small>
+      </div>
+      {/* the rights: without this mark the order is not taken */}
+      <div class="agree">
+        <label class="check">
+          <input type="checkbox" name="rights" required />
+          <span class="check-box" aria-hidden="true"><Check size={14} stroke-width={3} /></span>
+          <span class="check-text">Права на запись, музыку, текст и обложку у меня, или есть разрешение их владельцев</span>
+        </label>
+      </div>
+      {/* what the buyer saw: the function refuses an order with other terms or another sum */}
+      <input type="hidden" name="terms" value={terms.version} />
+      <input type="hidden" name="sum" value={terms.single.rub} />
+      <div class="sum-lines" slot="sum">
+        <div class="sum-line"><span data-sum-kind>Сингл</span><b data-sum-base>{p.single}</b></div>
+        <div class="sum-line"><span>Питчинг</span><b data-sum-pitching>Нет</b></div>
+        <div class="sum-line"><span>Площадки</span><b data-sum-stores>Все</b></div>
+        <div class="sum-line"><span>Дата выхода</span><b data-sum-when>Ближайшая</b></div>
       </div>
     </OrderShell>
     <!-- under the form: the buyer can see what the track earns on each platform before paying -->
@@ -89,11 +205,11 @@ const ld = [
       </div>
     </section>
     <Reviews />
-    <Faq title={order.faqTitle} items={order.faq} />
+    <FaqBase title={order.faqTitle} />
   </main>
   <Footer />
 </Base>
 
 <script>
-  import '../../scripts/pay-form';
+  import '../../scripts/release-order';
 </script>
