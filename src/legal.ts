@@ -11,6 +11,17 @@ export const seller = {
 // The service's postal address, the same as on the owner's other sites (owner, 2027-01-01). It is a contact address of the service,
 // not the self-employed seller's own one: shown in «Как связаться» and in the Organization markup, nowhere in the seller's details.
 export const postal = { postalCode: '191024', country: 'Россия', city: 'Санкт-Петербург', street: 'ул. Полтавская, д. 14, лит. Д' };
+// The map of that address (src/components/ContactMap.astro, public/map/spb.svg). Yandex Maps writes the house as «14Д».
+// x, y: from the centre of the 1040×560 drawing in px, angle: the street's tilt; wide: shown only on a wide map.
+export const postalMap = {
+  address: 'Полтавская ул., 14, лит. Д',
+  href: `https://yandex.ru/maps/?text=${encodeURIComponent('Санкт-Петербург, Полтавская улица, 14Д')}`,
+  streets: [
+    { name: 'Полтавская ул.', x: -72, y: -62, angle: -55, wide: false },
+    { name: 'Миргородская ул.', x: -20, y: 96, angle: 36.8, wide: true },
+    { name: 'Тележная ул.', x: 214, y: 24, angle: 37, wide: true },
+  ],
+};
 
 export const legalPages = {
   rekvizity: {

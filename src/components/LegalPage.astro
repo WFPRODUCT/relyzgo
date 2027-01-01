@@ -5,8 +5,8 @@ import PageHero from './PageHero.astro';
 import Footer from './Footer.astro';
 import { legalPages } from '../legal';
 import { site } from '../site';
-interface Props { title: string; description: string; path: string; h1: string; lead: string; noindex?: boolean; type?: string }
-const { title, description, path, h1, lead, noindex = false, type = 'WebPage' } = Astro.props;
+interface Props { title: string; description: string; path: string; h1: string; lead: string; noindex?: boolean; type?: string; wide?: boolean } // wide: sections in two columns across the page on desktop (/rekvizity/)
+const { title, description, path, h1, lead, noindex = false, type = 'WebPage', wide = false } = Astro.props;
 const url = `${site.url}${path}`;
 const ld = [
   { '@type': type, '@id': `${url}#page`, url, name: h1, description, inLanguage: 'ru', about: { '@id': `${site.url}/#organization` } },
@@ -19,11 +19,13 @@ const others = Object.values(legalPages).filter((p) => p.path !== path);
 <Base title={title} description={description} path={path} noindex={noindex} ld={ld}>
   <PageHero crumbs={[['Главная', '/'], [h1]]} h1={h1} lead={lead} />
   <main>
-    <div class="container legal">
-      <article class="prose">
+    <div class:list={['container legal', wide && 'is-wide']}>
+      <article class:list={['prose', wide && 'is-cols']}>
         <slot />
+        {wide ? <section class="legal-sec is-full"><h2>Другие документы</h2><ul>{others.map((p) => <li><a href={p.path}>{p.h1}</a></li>)}</ul></section> : <>
         <h2>Другие документы</h2>
         <ul>{others.map((p) => <li><a href={p.path}>{p.h1}</a></li>)}</ul>
+        </>}
       </article>
     </div>
   </main>

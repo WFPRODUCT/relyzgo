@@ -1,0 +1,52 @@
+---
+// The map on /rekvizity/. A drawing made from OpenStreetMap data (the one from the owner's other sites, in this site's dark colours:
+// public/map/spb.svg), not a widget: nothing loads from outside, and the whole map is a link to the address in Yandex Maps.
+// «© OpenStreetMap» is required by the data licence, so it stays as a link under the map.
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import { postal, postalMap } from '../legal';
+const W = 1040, H = 560; // the drawing's own size; the house stands in its centre
+// street names sit over the drawing in parts of its size, so they stay on their streets when the drawing grows with the page
+const at = (s: { x: number; y: number; angle: number }) => `left:${(50 + (s.x / W) * 100).toFixed(2)}%;top:${(50 + (s.y / H) * 100).toFixed(2)}%;rotate:${s.angle}deg`;
+---
+<div class="cmap is-full">
+  <a class="cmap-box" href={postalMap.href} target="_blank" rel="noopener" aria-label={`Открыть адрес на Яндекс Картах: ${postal.city}, ${postalMap.address}`}>
+    <span class="cmap-stage" aria-hidden="true">
+      <img src="/map/spb.svg" width={W} height={H} alt={`Карта: ${postal.city}, ${postalMap.address}`} loading="lazy" decoding="async" />
+      {postalMap.streets.map((s) => <span class:list={['cmap-street', s.wide && 'is-wide']} style={at(s)}>{s.name}</span>)}
+      {/* Tabler map-pin (filled), MIT; its tip stands in the centre of the house */}
+      <svg class="cmap-pin" viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M18.364 4.636a9 9 0 0 1 .203 12.519l-.203 .21l-4.243 4.242a3 3 0 0 1 -4.097 .135l-.144 -.135l-4.244 -4.243a9 9 0 0 1 12.728 -12.728zm-6.364 3.364a3 3 0 1 0 0 6a3 3 0 0 0 0 -6z" /></svg>
+    </span>
+    <span class="cmap-plate" aria-hidden="true"><b>{postalMap.address}</b><span>{postal.city}</span></span>
+    <span class="cmap-go" aria-hidden="true"><ArrowUpRight size={18} /></span>
+  </a>
+  <a class="cmap-osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+</div>
+
+<style>
+  .cmap { min-width: 0; }
+  /* phones: a square; tablets: 16:9; desktop: a low band across the sheet */
+  .cmap-box { position: relative; display: block; overflow: hidden; isolation: isolate; container-type: inline-size; aspect-ratio: 1; border-radius: var(--radius-lg); background: #121214; color: #fff; text-decoration: none; }
+  .cmap-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  /* the drawing keeps its own size on narrow screens (the box cuts it around the house) and grows with a box wider than it */
+  .cmap-stage { position: absolute; left: 50%; top: 50%; width: max(1040px, 100%); aspect-ratio: 1040 / 560; translate: -50% -50%; }
+  .cmap-stage img { display: block; width: 100%; height: 100%; max-width: none; }
+  .cmap-street { position: absolute; translate: -50% -50%; white-space: nowrap; font: 400 12px/16px var(--sans); color: rgba(255, 255, 255, .42); }
+  .cmap-street.is-wide { display: none; }
+  @container (min-width: 600px) { .cmap-street.is-wide { display: block; } }
+  .cmap-pin { position: absolute; left: 50%; top: 50%; translate: -50% -92%; color: var(--accent); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+  .cmap-plate { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 2px; max-width: calc(100% - 24px); padding: 8px 12px; border-radius: 12px; background: #0c0c0d; }
+  .cmap-plate b { font: 600 14px/20px var(--sans); color: #fff; white-space: nowrap; }
+  .cmap-plate span { font: 400 12px/16px var(--sans); color: rgba(255, 255, 255, .5); }
+  /* the narrowest phones: the address still fits its plate in one line */
+  @container (max-width: 239px) { .cmap-plate { padding: 8px 10px; } .cmap-plate b { font-size: 12px; line-height: 18px; } }
+  @container (max-width: 199px) { .cmap-plate { left: 8px; bottom: 8px; max-width: calc(100% - 16px); } }
+  .cmap-go { position: absolute; right: 12px; top: 12px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #0c0c0d; color: #fff; transition: color .2s; }
+  @media (hover: hover) { .cmap-box:hover .cmap-go { color: #ff8a9e; } }
+  .cmap-osm { display: block; width: fit-content; margin: 8px 0 0 auto; font: 400 12px/16px var(--sans); color: var(--dim); text-decoration: none; transition: color .2s; }
+  @media (hover: hover) { .cmap-osm:hover { color: #fff; } }
+  @media (min-width: 640px) { .cmap-box { aspect-ratio: 16 / 9; } }
+  @media (min-width: 1024px) { .cmap-box { aspect-ratio: auto; height: 420px; border-radius: var(--radius-xl); } }
+  /* iPhone: a rounded box with a moved layer inside loses its corners without the clip */
+  @supports (-webkit-touch-callout: none) { .cmap-box { clip-path: inset(0 round var(--radius-lg)); } }
+  @media (prefers-reduced-motion: reduce) { .cmap-go, .cmap-osm { transition: none; } }
+</style>
