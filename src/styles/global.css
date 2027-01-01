@@ -1353,7 +1353,7 @@ main .btn-ghost:hover { background: #37383e; }
 .legal .prose > h2:first-child { margin-top: 0; }
 .legal .prose a { overflow-wrap: anywhere; }
 .legal-facts { margin: 0; }
-.legal-facts div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.legal-facts div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .legal-facts div:last-child { border-bottom: 0; }
 .legal-facts dt { color: rgba(255, 255, 255, .5); }
 .legal-facts dd { margin: 0; color: #fff; overflow-wrap: anywhere; }

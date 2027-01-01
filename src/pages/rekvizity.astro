@@ -1,6 +1,6 @@
 ---
 import LegalPage from '../components/LegalPage.astro';
-import { legalPages, seller } from '../legal';
+import { legalPages, seller, postal } from '../legal';
 import { brand, order } from '../site';
 ---
 <LegalPage {...legalPages.rekvizity} type="ContactPage">
@@ -17,6 +17,7 @@ import { brand, order } from '../site';
   <dl class="legal-facts">
     <div><dt>Почта</dt><dd><a href={`mailto:${seller.email}`}>{seller.email}</a></dd></div>
     <div><dt>Telegram</dt><dd><a href={brand.telegram} target="_blank" rel="noopener">{brand.telegramHandle}</a></dd></div>
+    <div><dt>Почтовый адрес</dt><dd>{postal.postalCode}, {postal.country}, г. {postal.city}, {postal.street}</dd></div>
   </dl>
   <p>Если вопрос о заказе, укажите его номер: он есть на странице «Заказ оплачен».</p>
 

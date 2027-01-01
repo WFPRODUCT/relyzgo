@@ -8,12 +8,15 @@ export const seller = {
   inn: '458174726542',
   email: brand.email,
 };
+// The service's postal address, the same as on the owner's other sites (owner, 2027-01-01). It is a contact address of the service,
+// not the self-employed seller's own one: shown in «Как связаться» and in the Organization markup, nowhere in the seller's details.
+export const postal = { postalCode: '191024', country: 'Россия', city: 'Санкт-Петербург', street: 'ул. Полтавская, д. 14, лит. Д' };
 
 export const legalPages = {
   rekvizity: {
-    path: '/rekvizity/', label: 'Реквизиты', updated: '2026-12-29', h1: 'Реквизиты и контакты',
+    path: '/rekvizity/', label: 'Реквизиты', updated: '2027-01-01', h1: 'Реквизиты и контакты',
     title: 'Реквизиты и контакты сервиса relyzgo',
-    description: 'Кто оказывает услуги relyzgo: самозанятый Рожков Кирилл Абрамович, ИНН 458174726542. Почта и Telegram для вопросов, способы оплаты, чек и возврат денег.',
+    description: 'Кто оказывает услуги relyzgo: самозанятый Рожков Кирилл Абрамович, ИНН 458174726542. Почтовый адрес в Санкт-Петербурге, почта, Telegram, оплата и возврат денег.',
     lead: 'Кто оказывает услуги, как с нами связаться и как проходит оплата.',
   },
   oferta: {

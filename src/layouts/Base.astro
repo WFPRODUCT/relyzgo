@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import '../styles/motion.css';
 import { brand, site, facts, faq, works, copy, about } from '../site';
-import { seller, legalPages } from '../legal';
+import { seller, legalPages, postal } from '../legal';
 interface Props { title: string; description: string; path?: string; noindex?: boolean; jsonld?: boolean; ld?: object[]; ogType?: string; image?: string; theme?: string }
 const { title, description, path = '/', noindex = false, jsonld = false, ld: extra = [], ogType = 'website', image = '/og.png', theme } = Astro.props;
 const url = new URL(path, site.url).href;
@@ -10,6 +10,7 @@ const orgId = `${site.url}/#organization`;
 const org = { '@type': 'Organization', '@id': orgId, name: brand.name, url: `${site.url}/`, logo: `${site.url}/logo.png`, sameAs: [brand.telegram, brand.vk],
       legalName: seller.name, taxID: seller.inn, description: facts.about, foundingDate: String(facts.since), areaServed: 'RU', knowsAbout: facts.knowsAbout, ...(brand.email ? { email: brand.email } : {}),
       contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: seller.email, url: `${site.url}${legalPages.rekvizity.path}`, availableLanguage: 'ru' },
+      address: { '@type': 'PostalAddress', postalCode: postal.postalCode, addressCountry: 'RU', addressLocality: postal.city, streetAddress: postal.street },
       employee: { '@type': 'Person', '@id': `${site.url}/#author`, name: about.fullName, url: `${site.url}/#about`, worksFor: { '@id': orgId }, knowsAbout: facts.knowsAbout } };
 // Organization goes on every public page; the home page adds WebSite, Service and FAQ; other pages pass their own items
 const priceFrom = Number(copy.post.barPrice.replace(/\D/g, ''));
