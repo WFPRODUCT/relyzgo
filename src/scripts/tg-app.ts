@@ -80,6 +80,13 @@ if (box) {
     setTimeout(done, 500);
   };
 
+  /** Stops a request that hangs. Older phones have no AbortSignal.timeout: there the same is done by hand. */
+  const limit = (ms: number) => {
+    if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+    const c = new AbortController();
+    setTimeout(() => c.abort(), ms);
+    return c.signal;
+  };
   const ask = async (body: object): Promise<Answer> => {
     if (demo) {
       await new Promise((r) => setTimeout(r, 700));
@@ -87,7 +94,7 @@ if (box) {
       return { ok: true, promo: demo, code: 'DEMO-CODE-0000', now: '1352 ₽', was: '1690 ₽' };
     }
     // text/plain, as the order forms send: no extra request before the real one
-    const res = await fetch(box.dataset.api!, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ initData: data, ...body }), signal: AbortSignal.timeout(15000) });
+    const res = await fetch(box.dataset.api!, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ initData: data, ...body }), signal: limit(15000) });
     const answer = (await res.json().catch(() => null)) as Answer | null;
     if (!res.ok) throw new Error(answer?.error || '');
     return answer || {};

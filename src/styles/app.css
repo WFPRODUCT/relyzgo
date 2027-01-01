@@ -31,7 +31,7 @@
 .app-hero::after { content: ''; position: absolute; inset: 40% 0 0; z-index: -1; background: linear-gradient(transparent, rgba(5, 3, 3, .82) 70%); pointer-events: none; }
 /* the keychain lies on its side: the balls in the middle, the carabiner leaves over the right edge, the top ball over the upper one */
 .app-hero-art { position: relative; height: 212px; }
-.app-hero-art img { position: absolute; left: 62%; top: 34%; width: 240px; max-width: none; height: auto; translate: -50% -50%; rotate: 64deg; filter: drop-shadow(0 26px 34px rgba(0, 0, 0, .55)); }
+.app-hero-art img { position: absolute; left: 62%; top: 34%; width: 240px; max-width: none; height: auto; transform: translate(-50%, -50%) rotate(64deg); filter: drop-shadow(0 26px 34px rgba(0, 0, 0, .55)); }
 .app-hero-body { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 20px 20px; text-align: center; }
 .app-hero h1 { max-width: 320px; font-size: 30px; line-height: 34px; font-weight: 600; letter-spacing: -.6px; text-wrap: balance; }
 .app-lead { max-width: 320px; margin-top: 10px; font: 300 13px/18px var(--mono); color: var(--muted); text-wrap: balance; }
@@ -95,8 +95,8 @@
 .app-services { display: flex; flex-direction: column; gap: var(--gap); padding-top: 16px; }
 .app-services h2 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.3px; text-align: center; }
 .app-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 16px; background: rgba(255, 255, 255, .06); }
-.app-tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 12px; background: rgba(255, 255, 255, .14); transition: translate .35s var(--ease); }
-.app-tabs[data-tab='promo']::before { translate: 100% 0; }
+.app-tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 12px; background: rgba(255, 255, 255, .14); transition: transform .35s var(--ease); }
+.app-tabs[data-tab='promo']::before { transform: translateX(100%); }
 .app-tab { position: relative; height: 40px; border-radius: 12px; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.1px; color: var(--muted); white-space: nowrap; transition: color .2s; }
 .app-tab::after { content: ''; position: absolute; inset: -4px 0; }
 .app-tab[aria-selected='true'] { color: #fff; }
@@ -109,9 +109,12 @@
 .app-svc { display: flex; flex-direction: column; min-width: 0; }
 .app-svc-art { position: relative; display: block; overflow: hidden; margin-bottom: 10px; border-radius: 24px; clip-path: inset(0 round 24px); background: #0b0b0b; }
 .app-svc-art::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); transition: box-shadow .3s; }
-.app-svc:hover .app-svc-art::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
-.app-svc-art img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; transition: scale .6s var(--ease); }
-.app-svc:hover .app-svc-art img { scale: 1.05; }
+.app-svc-art img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; transition: transform .6s var(--ease); }
+/* only where there is a pointer: on a phone a tap would leave the picture enlarged */
+@media (hover: hover) {
+  .app-svc:hover .app-svc-art::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+  .app-svc:hover .app-svc-art img { transform: scale(1.05); }
+}
 .app-svc > :not(.app-svc-art) { padding: 0 6px; }
 .app-svc b { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.2px; white-space: nowrap; }
 .app-svc > span:not(.app-svc-art) { margin-top: 2px; font: 300 12px/16px var(--mono); color: var(--muted); }
@@ -167,5 +170,5 @@
 @media (prefers-reduced-motion: reduce) {
   .app > *, .app-state.is-in, .app-panel.is-in, .app-sk { animation: none; }
   .app-tabs::before, .app-svc-art img { transition: none; }
-  .app-svc:hover .app-svc-art img { scale: none; }
+  .app-svc:hover .app-svc-art img { transform: none; }
 }
