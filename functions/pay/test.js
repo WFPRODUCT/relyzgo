@@ -1,5 +1,5 @@
 'use strict';
-// Local check of the payment function with lava and Resend (email) replaced by fakes: `node functions/pay/test.js`.
+// Local check of the payment function with lava, Resend (email), Object Storage and Telegram replaced by fakes: `node functions/pay/test.js`.
 const assert = require('node:assert/strict');
 
 Object.assign(process.env, {
@@ -288,6 +288,120 @@ const json = (r) => JSON.parse(r.body);
   assert.equal(r.statusCode, 204); assert.equal(r.headers['Access-Control-Allow-Origin'], 'http://localhost:4380');
   r = await handler({ httpMethod: 'OPTIONS', headers: { origin: 'https://evil.example' } });
   assert.equal(r.headers['Access-Control-Allow-Origin'], undefined);
+
+  // 14. promo codes for a Telegram subscription. Without the settings nothing changes: the routes are closed, a code is refused
+  {
+    const t = require('./index.js')._test;
+    r = await post('code', { code: 'ABCD-EFGH-JKLM' }); assert.equal(r.statusCode, 404);
+    r = await post('tg', { message: { from: { id: 5 }, chat: { id: 5, type: 'private' } } }); assert.equal(r.statusCode, 403);
+    r = await post('order', { ...order, promo: 'ABCD-EFGH-JKLM' });
+    assert.deepEqual([r.statusCode, json(r).field], [400, 'promo']);
+
+    Object.assign(process.env, { PROMO_SECRET: 'promo-secret', PROMO_BUCKET: 'relyzgo-promo', TG_BOT_TOKEN: 'bot-token', TG_WEBHOOK_SECRET: 'tg-secret', TG_CHANNEL: '@relyzgo' });
+    // Object Storage and Telegram are fakes: a map of objects, the members of the channel, what the bot said
+    const objects = new Map(), members = new Set([7]), said = [];
+    let storageOk = true, tgOk = true;
+    const base = global.fetch;
+    global.fetch = async (url, init = {}) => {
+      const u = String(url), res = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
+      if (u.startsWith('https://storage.yandexcloud.net/relyzgo-promo/')) {
+        assert.equal(init.headers.Authorization, 'Bearer iam-1', 'the storage is asked with the function\'s own token');
+        if (!storageOk) return res(500, 'down');
+        const key = u.split('/relyzgo-promo/')[1];
+        if (init.method === 'PUT') { objects.set(key, init.body); return res(200, ''); }
+        return objects.has(key) ? res(200, objects.get(key)) : res(404, 'NoSuchKey');
+      }
+      if (u.startsWith('https://api.telegram.org/botbot-token/')) {
+        const method = u.split('/').pop(), body = JSON.parse(init.body);
+        if (!tgOk) return res(400, { ok: false, description: 'Bad Request: member list is inaccessible' });
+        if (method === 'getChatMember') { assert.equal(body.chat_id, '@relyzgo'); return res(200, { ok: true, result: { status: members.has(body.user_id) ? 'member' : 'left' } }); }
+        said.push({ method, ...body });
+        return res(200, { ok: true, result: {} });
+      }
+      return base(url, init);
+    };
+    const ctx = { token: { access_token: 'iam-1' } };
+    const call = (route, body, headers = {}) => handler({ httpMethod: 'POST', queryStringParameters: { r: route }, headers: { Origin: 'https://relyzgo.ru', ...headers }, body: JSON.stringify(body) }, ctx);
+    const tgHead = { 'X-Telegram-Bot-Api-Secret-Token': 'tg-secret' };
+
+    // the code: the same for one account, another for another, read back however it was typed, a made-up one is refused
+    const code = t.codeFor(7);
+    assert.match(code, /^[2-9A-HJ-NP-Z]{12}$/);
+    assert.equal(t.codeFor(7), code); assert.notEqual(t.codeFor(8), code);
+    assert.equal(t.readCode(` ${t.showCode(code).toLowerCase()} `), code);
+    assert.equal(t.readCode(code.slice(0, 11) + (code[11] === '2' ? '3' : '2')), '');
+    assert.equal(t.readCode('ABCD-EFGH-JKLM'), '');
+
+    // the bot: nobody but Telegram, only private chats
+    r = await call('tg', { message: { from: { id: 7 }, chat: { id: 7, type: 'private' } } }); assert.equal(r.statusCode, 403);
+    r = await call('tg', { channel_post: { chat: { id: -100, type: 'channel' } } }, tgHead); assert.deepEqual([r.statusCode, said.length], [200, 0]);
+    // not in the channel: the way to subscribe and the button to check; pressed again, still not there
+    r = await call('tg', { message: { text: '/start site', from: { id: 9 }, chat: { id: 9, type: 'private' } } }, tgHead);
+    assert.equal(r.statusCode, 200);
+    assert.deepEqual([said.length, said[0].method, said[0].chat_id], [1, 'sendMessage', 9]);
+    assert.ok(said[0].text.includes('1352 ₽ вместо 1690 ₽') && !said[0].text.includes('<code>'));
+    assert.deepEqual(said[0].reply_markup.inline_keyboard, [[{ text: 'Подписаться на канал', url: 'https://t.me/relyzgo' }], [{ text: 'Проверить подписку', callback_data: 'check' }]]);
+    said.length = 0; await call('tg', { callback_query: { id: 'cb-1', from: { id: 9 }, message: { chat: { id: 9, type: 'private' } } } }, tgHead);
+    assert.deepEqual(said.map((x) => x.method), ['answerCallbackQuery', 'sendMessage']);
+    assert.ok(said[1].text.includes('Пока не видим'));
+    // subscribed: the code and the link that puts it into the order form
+    members.add(9); said.length = 0; await call('tg', { callback_query: { id: 'cb-2', from: { id: 9 }, message: { chat: { id: 9, type: 'private' } } } }, tgHead);
+    const code9 = t.codeFor(9);
+    assert.ok(said[1].text.includes(`<code>${t.showCode(code9)}</code>`) && said[1].text.includes('один раз'));
+    assert.equal(said[1].reply_markup.inline_keyboard[0][0].url, `https://relyzgo.ru/order/#promo=${code9}`);
+    // the bot is not an admin of the channel: the person is told, Telegram still gets 200
+    tgOk = false; r = await call('tg', { message: { from: { id: 7 }, chat: { id: 7, type: 'private' } } }, tgHead); assert.equal(r.statusCode, 200); tgOk = true;
+
+    // the form asks about a code before paying
+    r = await call('code', { code: t.showCode(code) }); assert.deepEqual([r.statusCode, json(r).code, json(r).percent], [200, code, 20]);
+    r = await call('code', { code: 'ABCD-EFGH-JKLM' }); assert.equal(r.statusCode, 400);
+    storageOk = false; r = await call('code', { code }); assert.equal(r.statusCode, 502); storageOk = true;
+
+    // the order: 20% off the release itself, pitching in full; the code travels with the invoice
+    assert.equal(t.releaseRub({ kind: 'single', tracks: 1, pitching: 'Нет', promo: code }), 1352);
+    assert.equal(t.releaseRub({ kind: 'single', tracks: 1, pitching: 'Да', promo: code }), 2252);
+    assert.equal(t.releaseRub({ kind: 'album', tracks: 8, pitching: 'Да', promo: code }), 6420);
+    calls.length = 0; r = await call('order', { ...order, promo: t.showCode(code).toLowerCase(), pitching: 'Да', terms: '2027-01-01', sum: '2252' });
+    assert.equal(r.statusCode, 200);
+    const pInv = calls.find((c) => c.url.endsWith('/api/v3/invoice')).body;
+    assert.deepEqual([pInv.amount, pInv.currency, pInv.clientUtm.utm_medium, pInv.clientUtm.utm_source], [2252, 'RUB', `tg-${code}`, 'relyzgo']);
+    const pMail = calls.find((c) => c.url.includes('resend')).body;
+    assert.ok(pMail.text.includes(`Промокод: ${t.showCode(code)}, скидка 338 ₽`) && pMail.text.includes('ждёт оплаты 2252 ₽'));
+    const snap = JSON.parse(Buffer.from(pMail.attachments[0].content, 'base64').toString('utf8'));
+    assert.deepEqual([snap.amount, snap.promo], [2252, { code, percent: 20, discount: 338 }]);
+    // the page showed the full price, the code is made up, or the buyer pays in dollars: no invoice
+    for (const [extra, field] of [[{ promo: code, sum: '1690' }, undefined], [{ promo: 'ABCD-EFGH-JKLM' }, 'promo'], [{ promo: code, method: 'applepay' }, 'promo']]) {
+      calls.length = 0; r = await call('order', { ...order, ...extra });
+      assert.deepEqual([r.statusCode, json(r).field, calls.some((c) => c.url.endsWith('/api/v3/invoice'))], [400, field, false]);
+    }
+    // the storage is away: the buyer is told, no invoice
+    storageOk = false; calls.length = 0; r = await call('order', { ...order, promo: code });
+    assert.deepEqual([r.statusCode, calls.length], [502, 0]); storageOk = true;
+
+    // paid: the code is spent, the owner sees it in «Оплачено»; the webhook repeated changes nothing
+    const paidWith = (id) => ({ eventType: 'payment.success', product: { id: 'product-1' }, contractId: id, amount: 1352, currency: 'RUB', buyer: { email: 'a@b.ru' }, clientUtm: { utm_source: 'relyzgo', utm_medium: `tg-${code}`, utm_campaign: 'order' } });
+    calls.length = 0; r = await call('lava', paidWith('inv-promo-1'), { 'X-Api-Key': 'hook-secret' });
+    assert.equal(r.statusCode, 200); assert.equal(objects.get(`used/${code}`), 'inv-promo-1');
+    assert.ok(calls.find((c) => c.url.includes('resend')).body.text.includes(`Промокод: ${t.showCode(code)}\n`));
+    await call('lava', paidWith('inv-promo-1'), { 'X-Api-Key': 'hook-secret' }); assert.equal(objects.get(`used/${code}`), 'inv-promo-1');
+    // spent: the form and the order refuse it, the bot says so; a second paid invoice with it is shown to the owner
+    r = await call('code', { code }); assert.deepEqual([r.statusCode, json(r).error.includes('уже использован')], [400, true]);
+    calls.length = 0; r = await call('order', { ...order, promo: code });
+    assert.deepEqual([r.statusCode, json(r).field, calls.length], [400, 'promo', 0]);
+    said.length = 0; await call('tg', { message: { from: { id: 7 }, chat: { id: 7, type: 'private' } } }, tgHead);
+    assert.ok(said[0].text.includes('уже использован') && !said[0].reply_markup);
+    calls.length = 0; await call('lava', paidWith('inv-promo-2'), { 'X-Api-Key': 'hook-secret' });
+    assert.ok(calls.find((c) => c.url.includes('resend')).body.text.includes('уже был использован в заказе № INV-PROM'));
+    assert.equal(objects.get(`used/${code}`), 'inv-promo-1');
+    // the storage is away when the order is paid: «Оплачено» still goes out and says the code was not marked
+    storageOk = false; calls.length = 0; r = await call('lava', { ...paidWith('inv-promo-3'), clientUtm: { utm_source: 'relyzgo', utm_medium: `tg-${code9}`, utm_campaign: 'order' } }, { 'X-Api-Key': 'hook-secret' });
+    assert.equal(r.statusCode, 200); assert.ok(calls.find((c) => c.url.includes('resend')).body.text.includes('не получилось отметить'));
+    storageOk = true;
+    // an order without a code is as before
+    calls.length = 0; r = await call('order', order);
+    assert.deepEqual([r.statusCode, calls.find((c) => c.url.endsWith('/api/v3/invoice')).body.amount, calls.find((c) => c.url.endsWith('/api/v3/invoice')).body.clientUtm.utm_medium], [200, 1690, 'site']);
+    global.fetch = base;
+  }
 
   console.log('all payment function checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

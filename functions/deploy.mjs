@@ -2,6 +2,7 @@
 //
 //   node functions/deploy.mjs           create the function if needed, upload a new version, print its URL
 //   node functions/deploy.mjs --url     only print the URL
+//   node functions/deploy.mjs --tg-webhook   only tell Telegram where the bot's updates go (?r=tg), once after the bot is made
 // Also keeps a timer trigger «relyzgo-remind» that calls the function every 15 minutes: it reminds buyers
 // who left the payment page unpaid (one email an hour after the order).
 //
@@ -14,6 +15,15 @@
 //   RELYZGO_ORDER_EMAIL      where order emails go (comma-separated for several)
 //   RELYZGO_MAIL_FROM        optional sender; default orders@notify.coverplace.ru — a domain already verified in
 //                            Resend (the plan allows 3 domains, all taken; these emails go only to the owner)
+// Promo codes for a Telegram subscription (optional: without all of them the function is deployed as before, codes off):
+//   RELYZGO_TG_BOT_TOKEN       the bot's token from @BotFather; the bot must be an administrator of the channel
+//   RELYZGO_TG_CHANNEL         the channel: @name
+//   RELYZGO_TG_WEBHOOK_SECRET  any long random string: Telegram sends it back with every update
+//   RELYZGO_PROMO_SECRET       any long random string: the codes are made from it (changing it cancels every code given)
+//   RELYZGO_PROMO_BUCKET       the Object Storage bucket that keeps spent codes (made here if it does not exist yet)
+//   YC_RELYZGO_RUNTIME_SA_ID   optional: the service account the function runs as; by default the deploy account itself.
+//                              It needs storage.editor in the folder, and the deploy account needs iam.serviceAccounts.user
+//   RELYZGO_TG_API_BASE        optional: another address of the Bot API, if api.telegram.org is not reachable from the cloud
 // Prints no secrets.
 import { readFileSync, readdirSync } from 'node:fs';
 import { createSign } from 'node:crypto';
@@ -95,6 +105,20 @@ if (!(bindings.accessBindings || []).some((b) => b.roleId === 'functions.functio
 }
 const url = `https://functions.yandexcloud.net/${fn.id}`;
 
+const opt = (k) => (process.env[k] || '').trim();
+const promoVars = { TG_BOT_TOKEN: 'RELYZGO_TG_BOT_TOKEN', TG_CHANNEL: 'RELYZGO_TG_CHANNEL', TG_WEBHOOK_SECRET: 'RELYZGO_TG_WEBHOOK_SECRET', PROMO_SECRET: 'RELYZGO_PROMO_SECRET', PROMO_BUCKET: 'RELYZGO_PROMO_BUCKET' };
+const promoMissing = Object.values(promoVars).filter((k) => !opt(k));
+const runtimeSa = opt('YC_RELYZGO_RUNTIME_SA_ID') || JSON.parse(readFileSync(need('YC_RELYZGO_SA_KEY_FILE'), 'utf8')).service_account_id;
+
+if (process.argv.includes('--tg-webhook')) {
+  if (promoMissing.length) throw new Error(`не заданы переменные: ${promoMissing.join(', ')}`);
+  // only what the bot answers: a person's message and a press of its button
+  const res = await fetch(`https://api.telegram.org/bot${opt('RELYZGO_TG_BOT_TOKEN')}/setWebhook`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: `${url}?r=tg`, secret_token: opt('RELYZGO_TG_WEBHOOK_SECRET'), allowed_updates: ['message', 'callback_query'], drop_pending_updates: true }) });
+  const data = await res.json().catch(() => ({}));
+  console.log(data.ok ? 'Telegram будет присылать сообщения бота в функцию' : `Telegram отказал: ${res.status} ${data.description || ''}`);
+  process.exit(data.ok ? 0 : 1);
+}
+
 if (!process.argv.includes('--url')) {
   const dir = join(dirname(fileURLToPath(import.meta.url)), 'pay');
   const files = readdirSync(dir).filter((f) => f !== 'test.js').map((f) => [f, readFileSync(join(dir, f))]);
@@ -105,11 +129,24 @@ if (!process.argv.includes('--url')) {
     RESEND_API_KEY: need('RESEND_AUDIT_API_KEY'),
     ORDER_EMAIL: need('RELYZGO_ORDER_EMAIL'),
     MAIL_FROM: (process.env.RELYZGO_MAIL_FROM || '').trim() || 'relyzgo <orders@notify.coverplace.ru>',
+    // promo codes: all the settings or none, so a half-set function never takes a code it cannot check
+    ...(promoMissing.length ? {} : { ...Object.fromEntries(Object.entries(promoVars).map(([k, v]) => [k, opt(v)])), ...(opt('RELYZGO_TG_API_BASE') ? { TG_API_BASE: opt('RELYZGO_TG_API_BASE') } : {}) }),
   };
+  console.log(promoMissing.length ? `промокоды выключены (не заданы: ${promoMissing.join(', ')})` : 'промокоды включены');
+  if (!promoMissing.length) {
+    // the private bucket for spent codes: made once, through the S3 API with the same IAM token the function uses
+    // (the buckets API of the cloud wants rights on the whole cloud, the deploy account has them only in its folder)
+    const bucket = `https://storage.yandexcloud.net/${opt('RELYZGO_PROMO_BUCKET')}`, auth = { Authorization: `Bearer ${token}` };
+    let has = await fetch(bucket, { method: 'HEAD', headers: auth });
+    if (has.status === 404) { has = await fetch(bucket, { method: 'PUT', headers: auth }); if (has.ok) console.log('хранилище промокодов создано'); }
+    if (!has.ok) throw new Error(`хранилище промокодов: ${has.status} — у аккаунта выкладки нет роли storage.editor в папке или имя занято`);
+  }
   const op = await wait(await api('POST', `${FUNCTIONS}/versions`, {
     functionId: fn.id, runtime: 'nodejs22', entrypoint: 'index.handler',
     resources: { memory: String(128 * 1024 * 1024) }, executionTimeout: '60s',
     content: zip(files).toString('base64'), environment,
+    // the function reads and writes spent codes as this account
+    ...(promoMissing.length ? {} : { serviceAccountId: runtimeSa }),
   }));
   console.log(`версия выложена: ${op.metadata?.functionVersionId || 'ok'} (${files.map(([f]) => f).join(', ')})`);
 }
@@ -124,3 +161,4 @@ if (!triggers.some((t) => t.name === TIMER)) {
 }
 console.log(`адрес формы:   ${url}?r=order`);
 console.log(`адрес для lava: ${url}?r=lava`);
+if (!promoMissing.length) console.log(`адрес для бота: ${url}?r=tg (node functions/deploy.mjs --tg-webhook)`);

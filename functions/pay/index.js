@@ -13,6 +13,10 @@
  *                    (with lava's reason and the buyer's email, so the manager can write to them).
  *   POST ?r=promo  — the order form on /order/prodvizhenie/: the same as ?r=order, the price is the chosen pack's
  *                    (promo-prices.json; closed until "approved" is true there).
+ *   POST ?r=tg     — the Telegram bot's webhook. A person who is subscribed to the channel gets a promo code: a discount
+ *                    on one release (release-terms.json, "promo"). The code is made from the Telegram id and a secret, so
+ *                    one account always gets the same code and nothing is stored when it is given.
+ *   POST ?r=code   — the order form asks whether a typed promo code is real and not used yet, to show the sum before paying.
  *   timer (every 15 min, Yandex Cloud trigger) — reminds buyers who left the payment page: a relyzgo
  *                    invoice still unpaid an hour after it was made gets one email to the buyer
  *                    («Ваш релиз ждёт оплаты», link back to the order page), with a copy to the owner.
@@ -21,13 +25,18 @@
  * so relyzgo invoices are told apart by their UTM mark: every invoice made here carries
  * utm_source=relyzgo, lava sends it back in the webhook and keeps it on the invoice.
  *
- * Nothing is stored here: the emails are linked by the invoice (contract) id, and the order email carries the order
+ * Promo codes work only when the function has PROMO_SECRET and PROMO_BUCKET; without them every route answers as before.
+ * A code is spent when its order is paid (the lava webhook): that is the only thing kept, one small object per code in
+ * Object Storage (used/<code> holds the invoice id).
+ *
+ * Nothing else is stored here: the emails are linked by the invoice (contract) id, and the order email carries the order
  * snapshot (what was ordered, the terms version, the consent time, the sum) as a JSON file with its SHA-256 fingerprint.
  * The order email is sent before the buyer goes to pay; if it cannot be sent, no payment link is
  * given, so a paid order never comes without its data.
  *
- * Email, not Telegram: api.telegram.org cannot be reached from Yandex Cloud (connect timeout,
- * checked 17.12.2026), while Resend answers in ~0.2 s.
+ * Orders go by email, not Telegram: api.telegram.org could not be reached from Yandex Cloud on 17.12.2026 (connect
+ * timeout), while Resend answers in ~0.2 s. On 01.01.2027 it answered from a function in this folder in 0.1–0.4 s, so the
+ * bot talks to it directly; if that stops, TG_API_BASE points the bot at another address and nothing else changes.
  *
  * Settings come from the function's environment (see deploy.mjs); nothing secret is in this file.
  */
@@ -49,11 +58,16 @@ const PAY = {
 };
 /** 1690 ₽, 15 900 ₽: four digits stay together, as on the site. */
 const rub = (n) => `${n > 9999 ? String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0') : n} ₽`;
-/** The release in roubles: a single, or an album (EP) by the number of tracks, plus pitching. */
-function releaseRub(o) {
+/** The release itself in roubles, without pitching: a single, or an album (EP) by the number of tracks. */
+function baseRub(o) {
   const a = TERMS.album;
-  const base = o.kind === 'album' ? a.rub + Math.max(0, o.tracks - a.included) * a.extraRub : TERMS.single.rub;
-  return base + (o.pitching === 'Да' ? TERMS.pitching.rub : 0);
+  return o.kind === 'album' ? a.rub + Math.max(0, o.tracks - a.included) * a.extraRub : TERMS.single.rub;
+}
+/** What a promo code takes off: its percent of the release itself, pitching is paid in full. */
+const discountRub = (o) => (o.promo ? Math.round((baseRub(o) * TERMS.promo.percent) / 100) : 0);
+/** The order in roubles: the release, plus pitching, minus the promo code. */
+function releaseRub(o) {
+  return baseRub(o) + (o.pitching === 'Да' ? TERMS.pitching.rub : 0) - discountRub(o);
 }
 /**
  * What the buyer pays by this way. Apple Pay in lava exists only in USD/EUR through UNLIMINT (foreign cards), and a dollar
@@ -97,6 +111,112 @@ function readJson(event) {
 function sameSecret(a, b) {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
   return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y);
+}
+
+// ---------- promo codes ----------
+
+const promoOn = () => !!(env('PROMO_SECRET') && env('PROMO_BUCKET'));
+// no 0, 1, I and O: the code is read from a phone screen and typed by hand
+const CODE_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const PROMO_MARK = 'tg-'; // utm_medium of an invoice made with a code: tg-<code>
+const BAD_CODE = 'Такого промокода нет. Скопируйте его из бота целиком.';
+const USED_CODE = 'Этот промокод уже использован: он действует один раз.';
+const codePart = (label, n) => [...crypto.createHmac('sha256', env('PROMO_SECRET')).update(label).digest().subarray(0, n)].map((b) => CODE_ABC[b & 31]).join('');
+const withCheck = (body) => body + codePart(`check:${body}`, 5);
+/** The code of a Telegram account: 7 characters from its id and 5 that prove the code was made here. */
+const codeFor = (userId) => withCheck(codePart(`tg:${userId}`, 7));
+/** The code as typed (small letters, spaces, dashes) → the code itself, or '' when it was not made here. */
+function readCode(typed) {
+  const c = String(typed).toUpperCase().replace(/[^0-9A-Z]/g, '');
+  return promoOn() && c.length === 12 && withCheck(c.slice(0, 7)) === c ? c : '';
+}
+/** ABCD-EFGH-JKLM: how a person sees the code. */
+const showCode = (c) => c.replace(/(.{4})(?=.)/g, '$1-');
+
+// Spent codes: Object Storage by its HTTP API with the IAM token of the function's service account (the handler takes it
+// from the call's context). The account needs storage.editor on the bucket: with it a missing object answers 404, not 403.
+let iam = '';
+const objectUrl = (key) => `${env('STORAGE_URL', 'https://storage.yandexcloud.net').replace(/\/$/, '')}/${env('PROMO_BUCKET')}/${key}`;
+const store = {
+  /** The object's text, or null when there is no such object. */
+  async get(key) {
+    const res = await fetch(objectUrl(key), { headers: { Authorization: `Bearer ${iam}` }, signal: AbortSignal.timeout(6000) });
+    if (res.status === 404) return null;
+    if (!res.ok) { console.error('storage get failed', res.status); throw new Error('storage'); }
+    return (await res.text()).trim();
+  },
+  async put(key, body) {
+    const res = await fetch(objectUrl(key), { method: 'PUT', headers: { Authorization: `Bearer ${iam}`, 'Content-Type': 'text/plain; charset=utf-8' }, body: String(body), signal: AbortSignal.timeout(6000) });
+    if (!res.ok) { console.error('storage put failed', res.status); throw new Error('storage'); }
+  },
+};
+/** The invoice a code was paid with, or null while the code is free. */
+const usedBy = (code) => store.get(`used/${code}`);
+
+async function handleCode(event) {
+  if (!promoOn()) return reply(event, 404, { error: 'not found' });
+  const code = readCode(text(readJson(event)?.code, 40));
+  if (!code) return reply(event, 400, { error: BAD_CODE });
+  try {
+    if (await usedBy(code)) return reply(event, 400, { error: USED_CODE });
+  } catch {
+    return reply(event, 502, { error: 'Не получилось проверить промокод. Нажмите «Применить» ещё раз.' });
+  }
+  return reply(event, 200, { ok: true, code, percent: TERMS.promo.percent });
+}
+
+// ---------- Telegram bot ----------
+
+// TG_API_BASE: another address of the Bot API, if api.telegram.org cannot be reached from the cloud
+async function tg(method, payload) {
+  const res = await fetch(`${env('TG_API_BASE', 'https://api.telegram.org').replace(/\/$/, '')}/bot${env('TG_BOT_TOKEN')}/${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(7000),
+  });
+  const data = await res.json().catch(() => null);
+  // the bot's token is in the address: only the method and Telegram's own words go to the log
+  if (!data?.ok) { console.error('telegram failed', method, res.status, String(data?.description || '').slice(0, 200)); throw new Error('telegram'); }
+  return data.result;
+}
+
+/** What the bot says to a person: the code when they are in the channel, the way to it when they are not. */
+async function botAnswer(userId, pressed) {
+  const channel = env('TG_CHANNEL');
+  const member = await tg('getChatMember', { chat_id: channel, user_id: userId });
+  const inChannel = ['creator', 'administrator', 'member'].includes(member?.status) || (member?.status === 'restricted' && member.is_member === true);
+  const percent = TERMS.promo.percent, was = TERMS.single.rub, now = was - discountRub({ kind: 'single', promo: true });
+  if (!inChannel) {
+    return {
+      text: pressed ? 'Пока не видим вашу подписку. Подпишитесь на канал и нажмите «Проверить подписку» ещё раз.'
+        : `Здравствуйте! Подпишитесь на канал relyzgo и получите промокод: скидка ${percent}% на выпуск релиза. Сингл выйдет за ${rub(now)} вместо ${rub(was)}.`,
+      reply_markup: { inline_keyboard: [[{ text: 'Подписаться на канал', url: `https://t.me/${channel.replace(/^@/, '')}` }], [{ text: 'Проверить подписку', callback_data: 'check' }]] },
+    };
+  }
+  const code = codeFor(userId);
+  // the storage may be away for a moment: the code is shown anyway, the order form checks it again
+  if (await usedBy(code).catch(() => null)) return { text: 'Ваш промокод уже использован: он действует один раз. Спасибо, что выпускаете музыку с relyzgo!' };
+  return {
+    text: `Спасибо за подписку! Ваш промокод:\n\n<code>${showCode(code)}</code>\n\nСкидка ${percent}% на выпуск одного релиза: сингл выйдет за ${rub(now)} вместо ${rub(was)}. Промокод действует один раз, при оплате по СБП или картой.`,
+    reply_markup: { inline_keyboard: [[{ text: 'Оформить со скидкой', url: `${SITE_URL}/order/#promo=${code}` }]] },
+  };
+}
+
+async function handleTg(event) {
+  // Telegram sends the secret we gave it with setWebhook; nobody else can talk to the bot through this address
+  if (!promoOn() || !sameSecret(header(event, 'x-telegram-bot-api-secret-token'), env('TG_WEBHOOK_SECRET'))) return reply(event, 403, { error: 'forbidden' });
+  const update = readJson(event) || {};
+  const pressed = update.callback_query, message = pressed ? pressed.message : update.message, user = pressed ? pressed.from : message?.from;
+  // only a person who writes to the bot itself: the channel's posts and groups are not answered
+  if (!user?.id || user.is_bot || message?.chat?.type !== 'private') return reply(event, 200, { ok: true });
+  if (pressed) await tg('answerCallbackQuery', { callback_query_id: pressed.id }).catch(() => {});
+  let answer;
+  try {
+    answer = await botAnswer(user.id, !!pressed);
+  } catch {
+    answer = { text: `Не получилось проверить подписку. Попробуйте через минуту или напишите менеджеру: ${TELEGRAM_URL}` };
+  }
+  // 200 whatever happens: Telegram must not repeat the update, the person presses the button again
+  await tg('sendMessage', { chat_id: message.chat.id, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...answer }).catch(() => {});
+  return reply(event, 200, { ok: true });
 }
 
 // ---------- order form ----------
@@ -156,6 +276,13 @@ function checkOrder(body) {
   if (!isLink(o.cover)) return { field: 'cover', error: 'Проверьте ссылку на обложку' };
   if (o.kind === 'album' && !o.tracklist) return { field: 'tracklist', error: 'Добавьте список треков' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) return { field: 'email', error: 'Проверьте почту' };
+  // a promo code: here only that it was made by the bot; that it is not spent yet is asked in handleOrder
+  const typed = text(body.promo, 40);
+  o.promo = typed ? readCode(typed) : '';
+  if (typed && !promoOn()) return { field: 'promo', error: 'Промокоды сейчас не действуют. Уберите промокод, чтобы оплатить.' };
+  if (typed && !o.promo) return { field: 'promo', error: BAD_CODE };
+  // dollars have one approved price: a code takes its percent off roubles only
+  if (o.promo && PAY[o.method].currency === 'USD') return { field: 'promo', error: 'Промокод действует при оплате по СБП или картой.' };
   // the way of payment must have an approved price for this release, and the sum the buyer saw must be the real one
   const price = priceOf(o);
   if (!price) return { error: 'Apple Pay пока работает только для сингла без питчинга. Выберите СБП или карту.' };
@@ -177,6 +304,7 @@ function snapshot(o, price, invoiceId, at = new Date()) {
     artist: o.artist, release: o.release, owner: o.owner, email: o.email, explicit: o.explicit === 'Да',
     ai: o.ai === 'Да' ? { parts: o.aiParts, tool: o.aiTool } : false,
     amount: price.amount, currency: price.currency, method: o.method,
+    ...(o.promo ? { promo: { code: o.promo, percent: TERMS.promo.percent, discount: discountRub(o) } } : {}),
   };
   const json = JSON.stringify(data, null, 2);
   return { json, hash: crypto.createHash('sha256').update(json).digest('hex') };
@@ -253,7 +381,7 @@ async function sendOrder(o, price, invoiceId) {
     replyTo: o.email,
     files: [[`order-${orderNo(invoiceId)}.json`, snap.json]],
     rows: [
-      ['Тип релиза', kindText(o)], ['Сумма', price.text], ['Питчинг', o.pitching], ['Площадки', STORES[o.stores]], ['Дата выхода', dateText(o)], ['Лейбл', TERMS.label],
+      ['Тип релиза', kindText(o)], ['Сумма', price.text], ...(o.promo ? [['Промокод', `${showCode(o.promo)}, скидка ${rub(discountRub(o))}`]] : []), ['Питчинг', o.pitching], ['Площадки', STORES[o.stores]], ['Дата выхода', dateText(o)], ['Лейбл', TERMS.label],
       ['Исполнитель', o.artist], ['Релиз', o.release], ...(o.owner ? [['ФИО правообладателя', o.owner]] : []),
       [album ? 'Треки' : 'Трек', o.audio], ['Обложка', o.cover], ...(o.tracklist ? [['Список треков', o.tracklist]] : []),
       ['Ненормативная лексика', o.explicit], ['Сделан с ИИ', o.ai === 'Да' && o.aiParts.length ? `Да: ${o.aiParts.join(', ')}` : o.ai], ...(o.aiTool ? [['Нейросеть', o.aiTool]] : []),
@@ -268,10 +396,19 @@ async function sendOrder(o, price, invoiceId) {
 async function handleOrder(event) {
   const checked = checkOrder(readJson(event));
   if (!checked.order) return reply(event, 400, { error: checked.error, field: checked.field });
+  const o = checked.order;
+  if (o.promo) {
+    // a spent code makes no invoice; if the storage is away, the buyer is told and nothing is charged
+    try {
+      if (await usedBy(o.promo)) return reply(event, 400, { error: USED_CODE, field: 'promo' });
+    } catch {
+      return reply(event, 502, { error: 'Не получилось проверить промокод. Деньги не списаны — нажмите «Оплатить» ещё раз.' });
+    }
+  }
   let invoice;
   try {
-    const o = checked.order;
-    invoice = await createInvoice({ email: o.email, method: o.method, price: checked.price, utm: { utm_campaign: 'order', utm_term: o.artist.slice(0, 100), utm_content: o.release.slice(0, 100) } });
+    // the code travels with the invoice: the webhook reads it back when the order is paid
+    invoice = await createInvoice({ email: o.email, method: o.method, price: checked.price, utm: { ...(o.promo ? { utm_medium: PROMO_MARK + o.promo } : {}), utm_campaign: 'order', utm_term: o.artist.slice(0, 100), utm_content: o.release.slice(0, 100) } });
   } catch {
     return reply(event, 502, { error: 'Не получилось создать оплату. Деньги не списаны — попробуйте ещё раз.' });
   }
@@ -355,7 +492,7 @@ async function invoiceStatus(id) {
     const res = await fetch(`${LAVA_BASE}/api/v1/invoices/${encodeURIComponent(id)}`, { headers: { 'X-Api-Key': env('LAVA_API_KEY'), Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
     const data = await res.json();
-    return { status: String(data.status || ''), amount: Number(data.receipt?.amount), utm: String(data.clientUtm?.utm_source || ''), campaign: String(data.clientUtm?.utm_campaign || '') };
+    return { status: String(data.status || ''), amount: Number(data.receipt?.amount), utm: String(data.clientUtm?.utm_source || ''), campaign: String(data.clientUtm?.utm_campaign || ''), medium: String(data.clientUtm?.utm_medium || '') };
   } catch {
     return null;
   }
@@ -400,12 +537,27 @@ async function handleLava(event) {
       return reply(event, 200, { ok: true });
     }
     const confirmed = check?.status === 'COMPLETED';
+    // a paid order spends its promo code. A second paid order with the same code (two payment pages were open at once)
+    // is not refused: the money is already taken, the owner is told and decides
+    const medium = String(body.clientUtm?.utm_medium || check?.medium || '');
+    const code = !promo && promoOn() && medium.startsWith(PROMO_MARK) ? readCode(medium.slice(PROMO_MARK.length)) : '';
+    let codeNote = '';
+    if (code) {
+      // the «Оплачено» email matters more than the mark: if the storage is away, the owner is asked to look himself
+      try {
+        const before = await usedBy(code);
+        if (!before) await store.put(`used/${code}`, id);
+        else if (before !== id) codeNote = ` — уже был использован в заказе № ${orderNo(before)}. Скидка дана второй раз, проверьте заказы.`;
+      } catch {
+        codeNote = ' — не получилось отметить его использованным. Напишите разработчику: код может сработать ещё раз.';
+      }
+    }
     await mail({
       key: `paid-${id}`,
       subject: `Оплачено: ${what} № ${orderNo(id)}`,
       note: confirmed ? `Оплата подтверждена в lava. ${first} с тем же номером заказа.` : 'lava не подтвердила статус по запросу — проверьте счёт в кабинете lava.',
       replyTo: body.buyer?.email,
-      rows: [['Сумма', `${body.amount ?? ''} ${body.currency || 'RUB'}`], ['Счёт lava', id], ...(body.buyer?.email ? [['Почта', body.buyer.email]] : [])],
+      rows: [['Сумма', `${body.amount ?? ''} ${body.currency || 'RUB'}`], ...(code ? [['Промокод', `${showCode(code)}${codeNote}`]] : []), ['Счёт lava', id], ...(body.buyer?.email ? [['Почта', body.buyer.email]] : [])],
     });
   } catch {
     // 503 makes lava retry the webhook (up to 20 times), so a paid order is not missed
@@ -534,7 +686,8 @@ const isTimer = (event) => Array.isArray(event?.messages) && event.messages.some
 
 // ---------- entry ----------
 
-module.exports.handler = async (event) => {
+module.exports.handler = async (event, context) => {
+  iam = context?.token?.access_token || '';
   if (isTimer(event)) return { statusCode: 200, body: JSON.stringify(await handleRemind()) };
   const method = String(event.httpMethod || 'POST').toUpperCase();
   if (method === 'OPTIONS') return { statusCode: 204, headers: cors(event), body: '' };
@@ -543,8 +696,10 @@ module.exports.handler = async (event) => {
   if (route === 'lava') return handleLava(event);
   if (route === 'order') return handleOrder(event);
   if (route === 'promo') return handlePromo(event);
+  if (route === 'code') return handleCode(event);
+  if (route === 'tg') return handleTg(event);
   return reply(event, 404, { error: 'not found' });
 };
 
 // exported for the local test only
-module.exports._test = { checkOrder, sameSecret, handleRemind, reminderMail, promoReminder, releaseRub, priceOf, snapshot, paidMail };
+module.exports._test = { checkOrder, sameSecret, handleRemind, reminderMail, promoReminder, releaseRub, priceOf, snapshot, paidMail, codeFor, readCode, showCode };

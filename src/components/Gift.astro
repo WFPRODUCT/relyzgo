@@ -1,27 +1,33 @@
 ---
-// First-visit offer: -10% on the first order. Shown once by the scenario in main.ts.
-import { X, Copy, Check } from '@lucide/astro';
+// The offer for a Telegram subscription: a one-time discount on a release. The bot checks the subscription and sends the code.
+// The scenario in main.ts shows it by itself only with the `auto` prop (gift.on, and a page where it is welcome: Base.astro);
+// ?gift opens it at any time for a look.
+import X from '@lucide/astro/icons/x';
 import SocialIcon from './SocialIcon.astro';
 import { brand, gift, copy } from '../site';
+import { terms, rub } from '../terms';
+const was = terms.single.rub;
+const percent = terms.promo.percent;
+const now = was - Math.round((was * percent) / 100);
+// the pictures the window can show; the one in use is gift.art
+const arts: Record<string, { src: string; w: number; h: number }> = {
+  plane: { src: '/gift/plane.webp', w: 640, h: 473 },
+  wallet: { src: '/renders/wallet-md.webp', w: 720, h: 1003 },
+};
+const art = arts[gift.art] ?? arts.wallet;
 ---
-<dialog class="gift" aria-labelledby="gift-title" data-gift>
+<dialog class="gift" aria-labelledby="gift-title" data-gift data-gift-auto={Astro.props.auto ? '' : undefined} data-art={gift.art} data-arts={JSON.stringify(arts)}>
   <div class="gift-card" data-gift-card tabindex="-1" autofocus>
     <div class="gift-art" aria-hidden="true">
       <canvas data-tone="blue" data-gift-aurora></canvas>
-      <img class="gift-plane" src="/gift/plane.webp" width="640" height="473" alt="" loading="lazy" decoding="async" />
+      <img class="gift-pic" src={art.src} width={art.w} height={art.h} alt="" loading="lazy" decoding="async" data-gift-pic />
     </div>
     <button class="round gift-close" type="button" aria-label="Закрыть" data-gift-close><X size={20} /></button>
     <div class="gift-body">
-      <div id="gift-title" class="gift-title"><span class="tg-grad">−{gift.percent}%</span> {copy.giftFor}</div>
-      <p class="gift-text">Отправьте код в Telegram, и скидка ваша.</p>
-      <button class="gift-code" type="button" data-gift-copy aria-label={`Скопировать промокод ${gift.code}`}>
-        <span class="gift-code-label">Промокод</span>
-        <b>{gift.code}</b>
-        <span class="gift-code-icon"><Copy size={18} class="i-copy" /><Check size={18} class="i-ok" /></span>
-      </button>
-      <a class="btn btn-light gift-cta" href={brand.telegram} target="_blank" rel="noopener" data-glow data-gift-go><SocialIcon name="tg-badge" class="tg-badge" />Забрать −{gift.percent}%<i class="glow"></i></a>
+      <div id="gift-title" class="gift-title"><span class="tg-grad">−{percent}%</span> {copy.giftFor}</div>
+      <p class="gift-text">Подпишитесь на наш Telegram-канал, и сингл выйдет за <b>{rub(now)}</b> вместо <s>{rub(was)}</s>.</p>
+      <a class="btn btn-light gift-cta" href={gift.bot || brand.telegram} target="_blank" rel="noopener" data-glow data-gift-go><SocialIcon name="tg-badge" class="tg-badge" /><span>Забрать <span class="t-long-xs">скидку</span><span class="t-short-xs">−{percent}%</span></span><i class="glow"></i></a>
       <button class="gift-later" type="button" data-gift-close>Позже</button>
-      <p class="gift-status" role="status" aria-live="polite"></p>
     </div>
   </div>
 </dialog>

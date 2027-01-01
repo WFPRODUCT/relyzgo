@@ -5,6 +5,7 @@
   "single": { "rub": 1690, "usd": 19 },
   "album": { "rub": 4900, "minTracks": 2, "included": 6, "extraRub": 1000, "maxTracks": 100 },
   "pitching": { "rub": 900 },
+  "promo": { "percent": 20 },
   "days": { "usual": "1–3 рабочих дня", "moderation": 15 },
   "payout": { "usd": 100, "report": "раз в квартал по запросу", "countries": ["Россия", "Беларусь", "Казахстан", "Грузия", "Турция"] },
   "refundDays": 10

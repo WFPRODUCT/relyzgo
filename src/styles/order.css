@@ -227,6 +227,27 @@
 .order .sum-lines { display: flex; flex-direction: column; gap: 8px; }
 .order .sum-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 400 14px/20px var(--sans); color: var(--muted); }
 .order .sum-line b { font-weight: 500; color: rgba(255, 255, 255, .85); text-align: right; white-space: nowrap; }
+/* promo code: a quiet line under the email, one field opens from it; its hint turns green when the discount is on */
+.order .promo { display: flex; flex-direction: column; }
+.order .promo-open {
+  align-self: flex-start; margin: -12px 0; padding: 12px 0; border: 0; background: none; font: 400 14px/20px var(--sans); color: rgba(255, 255, 255, .6);
+  text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .25); text-underline-offset: 4px; white-space: nowrap; cursor: pointer; touch-action: manipulation; transition: color .2s;
+}
+@media (hover: hover) { .order .promo-open:hover { color: #fff; } }
+.order .promo-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; border-radius: 8px; }
+.order .promo .more { margin-top: 0; }
+.order .promo .field { padding-top: 12px; }
+.order .promo .field input { text-transform: uppercase; letter-spacing: .06em; }
+.order .promo .field input::placeholder { letter-spacing: .06em; }
+.order .promo small { transition: color .2s; }
+.order .promo small.is-ok { color: #a3e635; }
+.order .promo small a { color: rgba(255, 255, 255, .7); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .3); text-underline-offset: 3px; }
+@media (hover: hover) { .order .promo small a:hover { color: #fff; } }
+.order .sum-promo b { color: #a3e635; }
+/* .sum-line is a flex row: the hidden line must really leave */
+.order .sum-promo[hidden] { display: none; }
+.order .sum-promo:not([hidden]) { animation: rise .25s both var(--ease); }
+@media (prefers-reduced-motion: reduce) { .order .sum-promo:not([hidden]) { animation: none; } .order .promo small { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .order .more, .order .kind-box, .order .pitch-card, .order .pitch-switch, .order .pitch-switch::after { transition: none; } }
 /* narrow phones: labels stay on one line, the longest one gets a short form */
 .order .q-short { display: none; }

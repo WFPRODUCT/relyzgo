@@ -423,20 +423,23 @@ if (feed?.querySelector('time') && !reduce) { // the music list has data-feed to
   }, 2600);
 }
 
-// First-visit gift: shown once, after the visitor has shown interest (time on page, scroll depth or leaving the tab).
-// After "Не сейчас" it stays away for 14 days; after the visitor takes the code it never comes back. ?gift forces it.
+// The offer for a Telegram subscription: shown once, after the visitor has shown interest (time on page, scroll depth or leaving the tab).
+// After «Позже» it stays away for 14 days; after the visitor goes to the bot it never comes back. ?gift forces it.
+// Without data-gift-auto (site.ts gift.on, and not an order or legal page: Base.astro) it never shows by itself.
 const gift = document.querySelector<HTMLDialogElement>('[data-gift]');
 if (gift) {
   const KEY = 'relyzgo-gift';
   const card = gift.querySelector<HTMLElement>('[data-gift-card]')!;
-  const status = gift.querySelector<HTMLElement>('.gift-status')!;
-  const codeBtn = gift.querySelector<HTMLButtonElement>('[data-gift-copy]')!;
-  const code = codeBtn.querySelector('b')!.textContent!.trim();
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
   const save = (state: string) => { try { localStorage.setItem(KEY, JSON.stringify({ state, at: Date.now() })); } catch { /* private mode: just show once per visit */ } };
   const saved = read();
-  const due = !saved || (saved.state === 'closed' && Date.now() - saved.at > 14 * 864e5);
+  // a visitor who already holds a code from the bot (the order form keeps it) is not offered one again
+  let holds = false; try { holds = !!localStorage.getItem('relyzgo-promo'); } catch { /* private mode */ }
+  const due = !holds && (!saved || (saved.state === 'closed' && Date.now() - saved.at > 14 * 864e5));
   const forced = new URLSearchParams(location.search).has('gift');
+  // ?gift=wallet: the same window with another picture, to compare them
+  const pick = new URLSearchParams(location.search).get('gift') || '', arts = JSON.parse(gift.dataset.arts || '{}'), pic = gift.querySelector<HTMLImageElement>('[data-gift-pic]');
+  if (pic && arts[pick]) { gift.dataset.art = pick; pic.src = arts[pick].src; pic.width = arts[pick].w; pic.height = arts[pick].h; }
   let shown = false, auroraOn = false;
 
   const busy = () => root.classList.contains('menu-open') || !!document.querySelector('dialog[open]:not([data-gift])');
@@ -455,14 +458,8 @@ if (gift) {
     setTimeout(() => { gift.close(); card.style.removeProperty('--drag'); }, reduce ? 0 : 380);
   };
 
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(code); }
-    catch { const t = document.createElement('textarea'); t.value = code; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
-    codeBtn.classList.add('copied'); status.textContent = 'Код скопирован';
-    setTimeout(() => { codeBtn.classList.remove('copied'); status.textContent = ''; }, 2200);
-  };
-  codeBtn.addEventListener('click', copy);
-  gift.querySelector('[data-gift-go]')!.addEventListener('click', () => { copy(); setTimeout(() => close('claimed'), 300); });
+  // the button leads to the bot: the offer is taken, it does not come back
+  gift.querySelector('[data-gift-go]')!.addEventListener('click', () => setTimeout(() => close('claimed'), 300));
   gift.querySelectorAll('[data-gift-close]').forEach((b) => b.addEventListener('click', () => close()));
   gift.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   gift.addEventListener('click', (e) => { if (e.target === gift) close(); });
@@ -502,7 +499,7 @@ if (gift) {
   function cleanup() { clearInterval(tick); removeEventListener('scroll', onScroll); document.removeEventListener('mouseout', onLeave); document.removeEventListener('click', onOrder, true); }
   let ordered = false; try { ordered = !!sessionStorage.getItem(KEY); } catch {}
   if (forced) { cleanup(); setTimeout(open, 600); }
-  else if (due && !ordered) {
+  else if (gift.hasAttribute('data-gift-auto') && due && !ordered) {
     addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('mouseout', onLeave);
     document.addEventListener('click', onOrder, true);

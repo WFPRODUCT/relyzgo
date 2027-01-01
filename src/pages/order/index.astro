@@ -16,10 +16,12 @@ import FaqBase from '../../components/FaqBase.astro';
 import Deep from '../../components/deep/Deep.astro';
 import { walletDeep } from '../../deep';
 import ListMusic from '@lucide/astro/icons/list-music';
-import { order, site, copy } from '../../site';
+import { order, site, copy, gift } from '../../site';
 import { terms, price as p, faqBaseFlat } from '../../terms';
 // the base price in the markup is the single: the real one, not an invented price of an album
 const price = terms.single.rub;
+// the promo code field is on the page only when codes work (site.ts, gift.on); a local build shows it for checks
+const promo = gift.on || import.meta.env.DEV;
 const ld = [
   { '@type': 'Service', name: order.h1, serviceType: copy.serviceType, provider: { '@id': `${site.url}/#organization` }, areaServed: 'RU', url: `${site.url}/order/`,
     description: order.description, offers: { '@type': 'Offer', url: `${site.url}/order/`, priceCurrency: 'RUB', price } },
@@ -35,7 +37,7 @@ const ld = [
     <OrderShell store="order" endpoint={order.endpoint} title={order.productTitle} price={order.price} usd={p.singleUsd} tags={['Официальный релиз', 'Zvonko Digital']}
       included={order.included} formTitle="Данные релиза" formText="Файлы присылайте ссылками на облако." distribution>
       {/* what is released: the sum follows the choice (release-order.ts) */}
-      <div class="kinds" role="radiogroup" aria-label="Что выпускаем" data-release data-terms={JSON.stringify({ single: terms.single, album: terms.album, pitching: terms.pitching.rub, version: terms.version })}>
+      <div class="kinds" role="radiogroup" aria-label="Что выпускаем" data-release data-terms={JSON.stringify({ single: terms.single, album: terms.album, pitching: terms.pitching.rub, promo: terms.promo.percent, version: terms.version })}>
         <label class="kind">
           <input type="radio" name="kind" value="single" checked />
           <span class="kind-box"><span class="kind-name">Сингл</span><span class="kind-sub">{p.single}</span></span>
@@ -148,12 +150,29 @@ const ld = [
         <input id="email" name="email" class="ym-disable-keys" type="email" autocomplete="email" inputmode="email" placeholder="you@mail.ru" required maxlength="254" />
         <small>Для чека и связи по заказу</small>
       </div>
+      {/* a promo code from the Telegram bot: one quiet line, the field opens from it; checked by the function as soon as it is whole */}
+      {promo && (
+        <div class="promo" data-promo data-check={order.endpoint.replace('r=order', 'r=code')}>
+          <button class="promo-open" type="button" aria-expanded="false" aria-controls="promo-more" data-promo-open>У меня есть промокод</button>
+          <div class="more" id="promo-more" data-more="promo" inert>
+            <div class="more-in">
+              <div class="field">
+                <input id="promo" type="text" aria-label="Промокод" aria-describedby="promo-hint" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX" data-promo-input />
+                {/* sent with the order only after the function has confirmed the code */}
+                <input type="hidden" name="promo" value="" />
+                <small id="promo-hint" role="status" data-promo-hint>Промокод даёт <a href={gift.bot} target="_blank" rel="noopener">наш бот в Telegram</a>. Действует один раз.</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {/* what the buyer saw: the function refuses an order with other terms or another sum */}
       <input type="hidden" name="terms" value={terms.version} />
       <input type="hidden" name="sum" value={terms.single.rub} />
       <div class="sum-lines" slot="sum">
         <div class="sum-line"><span data-sum-kind>Сингл</span><b data-sum-base>{p.single}</b></div>
         <div class="sum-line"><span>Питчинг</span><b data-sum-pitching>Нет</b></div>
+        {promo && <div class="sum-line sum-promo" data-sum-promo-line hidden><span>Промокод</span><b data-sum-promo></b></div>}
       </div>
     </OrderShell>
     <!-- under the form: the buyer can see what the track earns on each platform before paying -->

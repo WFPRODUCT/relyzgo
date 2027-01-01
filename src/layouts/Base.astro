@@ -1,11 +1,13 @@
 ---
 import '../styles/global.css';
 import '../styles/motion.css';
-import { brand, site, facts, faq, works, copy, about } from '../site';
+import { brand, site, facts, faq, works, copy, about, gift } from '../site';
+import Gift from '../components/Gift.astro';
 import { seller, legalPages, postal } from '../legal';
 interface Props { title: string; description: string; path?: string; noindex?: boolean; jsonld?: boolean; ld?: object[]; ogType?: string; image?: string; theme?: string }
 const { title, description, path = '/', noindex = false, jsonld = false, ld: extra = [], ogType = 'website', image = '/og.png', theme } = Astro.props;
 const url = new URL(path, site.url).href;
+const giftHere = !noindex && !/^\/(order|oferta|politika|soglasie|usloviya-distribucii|rekvizity)\//.test(path);
 const orgId = `${site.url}/#organization`;
 const org = { '@type': 'Organization', '@id': orgId, name: brand.name, url: `${site.url}/`, logo: `${site.url}/logo.png`, sameAs: [brand.telegram, brand.vk],
       legalName: seller.name, taxID: seller.inn, description: facts.about, foundingDate: String(facts.since), areaServed: 'RU', knowsAbout: facts.knowsAbout, ...(brand.email ? { email: brand.email } : {}),
@@ -60,6 +62,9 @@ const ld = noindex ? null : {
 </head>
 <body>
   <slot />
+  {/* the subscription offer: on the site once gift.on is set, in local development always (opens with ?gift).
+      Never over an order form, the «оплачено» page, a legal text or the 404 page: there it would only be in the way */}
+  {((gift.on && giftHere) || import.meta.env.DEV) && <Gift auto={gift.on && giftHere} />}
   <script>import '../scripts/main.ts';</script>
   {site.metrika > 0 && <>
     <script is:inline define:vars={{ id: site.metrika, host: new URL(site.url).hostname }}>
