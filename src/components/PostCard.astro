@@ -10,7 +10,11 @@ const Title = `h${level}`;
 const nameOf = (f: string) => works.items.find((w) => w.file === f)?.name ?? f;
 ---
 <a class={`post-card reveal look-${i % 3}${small ? ' is-small' : ''}`} href={`/blog/${post.slug}/`} style={`transition-delay:${(i % 4) * 0.08}s`}>
-  {post.emoji ? (
+  {post.cover ? (
+    <span class="post-cover is-pic">
+      <img src={post.cover.md} srcset={`${post.cover.sm} 480w, ${post.cover.md} 800w`} sizes={small ? '(max-width: 1099px) 112px, 300px' : '(max-width: 639px) 100vw, (max-width: 1279px) 50vw, 400px'} width="800" height="450" alt={post.cover.alt} loading="lazy" decoding="async" />
+    </span>
+  ) : post.emoji ? (
     <span class="post-cover is-emoji" aria-hidden="true">
       <img class="post-emo" src={`/emoji/${post.emoji}.webp`} width="160" height="160" alt="" loading="lazy" decoding="async" />
     </span>

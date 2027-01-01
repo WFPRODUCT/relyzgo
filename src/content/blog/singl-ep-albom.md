@@ -8,6 +8,7 @@ updated: '2027-01-01'
 tag: 'Релиз'
 covers: ['release-06', 'release-15', 'release-21']
 emoji: 'headphone_1f3a7'
+coverAlt: 'Сингл, EP и альбом: три виниловые пластинки с подписями Single, EP и Album'
 tool: 'release'
 faq:
   - q: 'Сколько песен должно быть в альбоме?'

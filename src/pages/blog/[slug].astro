@@ -28,7 +28,7 @@ const near = ring.filter((p) => p.tag === post.tag).slice(0, 2);
 const related = [...near, ...ring.filter((p) => !near.includes(p))].slice(0, 4);
 const ld = [
   { '@type': 'BlogPosting', '@id': `${url}#article`, headline: post.h1, description: post.description, url, mainEntityOfPage: url, inLanguage: 'ru',
-    datePublished: post.date, dateModified: post.updated, image: [...post.covers.map((c: string) => `${site.url}/works/${c}-lg.webp`), `${site.url}/og.png`],
+    datePublished: post.date, dateModified: post.updated, image: [...(post.cover ? [`${site.url}${post.cover.src}`] : []), ...post.covers.map((c: string) => `${site.url}/works/${c}-lg.webp`), `${site.url}/og.png`],
     author: { '@type': 'Person', '@id': `${site.url}/#author`, name: about.fullName, url: `${site.url}/#about` }, publisher: { '@id': `${site.url}/#organization` } },
   { '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Главная', item: `${site.url}/` },
@@ -37,12 +37,17 @@ const ld = [
   ...(post.faq?.length ? [{ '@type': 'FAQPage', mainEntity: post.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : []),
 ];
 ---
-<Base title={post.title} description={post.description} path={`/blog/${post.slug}/`} ld={ld} ogType="article">
+<Base title={post.title} description={post.description} path={`/blog/${post.slug}/`} ld={ld} ogType="article" image={post.cover?.og}>
   <PageHero crumbs={[['Главная', '/'], ['Блог', '/blog/'], [post.h1]]} h1={post.h1} lead={post.lead} meta={{ date: post.date.split('-').reverse().join('.'), iso: post.date, minutes: post.minutes, author: about.fullName }} />
   <main>
     <div class="container post-layout">
       <div class="post-main">
         <article class="prose">
+          {post.cover && (
+            <figure class="post-hero">
+              <img src={post.cover.src} srcset={`${post.cover.md} 800w, ${post.cover.src} 1600w`} sizes="(max-width: 1024px) 100vw, 860px" width="1600" height="900" alt={post.cover.alt} fetchpriority="high" decoding="async" />
+            </figure>
+          )}
           <Content />
           {post.faq?.length && (
             <section class="post-faq" aria-labelledby="faq">

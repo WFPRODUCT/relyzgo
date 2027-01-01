@@ -17,7 +17,8 @@ const urls: [string, string, string[]][] = [
   ...Object.values(legalPages).map((p) => [p.path, p.updated, []] as [string, string, string[]]),
   // an empty blog is thin content: it joins the sitemap with the first article
   ...(posts.length ? [['/blog/', blogUpdated(), [...new Set(posts.flatMap((p) => p.covers))].map(lg)] as [string, string, string[]]] : []),
-  ...posts.map((p) => [`/blog/${p.slug}/`, p.updated, [...new Set([...p.covers, ...p.images])].map(lg)] as [string, string, string[]]),
+  // an article's own picture first: it is the one to find in image search
+  ...posts.map((p) => [`/blog/${p.slug}/`, p.updated, [...(p.cover ? [`${site.url}${p.cover.src}`] : []), ...[...new Set([...p.covers, ...p.images])].map(lg)]] as [string, string, string[]]),
 ];
 export const GET = () => new Response(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
