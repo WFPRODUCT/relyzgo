@@ -435,15 +435,16 @@ const json = (r) => JSON.parse(r.body);
     assert.deepEqual([out.length, out[0].chat_id], [1, 9]);
     assert.deepEqual(buttons(out[0]).map((b) => b.text), ['Приложение', 'Выпуск', 'Продвижение', 'Инструкция', 'Калькулятор', 'Блог', 'Скидка 20%', 'Советы', 'Менеджер']);
     assert.ok(!out[0].text.includes('поддержка'));
-    // nothing leads out of the chat from the menu itself (Telegram draws an icon on such buttons); short names, two in a row at most
-    assert.ok(buttons(out[0]).every((b) => b.callback_data && !b.url && !b.web_app && b.text.length <= 12) && out[0].reply_markup.inline_keyboard.every((row) => row.length <= 2));
+    // only «Приложение» leads out of the chat (Telegram draws an icon on such buttons); short names, two in a row at most
+    assert.deepEqual(buttons(out[0])[0], { text: 'Приложение', web_app: { url: 'https://relyzgo.ru/app/' }, style: 'primary' });
+    assert.ok(buttons(out[0]).every((b, i) => (i ? b.callback_data && !b.web_app : true) && !b.url && b.text.length <= 12) && out[0].reply_markup.inline_keyboard.every((row) => row.length <= 2));
     // a section opens in the same message: its one link and the way back
     const press = (data, id = 9) => tgSend({ callback_query: { id: 'p', data, from: from(id).from, message: { message_id: 50, chat: from(id).chat } } });
     for (const [name, url] of [['release', 'https://relyzgo.ru/order/?utm_source=telegram&utm_medium=bot#form'], ['promotion', 'https://relyzgo.ru/prodvizhenie-muzyki/?utm_source=telegram&utm_medium=bot'], ['guide', 'https://relyzgo.ru/kak-vypustit-pesnyu/?utm_source=telegram&utm_medium=bot'], ['calc', 'https://relyzgo.ru/kalkulyator-royalti/?utm_source=telegram&utm_medium=bot'], ['blog', 'https://relyzgo.ru/blog/?utm_source=telegram&utm_medium=bot']]) {
       out = await press(`s:${name}`);
       assert.deepEqual([out[1].method, out[1].message_id, out[1].text.includes(`<a href="${url.replace('&', '&amp;')}">`), buttons(out[1]).map((b) => b.callback_data)], ['editMessageText', 50, true, ['menu']]);
     }
-    out = await press('app'); assert.deepEqual([out.at(-1).method, out.at(-1).text.includes('«Открыть»')], ['editMessageText', true]);
+    out = await press('app'); assert.deepEqual([out.at(-1).method, buttons(out.at(-1)).length > 5], ['editMessageText', true]); // a menu sent before
     out = await press('menu'); assert.deepEqual([out[1].method, buttons(out[1]).length], ['editMessageText', 9]);
     out = await press('manager'); assert.ok(out[1].text.includes('https://t.me/'));
     out = await tgSend({ message: { message_id: 2, text: 'Сколько ждать релиз?', ...from(9) } });

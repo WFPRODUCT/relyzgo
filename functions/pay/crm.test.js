@@ -75,15 +75,15 @@ const tests = {
     let out = await say(1, '/start site'); assert.equal(out[0].reply_markup.inline_keyboard[0][0].callback_data, 'tips'); assert.equal(person(1).src, 'site');
     await press(1, 'sub'); out = await say(1, '/promo'); assert.equal(out[0].reply_markup, undefined);
   },
-  async 'no button has an icon: none leads out of the chat'() {
+  async 'only «Приложение» has an icon: no other button leads out of the chat'() {
     tg.members.add(1); let all = [];
     for (const id of [1, 2, 100]) { for (const c of ['/start', '/start site', '/promo', '/tips', '/help', '/admin', '/stop']) all.push(...await say(id, c)); for (const d of ['menu', 'app', 'admin', 'tips', 'sub', 'off:menu', 'promo', 'check', 'ask', 'manager', 's:release', 's:promotion', 's:guide', 's:calc', 's:blog']) all.push(...await press(id, d)); }
     const buttons = all.flatMap((m) => m.reply_markup?.inline_keyboard.flat() || []);
-    assert.ok(buttons.length > 50); for (const b of buttons) assert.deepEqual(Object.keys(b).filter((k) => !['text', 'callback_data', 'style'].includes(k)), [], b.text);
-    // the app: the button beside the field until it has a link of its own
-    assert.ok((await press(1, 'app')).at(-1).text.includes('«Открыть»'));
-    tg.answer = (m) => (m === 'getMe' ? { status: 200, body: { ok: true, result: { username: 'relyzgo_bot', has_main_web_app: true } } } : null);
-    assert.ok((await press(1, 'app')).at(-1).text.includes('https://t.me/relyzgo_bot?startapp'));
+    assert.ok(buttons.length > 50); for (const b of buttons) if (b.web_app) assert.deepEqual([b.text, b.web_app.url], ['Приложение', 'https://relyzgo.ru/app/']); else assert.deepEqual(Object.keys(b).filter((k) => !['text', 'callback_data', 'style'].includes(k)), [], b.text);
+  },
+  async 'opening the app is counted as a visit'() {
+    const open = async (id, token) => (await handler({ httpMethod: 'POST', queryStringParameters: { r: 'app' }, headers: {}, body: JSON.stringify({ initData: initData({ id, first_name: 'Ан' }, token) }) }, ctx)).statusCode;
+    assert.equal(await open(1, 'bot-token'), 200); assert.equal(person(1).taps.app, 1); assert.equal(await open(2, 'other-token'), 403); assert.ok(!person(2));
   },
   async 'the panel is only for the owner'() {
     for (const [id, token] of [[1, 'bot-token'], [100, 'other-token']]) assert.deepEqual(await panel({ action: 'state' }, id, token), [404, { error: 'not found' }]);

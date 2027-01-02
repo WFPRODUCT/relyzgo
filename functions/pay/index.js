@@ -224,8 +224,9 @@ const crm = require('./crm.js')({ env, tg, objectUrl, auth: () => `Bearer ${iam}
 const ASK = 'Напишите вопрос прямо сюда, одним сообщением: текстом, голосом или с файлом. Поддержка ответит в этом чате.';
 const ADMIN_HINT = 'Чтобы ответить клиенту, ответьте на сообщение с его вопросом: смахните его влево или нажмите «Ответить».';
 
-// No button of the bot leads out of the chat (the owner's rule): Telegram itself draws an icon in the corner of every link and mini app
-// button, and it cannot be moved or turned off. So a section opens in the same message and its link is a line of the text.
+// Telegram itself draws an icon in the corner of every link and mini app button, and it cannot be moved or turned off. The owner wants
+// none of them but one: «Приложение» opens the mini app at once. A section opens in the same message and its link is a line of the text.
+const appButton = () => ({ text: 'Приложение', web_app: { url: `${SITE_URL}/app/` }, style: 'primary' }); // blue; an older Telegram shows it as the others
 const link = (label, url) => `\n\n<a href="${esc(url)}"><b>${label} →</b></a>`;
 const back = [{ text: 'Назад', callback_data: 'menu' }];
 const SECTIONS = {
@@ -250,7 +251,7 @@ function botMenu(admin) {
     text: `Здравствуйте! Это relyzgo: выпуск музыки и продвижение.\n\nВыберите раздел${supportOn() ? ' или напишите вопрос прямо сюда: ответит поддержка' : ''}.`
       + (admin ? '\n\nВы администратор: чтобы ответить клиенту, ответьте на сообщение с его вопросом.' : ''),
     reply_markup: { inline_keyboard: [
-      [{ text: 'Приложение', callback_data: 'app', style: 'primary' }], // blue; an older Telegram shows it as the others
+      [appButton()],
       [go('Выпуск', 'release'), go('Продвижение', 'promotion')],
       [go('Инструкция', 'guide'), go('Калькулятор', 'calc')],
       [go('Блог', 'blog'), ...(promoOn() ? [{ text: `Скидка ${TERMS.promo.percent}%`, callback_data: 'promo' }] : [])],
@@ -269,16 +270,8 @@ function tips(subscribed) {
 }
 const SUB_DONE = { text: 'Готово, вы подписаны на советы и предложения. Отписаться можно здесь же или командой /stop.', reply_markup: { inline_keyboard: [back] } };
 const OFF_DONE = { text: 'Вы отписались: советы и предложения больше не придут. Ответы поддержки приходят как раньше.', reply_markup: { inline_keyboard: [[{ text: 'Подписаться снова', callback_data: 'tips' }]] } };
-// The mini app opens from the «Открыть» button beside the message field. Once it is made the bot's main app in @BotFather
-// (Bot Settings → Configure Mini App), Telegram also gives it a link, and the card shows it: nothing to change here.
-let appLink = '';
-async function openApp() {
-  if (!appLink) { const me = await tg('getMe', {}).catch(() => null); if (me?.has_main_web_app) appLink = `https://t.me/${me.username}?startapp`; }
-  return appLink ? link('Открыть приложение', appLink) : '\n\nНажмите <b>«Открыть»</b> слева от поля сообщения.';
-}
-const appCard = async () => ({ text: `<b>Приложение relyzgo</b>\n\nПромокод, услуги и цены на одном экране.${await openApp()}`, reply_markup: { inline_keyboard: [back] } });
 // the owner finds the panel in the mini app itself: there «Админка» stands at the top right
-const adminPanel = async () => ({ text: `<b>Админка</b>\n\nСтатистика, рассылки и цепочки. Она в приложении, кнопка «Админка» вверху справа.${await openApp()}`, reply_markup: { inline_keyboard: [back] } });
+const adminPanel = () => ({ text: '<b>Админка</b>\n\nСтатистика, рассылки и цепочки. Откройте приложение: кнопка «Админка» вверху справа.', reply_markup: { inline_keyboard: [[appButton()], back] } });
 
 async function promoAnswer(userId, pressed) {
   try {
@@ -378,11 +371,10 @@ async function handleTg(event) {
       }
       else if (crm.on() && kind === 'tips') { const p = await note({ tap: 'tips' }); await swap(tips(!!p?.sub?.on)); }
       else if (kind === 's' && Object.hasOwn(SECTIONS, arg)) await Promise.all([swap(section(arg)), note({ tap: arg })]);
-      else if (kind === 'app') await Promise.all([appCard().then(swap), note({ tap: 'app' })]);
-      else if (kind === 'admin' && admin) await swap(await adminPanel());
+      else if (kind === 'admin' && admin) await swap(adminPanel());
       else if (kind === 'manager') await swap({ text: `Напишите менеджеру: ${TELEGRAM_URL}`, reply_markup: { inline_keyboard: [back] } });
       else if (kind === 'ask' && supportOn()) await Promise.all([say({ text: admin ? ADMIN_HINT : ASK }), note({ tap: 'ask' })]);
-      else if (kind === 'menu' || !promoOn()) await Promise.all([swap(botMenu(admin)), note()]);
+      else if (kind === 'menu' || kind === 'app' || !promoOn()) await Promise.all([swap(botMenu(admin)), note()]);
       else await promo(kind !== 'promo', { tap: 'promo' });
       return reply(event, 200, { ok: true });
     }
@@ -393,7 +385,7 @@ async function handleTg(event) {
       if (promoOn() && (name === 'promo' || (name === 'start' && ['site', 'promo'].includes(cmd[2])))) await promo(false, what);
       else if (crm.on() && name === 'stop') await say(await crm.subscribe(user, false, 'stop').then(() => OFF_DONE, () => ({ text: 'Не получилось отписать. Отправьте /stop ещё раз.' })));
       else if (crm.on() && name === 'tips') { const p = await note(); await say(tips(!!p?.sub?.on)); }
-      else if (admin && name === 'admin') await say(await adminPanel());
+      else if (admin && name === 'admin') await say(adminPanel());
       else if (supportOn() && !admin && ['help', 'support'].includes(name)) await Promise.all([say({ text: ASK }), note()]);
       else await Promise.all([say(botMenu(admin)), note(what)]);
     } else if (admin) {
@@ -436,6 +428,12 @@ async function handleApp(event) {
     const sent = await tg('sendMessage', { chat_id: user.id, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, text: admin ? ADMIN_HINT : supportOn() ? ASK : `Напишите менеджеру: ${TELEGRAM_URL}` }).then(() => true, () => false);
     return reply(event, 200, { ok: sent });
   }
+  // the press of «Приложение» does not reach the bot, so the visit is counted here
+  const [answer] = await Promise.all([appAnswer(event, user), crm.on() ? crm.seen(user, { tap: 'app' }).catch(() => null) : null]);
+  return answer;
+}
+
+async function appAnswer(event, user) {
   const percent = TERMS.promo.percent, was = TERMS.single.rub, now = was - discountRub({ kind: 'single', promo: true });
   const owner = crm.on() && supportOn() && user.id === adminId() ? { owner: true } : {}; // shows «Админка»; the panel checks the person itself
   const price = { percent, was: rub(was), now: rub(now), ...owner };
