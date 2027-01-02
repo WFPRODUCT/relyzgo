@@ -2,9 +2,11 @@
 //
 //   node functions/deploy.mjs           create the function if needed, upload a new version, print its URL
 //   node functions/deploy.mjs --url     only print the URL
-//   node functions/deploy.mjs --tg-webhook   only tell Telegram where the bot's updates go (?r=tg), once after the bot is made
+//   node functions/deploy.mjs --tg-webhook   only tell Telegram where the bot's updates go (?r=tg) and the bot's commands: once after
+//                                       the bot is made and again when the list of updates or commands below changes
 // Also keeps a timer trigger «relyzgo-remind» that calls the function every 15 minutes: it reminds buyers
 // who left the payment page unpaid (one email an hour after the order).
+// With the bot set up, a second timer «relyzgo-bot» calls it every minute to send the bot's chains and mailings (pay/crm.js).
 //
 // Reads from the environment (Windows user variables; never written to the repo):
 //   YC_RELYZGO_SA_KEY_FILE   path to the authorized key of the service account relyzgo-deploy (role functions.admin)
@@ -45,6 +47,8 @@ const FUNCTIONS = 'https://serverless-functions.api.cloud.yandex.net/functions/v
 const TRIGGERS = 'https://serverless-triggers.api.cloud.yandex.net/triggers/v1';
 const TIMER = 'relyzgo-remind';
 const CRON = '*/15 * ? * * *'; // Yandex cron: minutes hours day month weekday year
+const BOT_TIMER = 'relyzgo-bot';
+const BOT_CRON = '* * ? * * *'; // every minute
 
 async function iamToken() {
   const key = JSON.parse(readFileSync(need('YC_RELYZGO_SA_KEY_FILE'), 'utf8'));
@@ -114,16 +118,19 @@ const runtimeSa = opt('YC_RELYZGO_RUNTIME_SA_ID') || JSON.parse(readFileSync(nee
 
 if (process.argv.includes('--tg-webhook')) {
   if (promoMissing.length) throw new Error(`не заданы переменные: ${promoMissing.join(', ')}`);
-  // only what the bot answers: a person's message and a press of its button
-  const res = await fetch(`https://api.telegram.org/bot${opt('RELYZGO_TG_BOT_TOKEN')}/setWebhook`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: `${url}?r=tg`, secret_token: opt('RELYZGO_TG_WEBHOOK_SECRET'), allowed_updates: ['message', 'callback_query'], drop_pending_updates: true }) });
+  // only what the bot uses: a person's message, a press of its button, and the news that a person blocked or unblocked it
+  const res = await fetch(`https://api.telegram.org/bot${opt('RELYZGO_TG_BOT_TOKEN')}/setWebhook`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: `${url}?r=tg`, secret_token: opt('RELYZGO_TG_WEBHOOK_SECRET'), allowed_updates: ['message', 'callback_query', 'my_chat_member'] }) });
   const data = await res.json().catch(() => ({}));
   console.log(data.ok ? 'Telegram будет присылать сообщения бота в функцию' : `Telegram отказал: ${res.status} ${data.description || ''}`);
-  process.exit(data.ok ? 0 : 1);
+  const commands = [['start', 'Меню'], ['promo', 'Промокод на скидку 20%'], ['tips', 'Советы и предложения'], ['help', 'Вопрос поддержке'], ['stop', 'Отписаться от рассылки']].map(([command, description]) => ({ command, description }));
+  const set = await fetch(`https://api.telegram.org/bot${opt('RELYZGO_TG_BOT_TOKEN')}/setMyCommands`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ commands }) }).then((x) => x.json()).catch(() => ({}));
+  console.log(set.ok ? 'команды бота обновлены' : 'команды бота не обновились');
+  process.exit(data.ok && set.ok ? 0 : 1);
 }
 
 if (!process.argv.includes('--url')) {
   const dir = join(dirname(fileURLToPath(import.meta.url)), 'pay');
-  const files = readdirSync(dir).filter((f) => f !== 'test.js').map((f) => [f, readFileSync(join(dir, f))]);
+  const files = readdirSync(dir).filter((f) => !/test\.js$/.test(f)).map((f) => [f, readFileSync(join(dir, f))]);
   const environment = {
     SITE_URL, ALLOWED_ORIGINS, LAVA_OFFER_ID, LAVA_PRODUCT_ID,
     LAVA_API_KEY: need('LAVA_API_KEY'),
@@ -161,6 +168,14 @@ if (!triggers.some((t) => t.name === TIMER)) {
     rule: { timer: { cronExpression: CRON, invokeFunction: { functionId: fn.id, functionTag: '$latest' } } },
   }));
   console.log(`таймер напоминаний создан: каждые 15 минут`);
+}
+// the bot's sender: the payload tells it apart from the reminders in the same function
+if (!promoMissing.length && !triggers.some((t) => t.name === BOT_TIMER)) {
+  await wait(await api('POST', `${TRIGGERS}/triggers`, {
+    folderId, name: BOT_TIMER, description: 'relyzgo: chains and mailings of the Telegram bot',
+    rule: { timer: { cronExpression: BOT_CRON, payload: 'bot', invokeFunction: { functionId: fn.id, functionTag: '$latest' } } },
+  }));
+  console.log('таймер рассылок бота создан: каждую минуту');
 }
 console.log(`адрес формы:   ${url}?r=order`);
 console.log(`адрес для lava: ${url}?r=lava`);

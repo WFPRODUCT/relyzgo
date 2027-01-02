@@ -21,6 +21,7 @@
 .app-brand svg { height: 22px; width: auto; }
 /* a small rounded plate; the tap area around it stays 44px high */
 .app-chan { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 22px 0 20px; border-radius: 12px; background: rgba(255, 255, 255, .08); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; transition: background-color .2s; }
+.app-chan[hidden] { display: none; }
 .app-chan::after { content: ''; position: absolute; inset: -3px 0; }
 .app-chan:hover { background: rgba(255, 255, 255, .14); }
 .app-chan svg { width: 16px; height: 16px; color: #2aabee; }

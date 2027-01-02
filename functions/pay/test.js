@@ -340,7 +340,7 @@ const json = (r) => JSON.parse(r.body);
     assert.equal(r.statusCode, 200);
     assert.deepEqual([said.length, said[0].method, said[0].chat_id], [1, 'sendMessage', 9]);
     assert.ok(said[0].text.includes('1352 ₽ вместо 1690 ₽') && !said[0].text.includes('<code>'));
-    assert.deepEqual(said[0].reply_markup.inline_keyboard, [[{ text: 'Подписаться на канал', url: 'https://t.me/relyzgo' }], [{ text: 'Проверить подписку', callback_data: 'check' }]]);
+    assert.ok(said[0].text.includes('<a href="https://t.me/relyzgo">')); assert.deepEqual(said[0].reply_markup.inline_keyboard, [[{ text: 'Проверить подписку', callback_data: 'check' }]]);
     said.length = 0; await call('tg', { callback_query: { id: 'cb-1', from: { id: 9 }, message: { chat: { id: 9, type: 'private' } } } }, tgHead);
     assert.deepEqual(said.map((x) => x.method), ['answerCallbackQuery', 'sendMessage']);
     assert.ok(said[1].text.includes('Пока не видим'));
@@ -348,7 +348,7 @@ const json = (r) => JSON.parse(r.body);
     members.add(9); said.length = 0; await call('tg', { callback_query: { id: 'cb-2', from: { id: 9 }, message: { chat: { id: 9, type: 'private' } } } }, tgHead);
     const code9 = t.codeFor(9);
     assert.ok(said[1].text.includes(`<code>${t.showCode(code9)}</code>`) && said[1].text.includes('один раз'));
-    assert.equal(said[1].reply_markup.inline_keyboard[0][0].url, `https://relyzgo.ru/order/#promo=${code9}`);
+    assert.ok(said[1].text.includes(`<a href="https://relyzgo.ru/order/#promo=${code9}">`));
     // the bot is not an admin of the channel: the person is told, Telegram still gets 200
     tgOk = false; r = await call('tg', { message: { from: { id: 7 }, chat: { id: 7, type: 'private' } } }, tgHead); assert.equal(r.statusCode, 200); tgOk = true;
 
@@ -433,18 +433,26 @@ const json = (r) => JSON.parse(r.body);
     // no owner set: the menu leads to the site and to the manager; a plain message gets the menu, nothing is passed on
     let out = await tgSend({ message: { message_id: 1, text: '/start', ...from(9) } });
     assert.deepEqual([out.length, out[0].chat_id], [1, 9]);
-    assert.deepEqual(buttons(out[0]).map((b) => b.text), ['Открыть приложение', 'Выпустить трек', 'Продвижение', 'Как выложить трек', 'Калькулятор роялти', 'Блог', 'Промокод −20%', 'Написать менеджеру']);
-    assert.deepEqual(buttons(out[0])[0].web_app, { url: 'https://relyzgo.ru/app/' });
-    assert.equal(buttons(out[0])[1].url, 'https://relyzgo.ru/order/?utm_source=telegram&utm_medium=bot#form');
-    assert.ok(buttons(out[0]).filter((b) => b.url).every((b) => /^https:\/\/(relyzgo\.ru\/|t\.me\/)/.test(b.url)));
+    assert.deepEqual(buttons(out[0]).map((b) => b.text), ['Приложение', 'Выпуск', 'Продвижение', 'Инструкция', 'Калькулятор', 'Блог', 'Скидка 20%', 'Советы', 'Менеджер']);
     assert.ok(!out[0].text.includes('поддержка'));
+    // nothing leads out of the chat from the menu itself (Telegram draws an icon on such buttons); short names, two in a row at most
+    assert.ok(buttons(out[0]).every((b) => b.callback_data && !b.url && !b.web_app && b.text.length <= 12) && out[0].reply_markup.inline_keyboard.every((row) => row.length <= 2));
+    // a section opens in the same message: its one link and the way back
+    const press = (data, id = 9) => tgSend({ callback_query: { id: 'p', data, from: from(id).from, message: { message_id: 50, chat: from(id).chat } } });
+    for (const [name, url] of [['release', 'https://relyzgo.ru/order/?utm_source=telegram&utm_medium=bot#form'], ['promotion', 'https://relyzgo.ru/prodvizhenie-muzyki/?utm_source=telegram&utm_medium=bot'], ['guide', 'https://relyzgo.ru/kak-vypustit-pesnyu/?utm_source=telegram&utm_medium=bot'], ['calc', 'https://relyzgo.ru/kalkulyator-royalti/?utm_source=telegram&utm_medium=bot'], ['blog', 'https://relyzgo.ru/blog/?utm_source=telegram&utm_medium=bot']]) {
+      out = await press(`s:${name}`);
+      assert.deepEqual([out[1].method, out[1].message_id, out[1].text.includes(`<a href="${url.replace('&', '&amp;')}">`), buttons(out[1]).map((b) => b.callback_data)], ['editMessageText', 50, true, ['menu']]);
+    }
+    out = await press('app'); assert.deepEqual([out.at(-1).method, out.at(-1).text.includes('«Открыть»')], ['editMessageText', true]);
+    out = await press('menu'); assert.deepEqual([out[1].method, buttons(out[1]).length], ['editMessageText', 9]);
+    out = await press('manager'); assert.ok(out[1].text.includes('https://t.me/'));
     out = await tgSend({ message: { message_id: 2, text: 'Сколько ждать релиз?', ...from(9) } });
     assert.deepEqual([out.length, out[0].chat_id, !!out[0].reply_markup], [1, 9, true]);
 
     process.env.TG_ADMIN_ID = '100';
     // the menu with the owner set: a question button; the window's link and /promo still give the code
     out = await tgSend({ message: { message_id: 3, text: '/start', ...from(9) } });
-    assert.deepEqual(buttons(out[0]).at(-1), { text: 'Задать вопрос', callback_data: 'ask' });
+    assert.deepEqual(buttons(out[0]).at(-1), { text: 'Вопрос', callback_data: 'ask' });
     assert.ok(out[0].text.includes('ответит поддержка') && !out[0].text.includes('администратор'));
     out = await tgSend({ message: { message_id: 4, text: '/start site', ...from(7) } }); assert.ok(out[0].text.includes('<code>'));
     out = await tgSend({ message: { message_id: 5, text: '/promo@relyzgo_bot', ...from(9) } }); assert.ok(out[0].text.includes('Подпишитесь на канал'));
@@ -504,8 +512,10 @@ const json = (r) => JSON.parse(r.body);
     assert.deepEqual([out.length, out[0].chat_id, out[0].text.startsWith('Чтобы ответить клиенту')], [1, 100, true]);
     out = await tgSend({ message: { message_id: 27, text: '/start', ...owner } });
     assert.ok(out[0].text.includes('Вы администратор'));
-    // «Задать вопрос» is the clients' button: the owner's menu has none
-    assert.ok(!buttons(out[0]).some((b) => b.callback_data === 'ask'));
+    // «Вопрос» is the clients' button: the owner has the panel in its place, and nobody else sees it
+    assert.deepEqual(buttons(out[0]).at(-1), { text: 'Админка', callback_data: 'admin' });
+    out = await press('admin', 100); assert.ok(out.at(-1).text.startsWith('<b>Админка</b>'));
+    out = await press('admin', 9); assert.ok(!out.some((m) => m.text?.includes('Админка')));
     // the owner has not opened the bot: the person is sent to the manager, nothing is lost silently
     blocked.add(100); objects.delete('support/ack/9');
     out = await tgSend({ message: { message_id: 14, text: 'Есть кто?', ...from(9) } });
@@ -534,6 +544,8 @@ const json = (r) => JSON.parse(r.body);
     assert.equal(r[1].code, index._test.showCode(index._test.codeFor(7)));
     r = await app({ initData: signed({ id: 9 }) });
     assert.deepEqual([r[0], r[1].promo, r[1].channel, r[1].code], [200, 'join', 'https://t.me/relyzgo', undefined]);
+    // only the owner's app gets the way to the panel
+    assert.equal(r[1].owner, undefined); r = await app({ initData: signed({ id: 100 }) }); assert.equal(r[1].owner, true);
     // a spent code is not shown again
     objects.set(`used/${index._test.codeFor(7)}`, 'inv-1');
     r = await app({ initData: signed({ id: 7 }) });

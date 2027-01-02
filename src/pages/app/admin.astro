@@ -1,0 +1,23 @@
+---
+// The owner's panel of the bot, opened from the bot's menu («Админка»): numbers, mailings, chains.
+// The page itself holds no data: everything comes from functions/pay (?r=admin) after Telegram's signed words prove who opened it.
+// Anybody else sees «Страница не найдена». Not for search, no Metrika (its session replay would record people's names).
+import '../../styles/app.css';
+import '../../styles/admin.css';
+import Base from '../../layouts/Base.astro';
+import Logo from '../../components/Logo.astro';
+import { brand, order, gift } from '../../site';
+const api = `${order.endpoint.replace(/\?.*$/, '')}?r=admin`;
+---
+<Base title={`Страница не найдена — ${brand.name}`} description="Страница не найдена." path="/app/admin/" noindex quiet>
+  <main class="app adm" data-adm data-api={api} data-bot={gift.bot.replace(/\?.*$/, '')} data-site={new URL('/', Astro.site).href}>
+    <header class="app-top">
+      <a class="app-brand" href="/app/" aria-label={`${brand.name} — в приложение`}><Logo /><span>{brand.name}</span></a>
+    </header>
+    <div class="adm-root" data-adm-root aria-live="polite">
+      <div class="adm-wait" aria-hidden="true"><span class="app-sk app-sk-btn"></span><span class="app-sk app-sk-lg"></span><span class="app-sk"></span><span class="app-sk"></span><span class="app-sk app-sk-lg"></span><span class="app-sk"></span></div>
+    </div>
+    <noscript><p class="app-note">Страница не найдена.</p></noscript>
+  </main>
+  <script>import '../../scripts/tg-admin.ts';</script>
+</Base>

@@ -21,6 +21,8 @@
  *   POST ?r=app    — the mini app (the site's /app/ page inside Telegram) asks for the person's promo code. The request carries
  *                    Telegram's signed init data, so a code is shown only to the account it belongs to.
  *   POST ?r=code   — the order form asks whether a typed promo code is real and not used yet, to show the sum before paying.
+ *   POST ?r=admin  — the owner's panel (/app/admin/): people, sources, mailings, chains (crm.js). Only for TG_ADMIN_ID, anybody else gets 404.
+ *   timer «bot» (every minute, payload "bot") — sends what is due: chains and mailings (crm.js). Separate from the reminders below.
  *   timer (every 15 min, Yandex Cloud trigger) — reminds buyers who left the payment page: a relyzgo
  *                    invoice still unpaid an hour after it was made gets one email to the buyer
  *                    («Ваш релиз ждёт оплаты», link back to the order page), with a copy to the owner.
@@ -32,6 +34,8 @@
  * Promo codes work only when the function has PROMO_SECRET and PROMO_BUCKET; without them every route answers as before.
  * A code is spent when its order is paid (the lava webhook): that is the only thing kept, one small object per code in
  * Object Storage (used/<code> holds the invoice id).
+ *
+ * The bot's people, their subscription and the mailings are kept in the same bucket under crm/ (see crm.js).
  *
  * Nothing else is stored here: the emails are linked by the invoice (contract) id, and the order email carries the order
  * snapshot (what was ordered, the terms version, the consent time, the sum) as a JSON file with its SHA-256 fingerprint.
@@ -178,7 +182,7 @@ async function tg(method, payload) {
   });
   const data = await res.json().catch(() => null);
   // the bot's token is in the address: only the method and Telegram's own words go to the log
-  if (!data?.ok) { console.error('telegram failed', method, res.status, String(data?.description || '').slice(0, 200)); throw Object.assign(new Error('telegram'), { code: data?.error_code || res.status }); }
+  if (!data?.ok) { console.error('telegram failed', method, res.status, String(data?.description || '').slice(0, 200)); throw Object.assign(new Error('telegram'), { code: data?.error_code || res.status, why: String(data?.description || ''), after: data?.parameters?.retry_after }); }
   return data.result;
 }
 
@@ -194,17 +198,17 @@ async function botAnswer(userId, pressed) {
   const percent = TERMS.promo.percent, was = TERMS.single.rub, now = was - discountRub({ kind: 'single', promo: true });
   if (!inChannel) {
     return {
-      text: pressed ? 'Пока не видим вашу подписку. Подпишитесь на канал и нажмите «Проверить подписку» ещё раз.'
-        : `Здравствуйте! Подпишитесь на канал relyzgo и получите промокод: скидка ${percent}% на выпуск релиза. Сингл выйдет за ${rub(now)} вместо ${rub(was)}.`,
-      reply_markup: { inline_keyboard: [[{ text: 'Подписаться на канал', url: `https://t.me/${channel.replace(/^@/, '')}` }], [{ text: 'Проверить подписку', callback_data: 'check' }]] },
+      text: (pressed ? 'Пока не видим вашу подписку. Подпишитесь на канал и нажмите «Проверить подписку» ещё раз.'
+        : `Здравствуйте! Подпишитесь на канал relyzgo и получите промокод: скидка ${percent}% на выпуск релиза. Сингл выйдет за ${rub(now)} вместо ${rub(was)}.`)
+        + link('Подписаться на канал', `https://t.me/${channel.replace(/^@/, '')}`),
+      reply_markup: { inline_keyboard: [[{ text: 'Проверить подписку', callback_data: 'check' }]] },
     };
   }
   const code = codeFor(userId);
   // the storage may be away for a moment: the code is shown anyway, the order form checks it again
   if (await usedBy(code).catch(() => null)) return { text: 'Ваш промокод уже использован: он действует один раз. Спасибо, что выпускаете музыку с relyzgo!' };
   return {
-    text: `Спасибо за подписку! Ваш промокод:\n\n<code>${showCode(code)}</code>\n\nСкидка ${percent}% на выпуск одного релиза: сингл выйдет за ${rub(now)} вместо ${rub(was)}. Промокод действует один раз, при оплате по СБП или картой.`,
-    reply_markup: { inline_keyboard: [[{ text: 'Оформить со скидкой', url: `${SITE_URL}/order/#promo=${code}` }]] },
+    text: `Спасибо за подписку! Ваш промокод:\n\n<code>${showCode(code)}</code>\n\nСкидка ${percent}% на выпуск одного релиза: сингл выйдет за ${rub(now)} вместо ${rub(was)}. Промокод действует один раз, при оплате по СБП или картой.${link('Оформить со скидкой', `${SITE_URL}/order/#promo=${code}`)}`,
   };
 }
 
@@ -215,23 +219,66 @@ const adminId = () => Number(env('TG_ADMIN_ID')) || 0;
 const supportOn = () => adminId() > 0;
 const storeOn = () => !!env('PROMO_BUCKET');
 const siteLink = (path) => { const [p, hash] = path.split('#'); return `${SITE_URL}${p}?utm_source=telegram&utm_medium=bot${hash ? `#${hash}` : ''}`; };
-const APP_URL = `${SITE_URL}/app/`; // the mini app: a page of the site made for Telegram's window
+/** The bot's people, mailings and chains. */
+const crm = require('./crm.js')({ env, tg, objectUrl, auth: () => `Bearer ${iam}`, adminId, siteUrl: SITE_URL, esc: (s) => esc(s), codeFor, promoOn });
 const ASK = 'Напишите вопрос прямо сюда, одним сообщением: текстом, голосом или с файлом. Поддержка ответит в этом чате.';
 const ADMIN_HINT = 'Чтобы ответить клиенту, ответьте на сообщение с его вопросом: смахните его влево или нажмите «Ответить».';
 
+// No button of the bot leads out of the chat (the owner's rule): Telegram itself draws an icon in the corner of every link and mini app
+// button, and it cannot be moved or turned off. So a section opens in the same message and its link is a line of the text.
+const link = (label, url) => `\n\n<a href="${esc(url)}"><b>${label} →</b></a>`;
+const back = [{ text: 'Назад', callback_data: 'menu' }];
+const SECTIONS = {
+  release: () => [`<b>Выпуск музыки</b>\n\nСингл ${rub(TERMS.single.rub)}, альбом от ${rub(TERMS.album.rub)}. Яндекс Музыка, VK Музыка, Spotify и другие площадки. Все роялти остаются у вас.`, 'Оформить релиз', '/order/#form'],
+  promotion: () => [`<b>Продвижение</b>\n\nОтправим трек слушателям из своей базы, без накрутки. От ${rub(Math.min(...PROMO.packs.filter((p) => p.kind === 'track').map((p) => p.rub)))}.`, 'Выбрать площадку', '/prodvizhenie-muzyki/'],
+  guide: () => ['<b>Как выложить трек</b>\n\nИнструкция по шагам: от готового файла до выхода на площадках.', 'Открыть инструкцию', '/kak-vypustit-pesnyu/'],
+  calc: () => ['<b>Калькулятор роялти</b>\n\nПосчитайте, сколько принесёт трек.', 'Посчитать', '/kalkulyator-royalti/'],
+  blog: () => ['<b>Блог</b>\n\nСтатьи для артистов о выпуске и продвижении музыки.', 'Читать статьи', '/blog/'],
+};
+function section(name) {
+  const [text, button, path] = SECTIONS[name]();
+  return { text: text + link(button, siteLink(path)), reply_markup: { inline_keyboard: [back] } };
+}
+
 function botMenu(admin) {
+  const go = (text, name) => ({ text, callback_data: `s:${name}` });
+  const last = [
+    ...(crm.on() ? [{ text: 'Советы', callback_data: 'tips' }] : []),
+    admin ? { text: 'Админка', callback_data: 'admin' } : supportOn() ? { text: 'Вопрос', callback_data: 'ask' } : { text: 'Менеджер', callback_data: 'manager' },
+  ];
   return {
-    text: `Здравствуйте! Это бот relyzgo: выпуск музыки на площадки и продвижение.\n\nВыберите раздел сайта${supportOn() ? ' или напишите вопрос прямо сюда: ответит поддержка' : ''}.`
-      + (admin ? '\n\nВы администратор: вопросы клиентов приходят в этот чат. Чтобы ответить, ответьте на сообщение с вопросом.' : ''),
+    text: `Здравствуйте! Это relyzgo: выпуск музыки и продвижение.\n\nВыберите раздел${supportOn() ? ' или напишите вопрос прямо сюда: ответит поддержка' : ''}.`
+      + (admin ? '\n\nВы администратор: чтобы ответить клиенту, ответьте на сообщение с его вопросом.' : ''),
     reply_markup: { inline_keyboard: [
-      [{ text: 'Открыть приложение', web_app: { url: APP_URL } }],
-      [{ text: 'Выпустить трек', url: siteLink('/order/#form') }, { text: 'Продвижение', url: siteLink('/prodvizhenie-muzyki/') }],
-      [{ text: 'Как выложить трек', url: siteLink('/kak-vypustit-pesnyu/') }, { text: 'Калькулятор роялти', url: siteLink('/kalkulyator-royalti/') }],
-      [{ text: 'Блог', url: siteLink('/blog/') }, ...(promoOn() ? [{ text: `Промокод −${TERMS.promo.percent}%`, callback_data: 'promo' }] : [])],
-      ...(admin ? [] : [[supportOn() ? { text: 'Задать вопрос', callback_data: 'ask' } : { text: 'Написать менеджеру', url: TELEGRAM_URL }]]),
+      [{ text: 'Приложение', callback_data: 'app', style: 'primary' }], // blue; an older Telegram shows it as the others
+      [go('Выпуск', 'release'), go('Продвижение', 'promotion')],
+      [go('Инструкция', 'guide'), go('Калькулятор', 'calc')],
+      [go('Блог', 'blog'), ...(promoOn() ? [{ text: `Скидка ${TERMS.promo.percent}%`, callback_data: 'promo' }] : [])],
+      last,
     ] },
   };
 }
+
+// The subscription to tips and offers: only by a press, with the words of the consent above the button (crm.js keeps their version and the time)
+const TIPS_AWAY = { text: 'Не получилось сохранить. Нажмите кнопку ещё раз.' };
+function tips(subscribed) {
+  return subscribed
+    ? { text: '<b>Советы и предложения</b>\n\nВы подписаны. Отписаться можно в любой момент.', reply_markup: { inline_keyboard: [[{ text: 'Отписаться', callback_data: 'off:menu' }], back] } }
+    : { text: `<b>Советы и предложения</b>\n\nКак подготовить релиз и продвинуть трек, новости и скидки relyzgo.\n\nНажимая «Подписаться», вы соглашаетесь получать в этом чате советы и рекламные предложения и даёте <a href="${SITE_URL}/soglasie/">согласие на обработку данных</a>. Отписаться можно в любой момент.`,
+      reply_markup: { inline_keyboard: [[{ text: 'Подписаться', callback_data: 'sub' }], back] } };
+}
+const SUB_DONE = { text: 'Готово, вы подписаны на советы и предложения. Отписаться можно здесь же или командой /stop.', reply_markup: { inline_keyboard: [back] } };
+const OFF_DONE = { text: 'Вы отписались: советы и предложения больше не придут. Ответы поддержки приходят как раньше.', reply_markup: { inline_keyboard: [[{ text: 'Подписаться снова', callback_data: 'tips' }]] } };
+// The mini app opens from the «Открыть» button beside the message field. Once it is made the bot's main app in @BotFather
+// (Bot Settings → Configure Mini App), Telegram also gives it a link, and the card shows it: nothing to change here.
+let appLink = '';
+async function openApp() {
+  if (!appLink) { const me = await tg('getMe', {}).catch(() => null); if (me?.has_main_web_app) appLink = `https://t.me/${me.username}?startapp`; }
+  return appLink ? link('Открыть приложение', appLink) : '\n\nНажмите <b>«Открыть»</b> слева от поля сообщения.';
+}
+const appCard = async () => ({ text: `<b>Приложение relyzgo</b>\n\nПромокод, услуги и цены на одном экране.${await openApp()}`, reply_markup: { inline_keyboard: [back] } });
+// the owner finds the panel in the mini app itself: there «Админка» stands at the top right
+const adminPanel = async () => ({ text: `<b>Админка</b>\n\nСтатистика, рассылки и цепочки. Она в приложении, кнопка «Админка» вверху справа.${await openApp()}`, reply_markup: { inline_keyboard: [back] } });
 
 async function promoAnswer(userId, pressed) {
   try {
@@ -293,35 +340,73 @@ async function handleTg(event) {
   // Telegram sends the secret we gave it with setWebhook; nobody else can talk to the bot through this address
   if (!env('TG_BOT_TOKEN') || !env('TG_WEBHOOK_SECRET') || !sameSecret(header(event, 'x-telegram-bot-api-secret-token'), env('TG_WEBHOOK_SECRET'))) return reply(event, 403, { error: 'forbidden' });
   const update = readJson(event) || {};
+  // blocked or unblocked the bot
+  const mine = update.my_chat_member;
+  if (mine) {
+    if (crm.on() && mine.chat?.type === 'private') await crm.block(mine.chat.id, mine.new_chat_member?.status === 'kicked').catch(() => {});
+    return reply(event, 200, { ok: true });
+  }
   const pressed = update.callback_query, message = pressed ? pressed.message : update.message, user = pressed ? pressed.from : message?.from;
   // only a person who writes to the bot itself: the channel's posts and groups are not answered
   if (!user?.id || user.is_bot || message?.chat?.type !== 'private') return reply(event, 200, { ok: true });
   const chat = message.chat.id, admin = supportOn() && user.id === adminId();
-  const say = (answer, extra = {}) => (answer ? tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...extra, ...answer }).catch(() => {}) : null);
+  const shape = { chat_id: chat, parse_mode: 'HTML', link_preview_options: { is_disabled: true } };
+  const say = (answer, extra = {}) => (answer ? tg('sendMessage', { ...shape, ...extra, ...answer }).catch(() => {}) : null);
+  // the menu and its sections are one message that changes in place; a message that cannot be changed is followed by a new one
+  const swap = (answer) => (message.message_id ? tg('editMessageText', { ...shape, message_id: message.message_id, ...answer }).catch((e) => (/not modified/.test(e.why || '') ? null : say(answer))) : say(answer));
+  // who came and from where; the bot answers even when the storage is away
+  const note = (what) => (crm.on() ? crm.seen(user, { update: update.update_id, ...what }).catch(() => null) : null);
+  // the promo code; under a code, an offer to subscribe for those who are not subscribed
+  const promo = async (again, what) => {
+    const [answer, person] = await Promise.all([promoAnswer(user.id, again), note(what)]);
+    if (person && !person.sub?.on && answer.text.includes('<code>')) answer.reply_markup = { inline_keyboard: [[{ text: 'Получать советы', callback_data: 'tips' }]] };
+    return say(answer);
+  };
   // 200 whatever happens: Telegram must not repeat the update, the person presses the button or writes again
   try {
     if (pressed) {
+      const d = String(pressed.data || ''), [kind, arg] = d.split(':');
       await tg('answerCallbackQuery', { callback_query_id: pressed.id }).catch(() => {});
-      const d = pressed.data;
-      await say(d === 'ask' && supportOn() ? { text: admin ? ADMIN_HINT : ASK } : d === 'menu' || !promoOn() ? botMenu(admin) : await promoAnswer(user.id, d !== 'promo'));
+      if (crm.on() && kind === 'sub') { await note(); await swap(await crm.subscribe(user, true, 'menu').then(() => SUB_DONE, () => TIPS_AWAY)); }
+      else if (crm.on() && kind === 'off') {
+        if (arg === 'test') await say({ text: 'Это проверка: у подписчика эта кнопка отключит рассылку.' });
+        else {
+          const done = await crm.subscribe(user, false, String(arg || 'menu').slice(0, 50)).then(() => OFF_DONE, () => TIPS_AWAY);
+          // from the menu it changes in place; a mailing stays in the chat as it was
+          await (arg === 'menu' ? swap(done) : say(done));
+        }
+      }
+      else if (crm.on() && kind === 'tips') { const p = await note({ tap: 'tips' }); await swap(tips(!!p?.sub?.on)); }
+      else if (kind === 's' && Object.hasOwn(SECTIONS, arg)) await Promise.all([swap(section(arg)), note({ tap: arg })]);
+      else if (kind === 'app') await Promise.all([appCard().then(swap), note({ tap: 'app' })]);
+      else if (kind === 'admin' && admin) await swap(await adminPanel());
+      else if (kind === 'manager') await swap({ text: `Напишите менеджеру: ${TELEGRAM_URL}`, reply_markup: { inline_keyboard: [back] } });
+      else if (kind === 'ask' && supportOn()) await Promise.all([say({ text: admin ? ADMIN_HINT : ASK }), note({ tap: 'ask' })]);
+      else if (kind === 'menu' || !promoOn()) await Promise.all([swap(botMenu(admin)), note()]);
+      else await promo(kind !== 'promo', { tap: 'promo' });
       return reply(event, 200, { ok: true });
     }
     const cmd = /^\/([a-z_]+)(?:@\w+)?(?:\s+(\S+))?/i.exec(typeof message.text === 'string' ? message.text.trim() : '');
     if (cmd) {
-      const name = cmd[1].toLowerCase();
+      const name = cmd[1].toLowerCase(), what = name === 'start' ? { start: cmd[2] || '' } : {};
       // the site's offer window opens the bot with «start site»: straight to the code
-      if (promoOn() && (name === 'promo' || (name === 'start' && ['site', 'promo'].includes(cmd[2])))) await say(await promoAnswer(user.id, false));
-      else if (supportOn() && !admin && ['help', 'support'].includes(name)) await say({ text: ASK });
-      else await say(botMenu(admin));
+      if (promoOn() && (name === 'promo' || (name === 'start' && ['site', 'promo'].includes(cmd[2])))) await promo(false, what);
+      else if (crm.on() && name === 'stop') await say(await crm.subscribe(user, false, 'stop').then(() => OFF_DONE, () => ({ text: 'Не получилось отписать. Отправьте /stop ещё раз.' })));
+      else if (crm.on() && name === 'tips') { const p = await note(); await say(tips(!!p?.sub?.on)); }
+      else if (admin && name === 'admin') await say(await adminPanel());
+      else if (supportOn() && !admin && ['help', 'support'].includes(name)) await Promise.all([say({ text: ASK }), note()]);
+      else await Promise.all([say(botMenu(admin)), note(what)]);
     } else if (admin) {
       await say(message.reply_to_message ? await fromSupport(message) : { text: ADMIN_HINT }, message.message_id ? { reply_parameters: { message_id: message.message_id } } : {});
     } else if (supportOn()) {
+      const noted = note();
       try {
         if (await toSupport(message, user)) await say(await ackOnce(chat));
       } catch {
         await say({ text: `Не получилось передать вопрос. Напишите менеджеру: ${TELEGRAM_URL}` });
       }
-    } else await say(botMenu(false));
+      await noted;
+    } else await Promise.all([say(botMenu(false)), note()]);
   } catch (e) {
     console.error('bot failed', String(e?.message || e).slice(0, 100));
   }
@@ -352,15 +437,29 @@ async function handleApp(event) {
     return reply(event, 200, { ok: sent });
   }
   const percent = TERMS.promo.percent, was = TERMS.single.rub, now = was - discountRub({ kind: 'single', promo: true });
-  const price = { percent, was: rub(was), now: rub(now) };
-  if (!promoOn()) return reply(event, 200, { ok: true, promo: 'off' });
+  const owner = crm.on() && supportOn() && user.id === adminId() ? { owner: true } : {}; // shows «Админка»; the panel checks the person itself
+  const price = { percent, was: rub(was), now: rub(now), ...owner };
+  if (!promoOn()) return reply(event, 200, { ok: true, promo: 'off', ...owner });
   let inChannel;
   try { inChannel = await subscribed(user.id); } catch { return reply(event, 502, { error: 'Не получилось проверить подписку. Нажмите «Повторить».' }); }
   if (!inChannel) return reply(event, 200, { ok: true, promo: 'join', channel: `https://t.me/${env('TG_CHANNEL').replace(/^@/, '')}`, ...price });
   const code = codeFor(user.id);
   // as in the bot: the storage may be away for a moment, the order form checks the code again
-  if (await usedBy(code).catch(() => null)) return reply(event, 200, { ok: true, promo: 'used' });
+  if (await usedBy(code).catch(() => null)) return reply(event, 200, { ok: true, promo: 'used', ...owner });
   return reply(event, 200, { ok: true, promo: 'code', code: showCode(code), ...price });
+}
+
+/** The owner's panel. Nobody else learns that it exists. */
+async function handleAdmin(event) {
+  const body = readJson(event) || {}, user = crm.on() && supportOn() ? appUser(body.initData) : null;
+  if (!user || user.id !== adminId()) return reply(event, 404, { error: 'not found' });
+  try {
+    const { status, body: answer } = await crm.admin(body);
+    return reply(event, status, answer);
+  } catch (e) {
+    console.error('admin failed', String(e?.message || e).slice(0, 100));
+    return reply(event, 502, { error: 'Хранилище не ответило. Попробуйте ещё раз.' });
+  }
 }
 
 // ---------- order form ----------
@@ -828,10 +927,14 @@ async function handleRemind(now = Date.now()) {
 
 const isTimer = (event) => Array.isArray(event?.messages) && event.messages.some((m) => /TimerMessage$/.test(m?.event_metadata?.event_type || ''));
 
+/** The bot's own timer: the same function, told apart from the reminders by the trigger's payload. */
+const isBotTimer = (event) => event.messages.some((m) => m?.details?.payload === 'bot');
+
 // ---------- entry ----------
 
 module.exports.handler = async (event, context) => {
   iam = context?.token?.access_token || '';
+  if (isTimer(event) && isBotTimer(event)) return { statusCode: 200, body: JSON.stringify(await crm.tick()) };
   if (isTimer(event)) return { statusCode: 200, body: JSON.stringify(await handleRemind()) };
   const method = String(event.httpMethod || 'POST').toUpperCase();
   if (method === 'OPTIONS') return { statusCode: 204, headers: cors(event), body: '' };
@@ -843,8 +946,9 @@ module.exports.handler = async (event, context) => {
   if (route === 'code') return handleCode(event);
   if (route === 'tg') return handleTg(event);
   if (route === 'app') return handleApp(event);
+  if (route === 'admin') return handleAdmin(event);
   return reply(event, 404, { error: 'not found' });
 };
 
 // exported for the local test only
-module.exports._test = { checkOrder, sameSecret, handleRemind, reminderMail, promoReminder, releaseRub, priceOf, snapshot, paidMail, codeFor, readCode, showCode };
+module.exports._test = { checkOrder, sameSecret, handleRemind, reminderMail, promoReminder, releaseRub, priceOf, snapshot, paidMail, codeFor, readCode, showCode, crm };

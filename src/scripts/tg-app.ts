@@ -1,6 +1,6 @@
 // The mini app's home screen (/app/): the promo code block asks the payment function what to show for this person
 // (?r=app: the code, the way to the channel, or «used»), and «Задать вопрос» sends the person back to the chat.
-// In an ordinary browser the block leads to the bot. In local development ?demo=code|join|used|error shows each state.
+// In an ordinary browser the block leads to the bot. In local development ?demo=code|join|used|error shows each state, &owner adds «Админка».
 import { initData, webApp } from './tg';
 
 // The two tabs of «Услуги»: «Дистрибуция» and «Продвижение». The chosen one is kept for the visit, so the way back from a page
@@ -58,7 +58,7 @@ if (box) {
   const data = initData() || (demo ? 'demo' : '');
   const states = box.querySelector<HTMLElement>('[data-app-states]')!;
   const $ = <T extends HTMLElement>(sel: string) => [...box.querySelectorAll<T>(sel)];
-  type Answer = { ok?: boolean; promo?: string; code?: string; now?: string; was?: string; channel?: string; error?: string };
+  type Answer = { ok?: boolean; promo?: string; code?: string; now?: string; was?: string; channel?: string; error?: string; owner?: boolean };
 
   /** One state at a time; the block changes its height smoothly, the new lines fade in. */
   const show = (name: string) => {
@@ -91,7 +91,7 @@ if (box) {
     if (demo) {
       await new Promise((r) => setTimeout(r, 700));
       if (demo === 'error') throw new Error('demo');
-      return { ok: true, promo: demo, code: 'DEMO-CODE-0000', now: '1352 ₽', was: '1690 ₽' };
+      return { ok: true, promo: demo, code: 'DEMO-CODE-0000', now: '1352 ₽', was: '1690 ₽', owner: new URLSearchParams(location.search).has('owner') };
     }
     // text/plain, as the order forms send: no extra request before the real one
     const res = await fetch(box.dataset.api!, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ initData: data, ...body }), signal: limit(15000) });
@@ -106,6 +106,7 @@ if (box) {
     if (!pressed) show('loading');
     try {
       const a = await ask({});
+      if (a.owner) { document.querySelector<HTMLElement>('[data-app-chan]')!.hidden = true; document.querySelector<HTMLElement>('[data-app-owner]')!.hidden = false; }
       if (a.now) $('[data-app-now]').forEach((el) => (el.textContent = a.now!));
       if (a.was) $('[data-app-was]').forEach((el) => (el.textContent = a.was!));
       if (a.promo === 'code' && a.code) {

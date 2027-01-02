@@ -41,7 +41,9 @@ const services = [
   <main class="app" data-app>
     <header class="app-top">
       <a class="app-brand" href="/" aria-label={`${brand.name} — на сайт`}><Logo /><span>{brand.name}</span></a>
-      <a class="app-chan" href={gift.channel}><SocialIcon name="telegram" />Канал</a>
+      <a class="app-chan" href={gift.channel} data-app-chan><SocialIcon name="telegram" />Канал</a>
+      {/* only for the owner of the bot, in place of «Канал»: the channel is also lower on the page */}
+      <a class="app-chan" href="/app/admin/" data-app-owner hidden>Админка</a>
     </header>
 
     <section class="app-hero">

@@ -4,8 +4,8 @@ import '../styles/motion.css';
 import { brand, site, facts, faq, works, copy, about, gift } from '../site';
 import Gift from '../components/Gift.astro';
 import { seller, legalPages, postal } from '../legal';
-interface Props { title: string; description: string; path?: string; noindex?: boolean; jsonld?: boolean; ld?: object[]; ogType?: string; image?: string; theme?: string }
-const { title, description, path = '/', noindex = false, jsonld = false, ld: extra = [], ogType = 'website', image = '/og.png', theme } = Astro.props;
+interface Props { title: string; description: string; path?: string; noindex?: boolean; jsonld?: boolean; ld?: object[]; ogType?: string; image?: string; theme?: string; quiet?: boolean }
+const { title, description, path = '/', noindex = false, jsonld = false, ld: extra = [], ogType = 'website', image = '/og.png', theme, quiet = false } = Astro.props; // quiet: a service page without Metrika and the offer window
 const url = new URL(path, site.url).href;
 const giftHere = !noindex && !/^\/(order|oferta|politika|soglasie|usloviya-distribucii|rekvizity)\//.test(path);
 const orgId = `${site.url}/#organization`;
@@ -64,9 +64,9 @@ const ld = noindex ? null : {
   <slot />
   {/* the subscription offer: on the site once gift.on is set, in local development always (opens with ?gift).
       Never over an order form, the «оплачено» page, a legal text or the 404 page: there it would only be in the way */}
-  {((gift.on && giftHere) || import.meta.env.DEV) && <Gift auto={gift.on && giftHere} />}
+  {!quiet && ((gift.on && giftHere) || import.meta.env.DEV) && <Gift auto={gift.on && giftHere} />}
   <script>import '../scripts/main.ts';</script>
-  {site.metrika > 0 && <>
+  {!quiet && site.metrika > 0 && <>
     <script is:inline define:vars={{ id: site.metrika, host: new URL(site.url).hostname }}>
       // Yandex Metrika. ym() takes calls at once and queues them; the counter itself loads after the page, so it never slows the first screen.
       window.ym = window.ym || function () { (window.ym.a = window.ym.a || []).push(arguments); };
